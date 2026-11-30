@@ -45,6 +45,9 @@ allow-git = []
 [advisories]
 yanked = "warn"
 ignore = [
+    # curve25519-dalek 4.1.3 (via rustls-rustcrypto do craft-update): o bug é só do backend AVX-512,
+    # que na 4.x exige nightly + cfg unstable_avx512. Compilamos no stable, sem cfg nem target-cpu.
+    { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek AVX-512; backend fora do nosso build (stable, sem cfg)" },
     # Marvin (RSA private-key timing side channel, no fixed `rsa` release). localpdf-sign now
     # runs RSA private-key operations (signing, key generation) on `rsa` too, always with RSA
     # blinding - the mitigation the advisory names - and refuses them in the browser (ADR-0009).
