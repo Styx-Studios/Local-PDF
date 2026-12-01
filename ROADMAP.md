@@ -31,5 +31,5 @@ In the order it hurts daily use (surveyed 2026-10, and fixed in parts since then
 4. **Mirrored interface (RTL)** and the translation catalogs still incomplete in some languages.
 5. **Platforms**: this fork publishes Windows and Linux; macOS, BSD and Flatpak are not published.
 
-Release, CI and local gate items: `AGENTS.md` (§ Regras, § Build) and `docs/git-protocol.md` in the
-dev-notes. Upstream sync decisions: `docs/UPSTREAM-SYNC.md`.
+Release, CI and local gate items: `AGENTS.md` (§ Regras, § Build). Upstream sync decisions:
+`docs/UPSTREAM-SYNC.md`.

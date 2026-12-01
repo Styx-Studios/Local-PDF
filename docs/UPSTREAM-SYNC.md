@@ -1,7 +1,7 @@
 # Upstream sync
 
 The Local suite's port/rebrand: main is ours, the upstream is a source of candidate changes and
-nothing enters without review. General rules in `docs/planos/licoes-de-porta.md` (dev-notes).
+nothing enters without review.
 
 ## Base
 
@@ -30,9 +30,11 @@ An upstream fork this app vendors and whose sync this document covers; the other
 |-------|----------|-----|--------------|
 | `libs/winprint.rs` | `storytold/winprint.rs` | `f084d35` (2026-11-21) | PDF job by stream (`17f5f1e`, `b334ebb`, `03a4fb6`, `800a6f9`), page rendered at the job's resolution (`6f3012d`), multi-thread Direct2D factory (`f256775`), XML ticket (`2390a37`, `cbffb07`), `PrintTicket::from_dev_mode` and `PrinterDevice::is_xps_driver` unused for now (`8ae097e`, `bc06a7c`) and the teardown of the tests' file ports (`f084d35`) |
 
-Left out: the upstream's CI, StepSecurity and Harden-Runner commits, and `6758393` (makes the
-PDFium download's build-dependencies optional behind the `pdfium` feature), which only touches
-build's `Cargo.toml`/`build.rs` — the `build.rs` here is still the one from `5f80b9b`.
+Left out: the upstream's CI, StepSecurity and Harden-Runner commits.
+
+`6758393` (the PDFium download's build-dependencies optional behind the `pdfium` feature, with the `build.rs` code
+in a module under the same feature) entered apart from the rev above. The app uses `winprint` with
+`default-features = false`; `reqwest`, `sigstore-*` and `aws-lc-sys` stopped being compiled.
 
 ## Vendored craft-update: the suite's permanent fork (outside the sync)
 
