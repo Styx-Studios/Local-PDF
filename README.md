@@ -6,7 +6,7 @@
 
 <p align="center">
   A desktop PDF reader and editor for Windows and Linux. Works offline, needs no account, written in Rust.<br>
-  <a href="https://github.com/Anon5T4R/local-pdf/releases/latest">Download</a> ·
+  <a href="https://github.com/Styx-Studios/Local-PDF/releases/latest">Download</a> ·
   <a href="ROADMAP.md">Roadmap and status</a> ·
   <a href="#where-it-comes-from">Where it comes from</a> ·
   <a href="#how-it-is-made">How it is made</a>
@@ -39,7 +39,7 @@ What works well, what is weak and what is planned is in the [roadmap](ROADMAP.md
 
 Windows 10/11 (x64): `.msi` installer or portable `.zip`. Linux (x86_64): `.AppImage`, `.deb`,
 `.rpm`, Arch `.pkg.tar.zst` or `.tar.gz`. All in
-[Releases](https://github.com/Anon5T4R/local-pdf/releases/latest). macOS is not published.
+[Releases](https://github.com/Styx-Studios/Local-PDF/releases/latest). macOS is not published.
 
 Each file is signed with [minisign](https://jedisct1.github.io/minisign/), and each release has a
 `SHA256SUMS.txt`. To check a file:
@@ -136,7 +136,7 @@ reasons for each decision:
 Rust 1.95 or newer.
 
 ```sh
-git clone https://github.com/Anon5T4R/local-pdf
+git clone https://github.com/Styx-Studios/Local-PDF
 cd local-pdf
 cargo run --release -p localpdf     # the app
 cargo xtask models                  # optional: OCR models
@@ -154,19 +154,19 @@ actual size / fit width / whole page, `Ctrl+L` full screen, `Ctrl+P` print, `Ctr
 
 ## The Local apps
 
-[Local Word](https://github.com/Anon5T4R/local-office) ·
-[Local Sheets](https://github.com/Anon5T4R/local-sheets) ·
-[Local Slides](https://github.com/Anon5T4R/local-slides) ·
-[Local PDF](https://github.com/Anon5T4R/local-pdf) ·
-[Local Keys](https://github.com/Anon5T4R/Local-Keys) ·
-[Local Image](https://github.com/Anon5T4R/Local-Image) ·
-[Local Photo](https://github.com/Anon5T4R/Local-Photo) ·
-[Local Paint](https://github.com/Anon5T4R/Local-Paint) ·
-[Local Vector](https://github.com/Anon5T4R/Local-Vector) ·
-[Local Player](https://github.com/Anon5T4R/Local-Player) ·
-[Local Notebook](https://github.com/Anon5T4R/Local-Obsidian) ·
-[Local Mind](https://github.com/Anon5T4R/Local-Mind) ·
-[Local Utils](https://github.com/Anon5T4R/Local-Utils)
+[Local Writer](https://github.com/Styx-Studios/Local-Writer) ·
+[Local Sheets](https://github.com/Styx-Studios/Local-Sheets) ·
+[Local Slides](https://github.com/Styx-Studios/Local-Slides) ·
+[Local PDF](https://github.com/Styx-Studios/Local-PDF) ·
+[Local Keys](https://github.com/Styx-Studios/Local-Keys) ·
+[Local Image](https://github.com/Styx-Studios/Local-Image) ·
+[Local Photo](https://github.com/Styx-Studios/Local-Photo) ·
+[Local Raster](https://github.com/Styx-Studios/Local-Raster) ·
+[Local Vector](https://github.com/Styx-Studios/Local-Vector) ·
+[Local Player](https://github.com/Styx-Studios/Local-Player) ·
+[Local Notebook](https://github.com/Styx-Studios/Local-Notebook) ·
+[Local Mind](https://github.com/Styx-Studios/Local-Mindmap) ·
+[Local Utils](https://github.com/Styx-Studios/Local-Utils)
 
 ## License and credits
 
