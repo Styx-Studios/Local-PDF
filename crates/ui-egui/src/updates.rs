@@ -12,6 +12,12 @@ pub const RELEASES_PAGE: &str = "https://github.com/Styx-Studios/Local-PDF/relea
 /// Stands in for the network in tests.
 pub type UpdateSource = CheckSource;
 
+/// Whether the check at start runs: the preference, on by default. The decision is a function of
+/// its own because really calling the check goes to the network, which tests don't.
+pub fn check_at_start_enabled(app: &LocalPDFApp) -> bool {
+    app.check_updates_at_startup
+}
+
 pub(crate) struct Updates {
     updater: Updater,
     /// The Updates dialog is showing.
@@ -55,10 +61,11 @@ impl LocalPDFApp {
     pub(crate) fn poll_updates(&mut self) {
         {
             let Some(ctx) = self.ctx.clone() else { return };
+            let enabled = check_at_start_enabled(self);
             let updates = &mut self.updates;
             if std::mem::take(&mut updates.check_requested) {
                 updates.updater.check_now(&ctx);
-            } else if updates.startup_check {
+            } else if updates.startup_check && enabled {
                 updates.updater.check_at_start(&ctx);
             }
             updates.updater.tick(&ctx);

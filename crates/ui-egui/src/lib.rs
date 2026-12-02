@@ -705,6 +705,9 @@ pub struct LocalPDFApp {
     /// Preferences: tell the user, above the pages, that a document is secured (its security
     /// settings restrict changes). Off only hides that notice (#4035); kept in the settings.
     pub show_secured_notice: bool,
+    /// Preferences: check for a newer release when the app starts; Help ▸ Check for updates always
+    /// checks. On by default.
+    pub check_updates_at_startup: bool,
     /// Preferences: open every document at Default zoom and Default page display, whatever
     /// layout or zoom it asks for (#1618).
     pub always_default_view: bool,
@@ -1107,6 +1110,7 @@ impl LocalPDFApp {
             quit_session: None,
             reload_changed_files: true,
             show_secured_notice: true,
+            check_updates_at_startup: true,
             always_default_view: false,
             watch: Default::default(),
             open_worker: None,
@@ -2470,6 +2474,7 @@ impl LocalPDFApp {
             // Kept only while the preference is on.
             "last_session": self.reopen_last_session.then(|| self.session_to_save()),
             "reload_changed_files": self.reload_changed_files,
+            "check_updates_at_startup": self.check_updates_at_startup,
             "system_title_bar": self.system_title_bar,
             "pinned_folders": self.pinned.folders,
             "theme": self.theme_preference,
@@ -2578,6 +2583,10 @@ impl LocalPDFApp {
         }
         if let Some(on) = v["show_secured_notice"].as_bool() {
             self.show_secured_notice = on;
+        }
+        // Settings from before this option existed keep the default: checking at start.
+        if let Some(on) = v["check_updates_at_startup"].as_bool() {
+            self.check_updates_at_startup = on;
         }
         self.pinned.restore(&v["pinned_folders"]);
         if let Ok(preference) = serde_json::from_value::<ThemePreference>(v["theme"].clone()) {
