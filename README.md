@@ -41,15 +41,9 @@ Windows 10/11 (x64): `.msi` installer or portable `.zip`. Linux (x86_64): `.AppI
 `.rpm`, Arch `.pkg.tar.zst` or `.tar.gz`. All in
 [Releases](https://github.com/Styx-Studios/Local-PDF/releases/latest). macOS is not published.
 
-Each file is signed with [minisign](https://jedisct1.github.io/minisign/), and each release has a
-`SHA256SUMS.txt`. To check a file:
-
-```sh
-minisign -Vm <file> -P RWTqN+hTTCFbDCGCA1cEJRLp2FSluxIUiJfqdoAYwkwNNVH5MTYH8qSN
-```
-
-The public key is also in [packaging/minisign.pub](packaging/minisign.pub). It is the same key for
-every Local app.
+Each release has a `SHA256SUMS.txt` with the SHA-256 of every file. To check a download, compare
+its hash with the file's line there (`sha256sum <file>` on Linux, `Get-FileHash <file>` in
+PowerShell). The in-app updater makes the same check and refuses a file that doesn't match.
 
 ## Network and privacy
 
@@ -93,7 +87,7 @@ cryptography (RustCrypto), and neither library is in the program you install.
 - Name, icon and app identifiers.
 - The shell shared by all Local apps: mode tabs, command palette (`Ctrl+K`), Automatic/Light/Dark
   themes, the AI panel, and the update card.
-- Our own updater, which checks minisign signatures, and our own release pipeline (Windows and
+- Our own updater, which checks each download against its SHA-256, and our own release pipeline (Windows and
   Linux packages).
 - TLS moved from `ring` to a pure-Rust provider (RustCrypto).
 - The web (WebAssembly) build was removed; macOS and FreeBSD are not published.
@@ -126,7 +120,7 @@ on screen is rendered from the same bytes that Save writes. Details: [docs/archi
 
 Local PDF follows the same rules as every Local app: local files and no account, Rust only
 (including the UI and the cryptography), one self-contained repository per app, forks with selective
-sync, governed dependencies, signed releases built from a tag, optional AI with your own provider,
+sync, governed dependencies, releases built from a tag, optional AI with your own provider,
 and MCP so agents can use the app. Most of the code is written by AI coding agents (Claude Code and
 OpenCode) from written plans, reviewed by the maintainer and held to the same checks and CI. The
 reasons for each decision:
