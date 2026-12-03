@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
 use localpdf_ui_egui::LocalPDFApp;
 use localpdf_ui_egui::updates::UpdateSource;
 
@@ -117,4 +117,57 @@ fn the_check_at_start_offers_the_prompt_and_later_dismisses_it() {
     h.get_by_label("LATER").click();
     h.run_steps(3);
     assert!(h.query_by_label_contains("is available").is_none(), "Later closes the prompt");
+}
+
+#[test]
+fn the_check_at_start_is_on_by_default_and_follows_the_preference() {
+    let app = LocalPDFApp::new();
+    assert!(app.check_updates_at_startup, "checking at start is on by default");
+    assert!(localpdf_ui_egui::updates::check_at_start_enabled(&app));
+    let mut off = LocalPDFApp::new();
+    off.check_updates_at_startup = false;
+    assert!(!localpdf_ui_egui::updates::check_at_start_enabled(&off), "the preference off stops the check at start");
+}
+
+#[test]
+fn settings_from_before_the_option_still_check_at_start() {
+    let mut app = LocalPDFApp::new();
+    // A settings file written before the option existed has no key for it.
+    app.restore(r#"{"language":"de","reload_changed_files":false}"#);
+    assert!(app.check_updates_at_startup, "an old settings file keeps the default");
+}
+
+#[test]
+fn the_option_off_survives_saving_and_restoring() {
+    let mut app = LocalPDFApp::new();
+    app.check_updates_at_startup = false;
+    let saved = app.persist();
+    let value: serde_json::Value = serde_json::from_str(&saved).unwrap();
+    assert_eq!(value["check_updates_at_startup"], serde_json::json!(false));
+    let mut later = LocalPDFApp::new();
+    later.restore(&saved);
+    assert!(!later.check_updates_at_startup, "the preference comes back off");
+}
+
+#[test]
+fn preferences_turn_the_check_at_start_off() {
+    let mut h = Harness::builder().with_size(egui::vec2(1200.0, 900.0)).build_eframe(|_cc| {
+        let mut app = LocalPDFApp::new();
+        app.set_option("language", "en").unwrap();
+        app
+    });
+    h.run_steps(4);
+    h.state_mut().dialog = Some(localpdf_ui_egui::Dialog::Preferences);
+    h.run_steps(4);
+    let check = h.get_by_role_and_label(egui::accesskit::Role::CheckBox, "Check for updates at startup");
+    check.scroll_to_me();
+    h.run_steps(4);
+    let check = h.get_by_role_and_label(egui::accesskit::Role::CheckBox, "Check for updates at startup");
+    assert_eq!(check.accesskit_node().toggled(), Some(egui::accesskit::Toggled::True), "the box shows the preference on");
+    check.click();
+    h.run_steps(3);
+    h.get_by_label("OK").click();
+    h.run_steps(3);
+    assert!(h.state().dialog.is_none(), "OK closes Preferences");
+    assert!(!h.state().check_updates_at_startup, "unchecking the box turns the check at start off");
 }

@@ -446,6 +446,8 @@ pub(crate) fn preferences_body(ui: &mut egui::Ui, app: &mut LocalPDFApp, t: &Tok
     ui.add(widgets::checkbox(&mut app.reload_changed_files, tl!("Reload documents when their files change on disk")));
     // The notice's "Don't show again" turns this off (#4035); the restrictions stay either way.
     ui.add(widgets::checkbox(&mut app.show_secured_notice, tl!("Show a notice when a document is secured")));
+    // Help ▸ Check for updates always asks, whatever this says.
+    ui.add(widgets::checkbox(&mut app.check_updates_at_startup, tl!("Check for updates at startup")));
     ui.horizontal(|ui| {
         ui.label(tl!("Scroll speed (mouse wheel and arrow keys)"));
         for speed in crate::scroll_speed::ScrollSpeed::ALL {
