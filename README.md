@@ -55,7 +55,8 @@ every Local app.
 
 - Your documents never leave the computer.
 - On start, the app asks GitHub if a newer version exists. If you accept an update, it downloads it
-  from this repository's releases. There is no setting to turn the check off yet.
+  from this repository's releases. "Check for updates at startup" in Preferences turns the check on
+  start off; Help ▸ Check for Updates… still runs one by hand.
 - AI features do nothing until you add a provider and your own key (any OpenAI-compatible service, or
   a local server such as llama.cpp or Ollama). The text you send goes only to that provider.
 - No account, analytics or crash reporting.

@@ -75,14 +75,16 @@ fn an_up_to_date_or_failed_check_says_so() {
 
 #[test]
 fn nothing_is_asked_until_the_user_checks() {
-    // The check at start is opt-in (the desktop app turns it on): the source is only called from the command.
+    // The desktop app turns the check at start on, but the saved preference has it off: the source is
+    // only called from the command.
     let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let counted = calls.clone();
     let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(move |_cc| {
         let mut app = LocalPDFApp::new();
         app.set_option("language", "en").unwrap();
-        // Settings from a build that had the startup option are ignored.
-        app.restore(r#"{"check_updates_at_start": true}"#);
+        app.restore(r#"{"check_updates_at_startup": false}"#);
+        assert!(!app.check_updates_at_startup, "the saved preference is read back");
+        app.set_startup_update_check(true);
         let counted = counted.clone();
         app.set_update_source(Arc::new(move || {
             counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
