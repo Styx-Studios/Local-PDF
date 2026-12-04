@@ -58,8 +58,7 @@ fn wix_cmd(_: &[String]) -> anyhow::Result<()> {
 
 /// The installer check first (seconds, Windows only), then the gates.
 fn ci_cmd(args: &[String]) -> anyhow::Result<()> {
-    wix_cmd(args)?;
-    gates::ci(args)
+    wix_check::around(|| gates::ci(args).map_err(|e| format!("{e:?}"))).map_err(anyhow::Error::msg)
 }
 
 fn version_cmd(args: &[String]) -> anyhow::Result<()> {
