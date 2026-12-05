@@ -12,6 +12,7 @@ mod macos_integration;
 mod parity;
 mod screenshots;
 mod version;
+mod wix_check;
 
 type Command = fn(&[String]) -> anyhow::Result<()>;
 
@@ -24,9 +25,10 @@ const COMMANDS: &[(&str, &str, Command)] = &[
     ("deny", "Dependency licences, bans, sources and advisories (deny.toml; needs cargo-deny)", gates::deny),
     (
         "ci",
-        "fmt --check, clippy -D warnings, the CLI without default features, test, i18n-report, layers, assets, deny, mirror, parity (stops at first failure)",
-        gates::ci,
+        "wix (Windows), fmt --check, clippy -D warnings, the CLI without default features, test, i18n-report, layers, assets, deny, mirror, parity (stops at first failure)",
+        ci_cmd,
     ),
+    ("wix", "The Windows installer sources still build with WiX (local-libs wix-check; Windows only)", wix_cmd),
     ("test", "Workspace tests: cargo nextest (cargo test when it is missing), then doctests", gates::test),
     ("i18n-report", "Print the strings each interface language lacks (counts and a few keys); never fails", gates::i18n_report),
     ("assets", "Enforce the asset policy (AGENTS.md §1) against ATTRIBUTION.toml; --write regenerates ATTRIBUTION.md", assets::run),
@@ -49,6 +51,15 @@ const COMMANDS: &[(&str, &str, Command)] = &[
     ("models", "Fetch the OCR models (ATTRIBUTION.toml kind = \"model\") into assets/models/, verified by SHA-256", assets::models),
     ("demo-pdf", "Build dist/demo/localpdf-showcase.pdf (needs Google Chrome or Chromium)", demo_pdf::run),
 ];
+
+fn wix_cmd(_: &[String]) -> anyhow::Result<()> {
+    wix_check::run().map_err(anyhow::Error::msg)
+}
+
+/// The installer check first (seconds, Windows only), then the gates.
+fn ci_cmd(args: &[String]) -> anyhow::Result<()> {
+    wix_check::around(|| gates::ci(args).map_err(|e| format!("{e:?}"))).map_err(anyhow::Error::msg)
+}
 
 fn version_cmd(args: &[String]) -> anyhow::Result<()> {
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
