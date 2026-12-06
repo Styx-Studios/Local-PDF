@@ -3,8 +3,8 @@
 ## Window-stack provenance after the egui 0.37 migration
 
 The checked-in, resolved Cargo graph pins `winit` to storytold/winit
-`a517b3846ee8457d84ee4975110bfda6797c44dc` and the egui crates to storytold/egui
-`6d518fc799681571963842f95b55a6b68431b15a`. Neither `vendor/winit` nor
+`3fd7ae64762f82a73b78bd24f453f82c4291067d` and the egui crates to storytold/egui
+`079906a4e03f06680c1e971808416a25827c6685`. Neither `vendor/winit` nor
 `vendor/egui-wgpu` is a root `[patch.crates-io]` path entry. The retained copies
 record the app's earlier patches; their source-reading tests establish provenance,
 while the resolved forks and their behavioral tests establish runtime behavior.
