@@ -35,6 +35,7 @@ fn the_exe_has_version_info_with_the_package_version() {
     for (key, value) in [
         ("ProductName", "Local PDF"),
         ("FileDescription", "Local PDF command-line tool"),
+        ("CompanyName", "Styx Studios"),
         ("LegalCopyright", "Copyright (c) the Local PDF contributors. MIT OR Apache-2.0."),
         ("OriginalFilename", "localpdf-cli.exe"),
         ("InternalName", "localpdf-cli"),

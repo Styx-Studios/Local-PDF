@@ -24,6 +24,7 @@ fn main() {
         .set_manifest(windows_manifest::WINDOWS_MANIFEST)
         .set("ProductName", "Local PDF")
         .set("FileDescription", "Local PDF PDF workbench")
+        .set("CompanyName", "Styx Studios")
         .set("LegalCopyright", "Copyright (c) the Local PDF contributors. MIT OR Apache-2.0.")
         .set("OriginalFilename", "localpdf.exe")
         .set("InternalName", "localpdf");
