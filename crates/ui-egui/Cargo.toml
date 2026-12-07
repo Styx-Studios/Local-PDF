@@ -89,6 +89,8 @@ winsafe = { version = "0.0.29", default-features = false, features = ["advapi", 
 craft-update = { workspace = true }
 localpdf-xfa = { workspace = true }
 egui_kittest = { workspace = true, features = ["eframe", "wgpu"] }
+# Keyboard-reach test: Tab reaches every enabled input widget of every screen. Source: local-libs.
+craft-a11y = { path = "../../libs/craft-libs/crates/a11y" }
 # Tests draw Local PDF text without a system provider: the bundled and monochrome emoji faces must
 # be enabled on the test graph itself (a dependency's dev-features do not propagate).
 egui = { workspace = true, features = ["default_fonts", "monochrome_emoji_fonts"] }

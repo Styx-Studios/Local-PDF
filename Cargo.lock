@@ -1252,6 +1252,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "craft-a11y"
+version = "0.1.0"
+dependencies = [
+ "egui",
+ "egui_kittest",
+]
+
+[[package]]
 name = "craft-ai-ui"
 version = "0.1.0"
 dependencies = [
@@ -4096,6 +4104,7 @@ dependencies = [
  "block2 0.6.2",
  "bytemuck",
  "chrono",
+ "craft-a11y",
  "craft-ai-ui",
  "craft-icons",
  "craft-keymap",
