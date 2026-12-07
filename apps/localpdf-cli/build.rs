@@ -15,6 +15,7 @@ fn main() {
     let mut res = winresource::WindowsResource::new();
     res.set("ProductName", "Local PDF")
         .set("FileDescription", "Local PDF command-line tool")
+        .set("CompanyName", "Styx Studios")
         .set("LegalCopyright", "Copyright (c) the Local PDF contributors. MIT OR Apache-2.0.")
         .set("OriginalFilename", "localpdf-cli.exe")
         .set("InternalName", "localpdf-cli");
