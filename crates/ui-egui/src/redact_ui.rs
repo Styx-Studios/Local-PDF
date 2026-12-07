@@ -475,7 +475,7 @@ pub(crate) fn props_body(ui: &mut egui::Ui, d: &mut RedactPrefs, _t: &Tokens) ->
                 }
                 let codes_on = on && d.use_code;
                 ui.add_enabled_ui(codes_on, |ui| {
-                    egui::ComboBox::from_id_salt("redaction-code-set").selected_text(d.code_set.name).show_ui(ui, |ui| {
+                    let code_set = egui::ComboBox::from_id_salt("redaction-code-set").selected_text(d.code_set.name).show_ui(ui, |ui| {
                         for set in REDACTION_CODE_SETS {
                             if ui.selectable_label(d.code_set == set, set.name).clicked() && d.code_set != set {
                                 d.code_set = set;
@@ -483,6 +483,7 @@ pub(crate) fn props_body(ui: &mut egui::Ui, d: &mut RedactPrefs, _t: &Tokens) ->
                             }
                         }
                     });
+                    let _ = code_set.response.accessible_name(tl!("Redaction code:"));
                 });
                 ui.end_row();
                 for row in d.code_set.codes.chunks(4) {
@@ -503,16 +504,17 @@ pub(crate) fn props_body(ui: &mut egui::Ui, d: &mut RedactPrefs, _t: &Tokens) ->
                     ui.end_row();
                 }
                 let look = &mut d.look;
-                ui.label(tl!("Font:"));
+                let font = ui.label(tl!("Font:"));
                 ui.add_enabled_ui(on, |ui| {
-                    egui::ComboBox::from_id_salt("overlay-font").selected_text(look.font.name()).show_ui(ui, |ui| {
+                    let combo = egui::ComboBox::from_id_salt("overlay-font").selected_text(look.font.name()).show_ui(ui, |ui| {
                         for f in localpdf_engine::OverlayFont::ALL {
                             ui.selectable_value(&mut look.font, f, f.name());
                         }
                     });
+                    let _ = combo.response.labelled_by(font.id);
                 });
                 ui.end_row();
-                ui.label(tl!("Font size:"));
+                let font_size = ui.label(tl!("Font size:"));
                 ui.add_enabled_ui(on, |ui| {
                     ui.horizontal(|ui| {
                         let mut auto = look.size <= 0.0;
@@ -520,7 +522,7 @@ pub(crate) fn props_body(ui: &mut egui::Ui, d: &mut RedactPrefs, _t: &Tokens) ->
                             look.size = if auto { 0.0 } else { 10.0 };
                         }
                         if !auto {
-                            ui.add(egui::DragValue::new(&mut look.size).range(2.0..=144.0).suffix(" pt"));
+                            let _ = ui.add(egui::DragValue::new(&mut look.size).range(2.0..=144.0).suffix(" pt")).labelled_by(font_size.id);
                         }
                     });
                 });
@@ -566,9 +568,9 @@ pub(crate) fn props_body(ui: &mut egui::Ui, d: &mut RedactPrefs, _t: &Tokens) ->
                     ui.label(egui::RichText::new(tl!("Shown while the pointer is over a mark.")).weak().size(11.5));
                 });
                 ui.end_row();
-                ui.label(tl!("Opacity:"));
+                let opacity = ui.label(tl!("Opacity:"));
                 let mut pct = d.opacity * 100.0;
-                if ui.add(egui::Slider::new(&mut pct, 10.0..=100.0).suffix("%")).changed() {
+                if ui.add(egui::Slider::new(&mut pct, 10.0..=100.0).suffix("%")).labelled_by(opacity.id).changed() {
                     d.opacity = (pct / 100.0).clamp(0.1, 1.0);
                 }
                 ui.end_row();
