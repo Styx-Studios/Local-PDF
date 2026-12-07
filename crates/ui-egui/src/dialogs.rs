@@ -794,8 +794,8 @@ fn dialogs(app: &mut LocalPDFApp, ctx: &egui::Context) {
                 ui.label(egui::RichText::new(tl!("Rotate Pages")).font(theme::semibold(18.0)));
                 ui.add_space(8.0);
                 egui::Grid::new("rotate-pages").num_columns(2).spacing([12.0, 8.0]).show(ui, |ui| {
-                    ui.label(tl!("Direction:"));
-                    egui::ComboBox::from_id_salt("rotate-dir")
+                    let direction = ui.label(tl!("Direction:"));
+                    let combo = egui::ComboBox::from_id_salt("rotate-dir")
                         .selected_text(match d.degrees {
                             270 => tl!("Counterclockwise 90 degrees"),
                             180 => tl!("180 degrees"),
@@ -806,6 +806,7 @@ fn dialogs(app: &mut LocalPDFApp, ctx: &egui::Context) {
                             ui.selectable_value(&mut d.degrees, 270, tl!("Counterclockwise 90 degrees"));
                             ui.selectable_value(&mut d.degrees, 180, tl!("180 degrees"));
                         });
+                    let _ = combo.response.labelled_by(direction.id);
                     ui.end_row();
                     ui.label(tl!("Pages:"));
                     ui.vertical(|ui| {
@@ -813,15 +814,15 @@ fn dialogs(app: &mut LocalPDFApp, ctx: &egui::Context) {
                         widgets::radio_value(ui, &mut d.which, 1, tl!("Selection"));
                         ui.horizontal(|ui| {
                             widgets::radio_value(ui, &mut d.which, 2, tl!("From"));
-                            ui.add_enabled(d.which == 2, egui::DragValue::new(&mut d.from).range(1..=n));
-                            ui.label(tl!("to"));
-                            ui.add_enabled(d.which == 2, egui::DragValue::new(&mut d.to).range(1..=n));
+                            let _ = ui.add_enabled(d.which == 2, egui::DragValue::new(&mut d.from).range(1..=n)).accessible_name(tl!("From"));
+                            let to = ui.label(tl!("to"));
+                            let _ = ui.add_enabled(d.which == 2, egui::DragValue::new(&mut d.to).range(1..=n)).labelled_by(to.id);
                             ui.label(crate::i18n::fmt(tl!("of {name}"), &[("name", &n.to_string())]));
                         });
                     });
                     ui.end_row();
-                    ui.label(tl!("Rotate:"));
-                    egui::ComboBox::from_id_salt("rotate-parity")
+                    let rotate = ui.label(tl!("Rotate:"));
+                    let combo = egui::ComboBox::from_id_salt("rotate-parity")
                         .selected_text(match d.parity {
                             P::Both => tl!("Even and Odd Pages"),
                             P::Even => tl!("Even Pages Only"),
@@ -832,9 +833,10 @@ fn dialogs(app: &mut LocalPDFApp, ctx: &egui::Context) {
                             ui.selectable_value(&mut d.parity, P::Even, tl!("Even Pages Only"));
                             ui.selectable_value(&mut d.parity, P::Odd, tl!("Odd Pages Only"));
                         });
+                    let _ = combo.response.labelled_by(rotate.id);
                     ui.end_row();
                     ui.label("");
-                    egui::ComboBox::from_id_salt("rotate-orient")
+                    let combo = egui::ComboBox::from_id_salt("rotate-orient")
                         .selected_text(match d.orientation {
                             O::Both => tl!("Landscape and Portrait Pages"),
                             O::Landscape => tl!("Landscape Pages"),
@@ -845,6 +847,7 @@ fn dialogs(app: &mut LocalPDFApp, ctx: &egui::Context) {
                             ui.selectable_value(&mut d.orientation, O::Landscape, tl!("Landscape Pages"));
                             ui.selectable_value(&mut d.orientation, O::Portrait, tl!("Portrait Pages"));
                         });
+                    let _ = combo.response.accessible_name(tl!("Page orientation"));
                     ui.end_row();
                 });
                 d.to = d.to.max(d.from);
@@ -942,12 +945,13 @@ fn dialogs(app: &mut LocalPDFApp, ctx: &egui::Context) {
                 let _ = ui.add(widgets::radio(true, tl!("Comments only")));
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
-                    ui.label(tl!("Sort comments by:"));
-                    egui::ComboBox::from_id_salt("summary-sort").selected_text(tl!(app.summary_sort.name())).show_ui(ui, |ui| {
+                    let sort = ui.label(tl!("Sort comments by:"));
+                    let combo = egui::ComboBox::from_id_salt("summary-sort").selected_text(tl!(app.summary_sort.name())).show_ui(ui, |ui| {
                         for s in localpdf_engine::SummarySort::ALL {
                             ui.selectable_value(&mut app.summary_sort, s, tl!(s.name()));
                         }
                     });
+                    let _ = combo.response.labelled_by(sort.id);
                 });
                 ui.add_space(12.0);
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {

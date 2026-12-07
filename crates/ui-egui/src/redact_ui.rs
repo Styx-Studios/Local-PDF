@@ -370,9 +370,9 @@ pub(crate) fn pages_body(ui: &mut egui::Ui, d: &mut PagesDraft, pages: usize, _t
     widgets::radio_value(ui, &mut d.current, true, tl!("Current page"));
     ui.horizontal(|ui| {
         widgets::radio_value(ui, &mut d.current, false, tl!("Pages from"));
-        ui.add_enabled(!d.current, egui::DragValue::new(&mut d.from).range(1..=pages));
-        ui.label(tl!("to"));
-        ui.add_enabled(!d.current, egui::DragValue::new(&mut d.to).range(1..=pages));
+        let _ = ui.add_enabled(!d.current, egui::DragValue::new(&mut d.from).range(1..=pages)).accessible_name(tl!("Pages from"));
+        let to = ui.label(tl!("to"));
+        let _ = ui.add_enabled(!d.current, egui::DragValue::new(&mut d.to).range(1..=pages)).labelled_by(to.id);
         ui.label(crate::i18n::fmt(tl!("of {name}"), &[("name", &pages.to_string())]));
     });
     d.to = d.to.max(d.from);
@@ -412,11 +412,12 @@ pub(crate) fn search_body(ui: &mut egui::Ui, d: &mut SearchDraft, t: &Tokens) ->
     ui.add_space(6.0);
     widgets::radio_value(ui, &mut d.mode, SearchMode::Patterns, tl!("Patterns"));
     ui.add_enabled_ui(d.mode == SearchMode::Patterns, |ui| {
-        egui::ComboBox::from_id_salt("redact-pattern").selected_text(tl!(d.pattern.label())).width(240.0).show_ui(ui, |ui| {
+        let combo = egui::ComboBox::from_id_salt("redact-pattern").selected_text(tl!(d.pattern.label())).width(240.0).show_ui(ui, |ui| {
             for p in REDACT_PATTERNS {
                 ui.selectable_value(&mut d.pattern, p, tl!(p.label()));
             }
         });
+        let _ = combo.response.accessible_name(tl!("Patterns"));
     });
     ui.add_space(6.0);
     ui.label(egui::RichText::new(tl!("Text in images isn't found; recognise text (OCR) first.")).small().color(t.text_faint));
@@ -483,7 +484,7 @@ pub(crate) fn props_body(ui: &mut egui::Ui, d: &mut RedactPrefs, _t: &Tokens) ->
                             }
                         }
                     });
-                    let _ = code_set.response.accessible_name(tl!("Redaction code:"));
+                    let _ = code_set.response.accessible_name(tl!("Code set"));
                 });
                 ui.end_row();
                 for row in d.code_set.codes.chunks(4) {
@@ -568,9 +569,9 @@ pub(crate) fn props_body(ui: &mut egui::Ui, d: &mut RedactPrefs, _t: &Tokens) ->
                     ui.label(egui::RichText::new(tl!("Shown while the pointer is over a mark.")).weak().size(11.5));
                 });
                 ui.end_row();
-                let opacity = ui.label(tl!("Opacity:"));
+                ui.label(tl!("Opacity:"));
                 let mut pct = d.opacity * 100.0;
-                if ui.add(egui::Slider::new(&mut pct, 10.0..=100.0).suffix("%")).labelled_by(opacity.id).changed() {
+                if ui.add(egui::Slider::new(&mut pct, 10.0..=100.0).suffix("%")).accessible_name(tl!("Opacity")).changed() {
                     d.opacity = (pct / 100.0).clamp(0.1, 1.0);
                 }
                 ui.end_row();

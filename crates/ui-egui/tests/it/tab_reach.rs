@@ -380,6 +380,9 @@ fn walk(name: &str, build: &dyn Fn() -> LocalPDFApp) -> Vec<String> {
         let app = build();
         let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |_cc| app);
         h.run_steps(6);
+        // Asked for here: the harness only checks names by itself when the ui settles, and a screen that keeps
+        // repainting never does.
+        h.check_accessibility();
         // The screen is what the name says: a prompt that did not open would pass the walk with nothing in it.
         if let Some(text) = on_screen(name) {
             h.get_by_label_contains(text);
