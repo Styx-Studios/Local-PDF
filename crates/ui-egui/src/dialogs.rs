@@ -1981,10 +1981,17 @@ fn password_modal(
         if (r.has_focus() || r.lost_focus()) && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
             answer = Some(PasswordAnswer::Submit);
         }
-        // Only when it lost focus: each request interrupts the input method, and on Linux typed
-        // keys go through it, so asking on every frame lost everything typed (#2818).
-        if !r.has_focus() {
-            r.request_focus();
+        // Only until the field has the keyboard once: each request interrupts the input method, and
+        // on Linux typed keys go through it, so asking on every frame lost everything typed (#2818);
+        // and a field that takes focus back whenever it lacks it traps Tab. The flag is cleared when
+        // the box is answered, so the next one asks again.
+        let focused_once_id = egui::Id::new(("password-field-focused-once", id));
+        if !ctx.data(|data| data.get_temp::<bool>(focused_once_id)).unwrap_or(false) {
+            if r.has_focus() {
+                ctx.data_mut(|data| data.insert_temp(focused_once_id, true));
+            } else {
+                r.request_focus();
+            }
         }
         if let Some(e) = error {
             ui.add_space(4.0);
@@ -2001,7 +2008,11 @@ fn password_modal(
             }
         });
     });
-    answer.or(modal.should_close().then_some(PasswordAnswer::Cancel))
+    let answer = answer.or(modal.should_close().then_some(PasswordAnswer::Cancel));
+    if answer.is_some() {
+        ctx.data_mut(|data| data.remove_temp::<bool>(egui::Id::new(("password-field-focused-once", id))));
+    }
+    answer
 }
 
 /// Password prompt for encrypted documents (Acrobat: "Password" dialog on open).

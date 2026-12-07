@@ -50,7 +50,10 @@ fn score_for_direction(hay: &str, needle: &str, rtl: bool) -> Option<usize> {
 /// Draw the command palette and dispatch the chosen command or tool group.
 pub fn show(app: &mut LocalPDFApp, ctx: &egui::Context) {
     let palette_rect_id = egui::Id::unique("palette_rect");
+    let focused_once_id = egui::Id::unique("palette_focused_once");
     if !app.palette_open {
+        // The next opening asks for the keyboard again.
+        ctx.data_mut(|data| data.remove_temp::<bool>(focused_once_id));
         return;
     }
     let t = Tokens::get(ctx);
@@ -177,9 +180,16 @@ pub fn show(app: &mut LocalPDFApp, ctx: &egui::Context) {
                     {
                         chosen = Some((h.command, h.group));
                     }
-                    // Re-requesting existing focus interrupts native IME composition.
-                    if !r.has_focus() {
-                        r.request_focus();
+                    // Ask for the keyboard until the field has it once, and no longer: a field that takes
+                    // focus back whenever it lacks it traps Tab (and re-requesting existing focus
+                    // interrupts native IME composition).
+                    let focused_once = ctx.data(|data| data.get_temp::<bool>(focused_once_id)).unwrap_or(false);
+                    if !focused_once {
+                        if r.has_focus() {
+                            ctx.data_mut(|data| data.insert_temp(focused_once_id, true));
+                        } else {
+                            r.request_focus();
+                        }
                     }
                 });
                 ui.separator();

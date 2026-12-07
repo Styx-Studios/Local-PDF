@@ -102,7 +102,8 @@ fn card(ui: &mut egui::Ui, t: &Tokens, title: &str, active: bool, themes: &[(The
             clicked
         });
     // The whole card picks its theme, not just the radio row.
-    let whole = inner.response.interact(egui::Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
+    // Pointer only (not focusable): the radio row inside is the keyboard's way to pick the theme.
+    let whole = inner.response.interact(egui::Sense::CLICK).on_hover_cursor(egui::CursorIcon::PointingHand);
     inner.inner || whole.clicked()
 }
 
