@@ -35,6 +35,16 @@
 
 What works well, what is weak and what is planned is in the [roadmap](ROADMAP.md).
 
+### Keyboard only and screen readers
+
+`Tab` and `Shift+Tab` walk every control of each tab and dialog, and `Space` or `Enter` activates the focused
+one; a test walks them on every change, so a control that Tab cannot reach fails the build. Controls announce a
+name and a role to screen readers through AccessKit (UI Automation on Windows, AT-SPI on Linux). The page
+itself is painted, so a screen reader does not read its text, and selecting text, drawing and placing marks on
+a page need a pointer. In the script editors of the JavaScript Console and Document JavaScripts, `Tab` types a
+tab and `Esc` leaves the editor by closing the dialog. We have not yet run the app end to end with NVDA,
+Narrator or Orca: if something reads wrong or cannot be reached, please open an issue.
+
 ## Download
 
 Windows 10/11 (x64): `.msi` installer or portable `.zip`. Linux (x86_64): `.AppImage`, `.deb`,
