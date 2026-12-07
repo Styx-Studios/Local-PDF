@@ -1985,7 +1985,7 @@ fn password_modal(
         // on Linux typed keys go through it, so asking on every frame lost everything typed (#2818);
         // and a field that takes focus back whenever it lacks it traps Tab. The flag is cleared when
         // the box is answered, so the next one asks again.
-        let focused_once_id = egui::Id::new(("password-field-focused-once", id));
+        let focused_once_id = egui::Id::unique(("password-field-focused-once", id));
         if !ctx.data(|data| data.get_temp::<bool>(focused_once_id)).unwrap_or(false) {
             if r.has_focus() {
                 ctx.data_mut(|data| data.insert_temp(focused_once_id, true));
@@ -2010,7 +2010,7 @@ fn password_modal(
     });
     let answer = answer.or(modal.should_close().then_some(PasswordAnswer::Cancel));
     if answer.is_some() {
-        ctx.data_mut(|data| data.remove_temp::<bool>(egui::Id::new(("password-field-focused-once", id))));
+        ctx.data_mut(|data| data.remove_temp::<bool>(egui::Id::unique(("password-field-focused-once", id))));
     }
     answer
 }
