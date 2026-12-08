@@ -3,7 +3,7 @@
 //! any digest, any MGF1 hash and any salt length, which the `rsa` crate's typed API can't do.
 //! Verification only; public data, so nothing here needs to be constant-time.
 
-use rsa::{BoxedUint, RsaPublicKey};
+use rsa::{BoxedUint, PublicKey as RsaPublicKey};
 
 use crate::SignError;
 use crate::der;
