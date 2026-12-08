@@ -567,7 +567,7 @@ fn ecdsa_rs(sig: &[u8], field_len: usize, notes: &mut Vec<&'static str>) -> Opti
 }
 
 enum Inner {
-    Rsa(rsa::RsaPrivateKey),
+    Rsa(rsa::PrivateKey),
     P256(p256::ecdsa::SigningKey),
     P384(p384::ecdsa::SigningKey),
     /// A key held elsewhere (the macOS Keychain, a token) that signs on request.
@@ -581,11 +581,11 @@ pub trait ExternalKey: Send + Sync {
 }
 
 /// An RSA private key from its PKCS#8 `PrivateKeyInfo`, or from the bare PKCS #1 key it wraps.
-fn rsa_private_key(pkcs8: &[u8], pkcs1: &[u8]) -> Result<rsa::RsaPrivateKey, SignError> {
+fn rsa_private_key(pkcs8: &[u8], pkcs1: &[u8]) -> Result<rsa::PrivateKey, SignError> {
     use rsa::pkcs1::DecodeRsaPrivateKey;
     use rsa::pkcs8::DecodePrivateKey;
-    rsa::RsaPrivateKey::from_pkcs8_der(pkcs8)
-        .or_else(|_| rsa::RsaPrivateKey::from_pkcs1_der(pkcs1))
+    rsa::PrivateKey::from_pkcs8_der(pkcs8)
+        .or_else(|_| rsa::PrivateKey::from_pkcs1_der(pkcs1))
         .map_err(|e| SignError::Malformed(format!("RSA private key: {e}")))
 }
 
@@ -675,7 +675,7 @@ impl PrivateKey {
         let mut probe = [0u8; 1];
         getrandom::fill(&mut probe).map_err(|e| SignError::Crypto(format!("no randomness: {e}")))?;
         let mut rng = rsa::rand_core::UnwrapErr(getrandom::SysRng);
-        let key = rsa::RsaPrivateKey::new(&mut rng, bits).map_err(|e| SignError::Crypto(format!("RSA key generation failed: {e}")))?;
+        let key = rsa::PrivateKey::new(&mut rng, bits).map_err(|e| SignError::Crypto(format!("RSA key generation failed: {e}")))?;
         let der = key.to_pkcs8_der().map_err(|e| SignError::Crypto(format!("RSA key encoding failed: {e}")))?;
         PrivateKey::from_pkcs8(der.as_bytes())
     }
