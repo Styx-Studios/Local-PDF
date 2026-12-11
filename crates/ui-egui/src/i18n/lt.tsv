@@ -2805,3 +2805,10 @@ theme	Appearance	Išvaizda
 	Extract the selected pages…	Išskleisti pasirinktus puslapius…
 	Delete the selected pages	Ištrinti pasirinktus puslapius
 	Settings…	Nuostatos…
+	The provider refused the API key.	Teikėjas atmetė API raktą.
+	The provider did not find the model or the address.	Teikėjas nerado modelio arba adreso.
+	The provider's limit was reached. Wait a moment and retry.	Pasiekta teikėjo riba. Palaukite akimirką ir bandykite dar kartą.
+	The provider is unavailable right now. Retry in a moment.	Teikėjas šiuo metu nepasiekiamas. Bandykite dar kartą po akimirkos.
+	The provider took too long to answer.	Teikėjas per ilgai atsakinėjo.
+	Could not reach the provider. Check the address and the network.	Nepavyko susisiekti su teikėju. Patikrinkite adresą ir tinklą.
+	The provider answered with an error.	Teikėjas atsakė klaida.

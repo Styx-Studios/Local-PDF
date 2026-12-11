@@ -2455,3 +2455,10 @@ animation effects	Off	ఆఫ్
 	Extract the selected pages…	ఎంచుకున్న పేజీలను సంగ్రహించు…
 	Delete the selected pages	ఎంచుకున్న పేజీలను తొలగించు
 	Settings…	సెట్టింగ్‌లు…
+	The provider refused the API key.	ప్రొవైడర్ API కీని తిరస్కరించింది.
+	The provider did not find the model or the address.	ప్రొవైడర్‌కు మోడల్ లేదా చిరునామా కనిపించలేదు.
+	The provider's limit was reached. Wait a moment and retry.	ప్రొవైడర్ పరిమితి చేరుకుంది. కాసేపు ఆగి మళ్లీ ప్రయత్నించండి.
+	The provider is unavailable right now. Retry in a moment.	ప్రొవైడర్ ప్రస్తుతం అందుబాటులో లేదు. కాసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.
+	The provider took too long to answer.	ప్రొవైడర్ సమాధానం ఇవ్వడానికి చాలా సమయం తీసుకుంది.
+	Could not reach the provider. Check the address and the network.	ప్రొవైడర్‌ను చేరుకోలేకపోయాం. చిరునామా మరియు నెట్‌వర్క్‌ను తనిఖీ చేయండి.
+	The provider answered with an error.	ప్రొవైడర్ లోపంతో సమాధానం ఇచ్చింది.

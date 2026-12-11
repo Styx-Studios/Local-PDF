@@ -2814,3 +2814,10 @@ theme	Appearance	Teema
 	Extract the selected pages…	Pura valitut sivut…
 	Delete the selected pages	Poista valitut sivut
 	Settings…	Asetukset…
+	The provider refused the API key.	Palveluntarjoaja hylkäsi API-avaimen.
+	The provider did not find the model or the address.	Palveluntarjoaja ei löytänyt mallia tai osoitetta.
+	The provider's limit was reached. Wait a moment and retry.	Palveluntarjoajan raja tuli täyteen. Odota hetki ja yritä uudelleen.
+	The provider is unavailable right now. Retry in a moment.	Palveluntarjoaja ei ole juuri nyt käytettävissä. Yritä hetken päästä uudelleen.
+	The provider took too long to answer.	Palveluntarjoajan vastaus kesti liian kauan.
+	Could not reach the provider. Check the address and the network.	Palveluntarjoajaan ei saatu yhteyttä. Tarkista osoite ja verkko.
+	The provider answered with an error.	Palveluntarjoaja vastasi virheellä.

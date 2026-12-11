@@ -2781,3 +2781,10 @@ theme	Appearance	स्वरूप
 	Extract the selected pages…	चयनित पृष्ठ निकालें…
 	Delete the selected pages	चयनित पृष्ठ हटाएँ
 	Settings…	सेटिंग्स…
+	The provider refused the API key.	प्रदाता ने API कुंजी अस्वीकार कर दी।
+	The provider did not find the model or the address.	प्रदाता को मॉडल या पता नहीं मिला।
+	The provider's limit was reached. Wait a moment and retry.	प्रदाता की सीमा पूरी हो गई। थोड़ी देर रुककर फिर से कोशिश करें।
+	The provider is unavailable right now. Retry in a moment.	प्रदाता अभी उपलब्ध नहीं है। थोड़ी देर में फिर से कोशिश करें।
+	The provider took too long to answer.	प्रदाता ने जवाब देने में बहुत देर लगाई।
+	Could not reach the provider. Check the address and the network.	प्रदाता तक नहीं पहुँचा जा सका। पता और नेटवर्क जाँचें।
+	The provider answered with an error.	प्रदाता ने एक त्रुटि के साथ जवाब दिया।

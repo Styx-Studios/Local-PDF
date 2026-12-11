@@ -2453,3 +2453,10 @@ animation effects	Off	ປິດ
 	Extract the selected pages…	ແຍກໜ້າທີ່ເລືອກອອກ…
 	Delete the selected pages	ລຶບໜ້າທີ່ເລືອກ
 	Settings…	ການຕັ້ງຄ່າ…
+	The provider refused the API key.	ຜູ້ໃຫ້ບໍລິການປະຕິເສດກະແຈ API.
+	The provider did not find the model or the address.	ຜູ້ໃຫ້ບໍລິການບໍ່ພົບໂມເດວ ຫຼື ທີ່ຢູ່.
+	The provider's limit was reached. Wait a moment and retry.	ຮອດຂີດຈຳກັດຂອງຜູ້ໃຫ້ບໍລິການແລ້ວ. ລໍຖ້າຈັກໜ້ອຍແລ້ວລອງໃໝ່.
+	The provider is unavailable right now. Retry in a moment.	ຜູ້ໃຫ້ບໍລິການບໍ່ພ້ອມໃຊ້ງານໃນຕອນນີ້. ລອງໃໝ່ໃນອີກຈັກໜ້ອຍ.
+	The provider took too long to answer.	ຜູ້ໃຫ້ບໍລິການໃຊ້ເວລາຕອບດົນເກີນໄປ.
+	Could not reach the provider. Check the address and the network.	ບໍ່ສາມາດຕິດຕໍ່ຜູ້ໃຫ້ບໍລິການໄດ້. ກວດເບິ່ງທີ່ຢູ່ ແລະ ເຄືອຂ່າຍ.
+	The provider answered with an error.	ຜູ້ໃຫ້ບໍລິການຕອບກັບດ້ວຍຂໍ້ຜິດພາດ.

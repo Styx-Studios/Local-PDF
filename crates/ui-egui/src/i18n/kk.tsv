@@ -2542,3 +2542,10 @@ animation effects	Off	Өшірулі
 	Extract the selected pages…	Таңдалған беттерді шығарып алу…
 	Delete the selected pages	Таңдалған беттерді жою
 	Settings…	Параметрлер…
+	The provider refused the API key.	Провайдер API кілтін қабылдамады.
+	The provider did not find the model or the address.	Провайдер модельді немесе мекенжайды таппады.
+	The provider's limit was reached. Wait a moment and retry.	Провайдер шегіне жетті. Біраз күтіп, қайталап көріңіз.
+	The provider is unavailable right now. Retry in a moment.	Провайдер қазір қолжетімсіз. Сәлден кейін қайталап көріңіз.
+	The provider took too long to answer.	Провайдер тым ұзақ жауап берді.
+	Could not reach the provider. Check the address and the network.	Провайдерге қосылу мүмкін болмады. Мекенжай мен желіні тексеріңіз.
+	The provider answered with an error.	Провайдер қатемен жауап берді.

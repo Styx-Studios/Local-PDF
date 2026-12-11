@@ -45,6 +45,27 @@ fn ai_panel_opens_and_reports_why_it_cannot_answer() {
     assert!(h.state().ai.open, "the panel stays open with the failure");
 }
 
+/// With no connection at all, the failure offers the way to the connections form beside Retry,
+/// and that button opens it (no store, no keychain: the connection is set to none).
+#[test]
+fn without_a_connection_the_failure_opens_the_connections_form() {
+    let mut h = harness();
+    // Before the panel opens: opening it would read the saved store otherwise.
+    h.state_mut().ai.use_connection(None);
+    assert!(h.state_mut().execute("tools.ai"));
+    h.run_steps(3);
+    assert!(h.state_mut().execute("ai.summary"));
+    h.run_steps(4);
+    assert!(!h.state().ai.settings_open);
+
+    let reason = h.get_by_label("Configure a connection first.").rect();
+    let below: Vec<_> = h.get_all_by_label("Settings").filter(|button| button.rect().min.y >= reason.max.y).collect();
+    assert_eq!(below.len(), 1, "one Settings button in the failure, under its reason");
+    below[0].click();
+    h.run_steps(3);
+    assert!(h.state().ai.settings_open, "the failure's button opens the connections form");
+}
+
 /// The AI commands (palette, menus, the tool panel's entries) open the panel and run their action;
 /// the tool-catalog entries are not dead references anymore.
 #[test]

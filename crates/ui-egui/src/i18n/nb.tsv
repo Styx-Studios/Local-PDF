@@ -2721,3 +2721,10 @@ key	Space	Mellomrom
 	Extract the selected pages…	Trekk ut de valgte sidene…
 	Delete the selected pages	Slett de valgte sidene
 	Settings…	Innstillinger…
+	The provider refused the API key.	Leverandøren avviste API-nøkkelen.
+	The provider did not find the model or the address.	Leverandøren fant ikke modellen eller adressen.
+	The provider's limit was reached. Wait a moment and retry.	Leverandørens grense er nådd. Vent litt og prøv igjen.
+	The provider is unavailable right now. Retry in a moment.	Leverandøren er ikke tilgjengelig akkurat nå. Prøv igjen om litt.
+	The provider took too long to answer.	Leverandøren brukte for lang tid på å svare.
+	Could not reach the provider. Check the address and the network.	Kunne ikke nå leverandøren. Sjekk adressen og nettverket.
+	The provider answered with an error.	Leverandøren svarte med en feil.

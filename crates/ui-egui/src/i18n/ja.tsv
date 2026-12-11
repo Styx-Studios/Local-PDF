@@ -2580,3 +2580,10 @@ animation effects	Off	オフ
 	AI	AI
 	Exit	終了
 	Quit	終了
+	The provider refused the API key.	プロバイダーが API キーを拒否しました。
+	The provider did not find the model or the address.	プロバイダーがモデルまたはアドレスを見つけられませんでした。
+	The provider's limit was reached. Wait a moment and retry.	プロバイダーの上限に達しました。少し待ってから再試行してください。
+	The provider is unavailable right now. Retry in a moment.	プロバイダーは現在利用できません。しばらくしてから再試行してください。
+	The provider took too long to answer.	プロバイダーの応答に時間がかかりすぎました。
+	Could not reach the provider. Check the address and the network.	プロバイダーに接続できませんでした。アドレスとネットワークを確認してください。
+	The provider answered with an error.	プロバイダーがエラーを返しました。

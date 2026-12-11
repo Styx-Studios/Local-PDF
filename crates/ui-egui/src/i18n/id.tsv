@@ -2782,3 +2782,10 @@ theme	Appearance	Tampilan
 	Extract the selected pages…	Ekstrak halaman yang dipilih…
 	Delete the selected pages	Hapus halaman yang dipilih
 	Settings…	Pengaturan…
+	The provider refused the API key.	Penyedia menolak kunci API.
+	The provider did not find the model or the address.	Penyedia tidak menemukan model atau alamatnya.
+	The provider's limit was reached. Wait a moment and retry.	Batas penyedia telah tercapai. Tunggu sebentar lalu coba lagi.
+	The provider is unavailable right now. Retry in a moment.	Penyedia sedang tidak tersedia. Coba lagi sebentar lagi.
+	The provider took too long to answer.	Penyedia terlalu lama menjawab.
+	Could not reach the provider. Check the address and the network.	Tidak dapat menghubungi penyedia. Periksa alamat dan jaringan.
+	The provider answered with an error.	Penyedia menjawab dengan kesalahan.

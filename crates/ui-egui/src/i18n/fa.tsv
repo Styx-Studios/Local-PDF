@@ -2791,3 +2791,10 @@ theme	Appearance	ظاهر
 	a field named {name} already exists	فیلدی با نام {name} از قبل وجود دارد
 	Today	امروز
 	Settings…	تنظیمات…
+	The provider refused the API key.	ارائه‌دهنده کلید API را رد کرد.
+	The provider did not find the model or the address.	ارائه‌دهنده مدل یا نشانی را پیدا نکرد.
+	The provider's limit was reached. Wait a moment and retry.	سقف ارائه‌دهنده پر شده است. کمی صبر کنید و دوباره امتحان کنید.
+	The provider is unavailable right now. Retry in a moment.	ارائه‌دهنده اکنون در دسترس نیست. کمی بعد دوباره امتحان کنید.
+	The provider took too long to answer.	پاسخ ارائه‌دهنده بیش از حد طول کشید.
+	Could not reach the provider. Check the address and the network.	دسترسی به ارائه‌دهنده ممکن نشد. نشانی و شبکه را بررسی کنید.
+	The provider answered with an error.	ارائه‌دهنده با خطا پاسخ داد.

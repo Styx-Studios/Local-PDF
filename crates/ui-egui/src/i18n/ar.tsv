@@ -2820,3 +2820,10 @@ certificate	Version	الإصدار
 	Extract the selected pages…	استخراج الصفحات المحددة…
 	Delete the selected pages	حذف الصفحات المحددة
 	Settings…	الإعدادات…
+	The provider refused the API key.	رفض المزوّد مفتاح API.
+	The provider did not find the model or the address.	لم يعثر المزوّد على النموذج أو العنوان.
+	The provider's limit was reached. Wait a moment and retry.	تم بلوغ حد المزوّد. انتظر قليلًا ثم أعد المحاولة.
+	The provider is unavailable right now. Retry in a moment.	المزوّد غير متاح الآن. أعد المحاولة بعد قليل.
+	The provider took too long to answer.	استغرق المزوّد وقتًا طويلًا للرد.
+	Could not reach the provider. Check the address and the network.	تعذّر الوصول إلى المزوّد. تحقّق من العنوان والشبكة.
+	The provider answered with an error.	ردّ المزوّد بخطأ.

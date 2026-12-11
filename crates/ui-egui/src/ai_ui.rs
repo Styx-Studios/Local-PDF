@@ -421,7 +421,7 @@ pub fn panel(app: &mut LocalPDFApp, ui: &mut egui::Ui) {
         ui.separator();
         let suggestions = [tl!("Summarize the document").to_string()];
         let labels = chat_labels(&model, ready, &suggestions);
-        match app.ai.panel.show(ui, &labels) {
+        match app.ai.panel.show_with(ui, &labels, &chat_texts()) {
             ui::ChatAction::None => {}
             ui::ChatAction::Send => start(app),
             ui::ChatAction::Retry => {
@@ -494,6 +494,20 @@ fn chat_labels<'a>(model: &'a str, ready: bool, suggestions: &'a [String]) -> ui
         model,
         suggestions,
         to_end: tl!("To the end"),
+    }
+}
+
+/// The panel's sentences for a failed request, in the app's language.
+fn chat_texts() -> ui::ChatTexts<'static> {
+    ui::ChatTexts {
+        key_refused: tl!("The provider refused the API key."),
+        not_found: tl!("The provider did not find the model or the address."),
+        rate_limited: tl!("The provider's limit was reached. Wait a moment and retry."),
+        unavailable: tl!("The provider is unavailable right now. Retry in a moment."),
+        timeout: tl!("The provider took too long to answer."),
+        network: tl!("Could not reach the provider. Check the address and the network."),
+        provider_failed: tl!("The provider answered with an error."),
+        details: tl!("Details"),
     }
 }
 

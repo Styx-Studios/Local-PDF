@@ -2816,3 +2816,10 @@ theme	Appearance	Aspecte
 	AI	IA
 	Exit	Surt
 	Quit	Surt
+	The provider refused the API key.	El proveïdor ha rebutjat la clau d'API.
+	The provider did not find the model or the address.	El proveïdor no ha trobat el model o l'adreça.
+	The provider's limit was reached. Wait a moment and retry.	S'ha arribat al límit del proveïdor. Espera un moment i torna-ho a provar.
+	The provider is unavailable right now. Retry in a moment.	El proveïdor no està disponible ara mateix. Torna-ho a provar d'aquí a un moment.
+	The provider took too long to answer.	El proveïdor ha trigat massa a respondre.
+	Could not reach the provider. Check the address and the network.	No s'ha pogut contactar amb el proveïdor. Comprova l'adreça i la xarxa.
+	The provider answered with an error.	El proveïdor ha respost amb un error.

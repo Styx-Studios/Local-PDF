@@ -2531,3 +2531,10 @@ animation effects	Off	Joaktiv
 	Extract the selected pages…	Nxirr faqet e përzgjedhura…
 	Delete the selected pages	Fshi faqet e përzgjedhura
 	Settings…	Cilësimet…
+	The provider refused the API key.	Ofruesi e refuzoi çelësin API.
+	The provider did not find the model or the address.	Ofruesi nuk e gjeti modelin ose adresën.
+	The provider's limit was reached. Wait a moment and retry.	U arrit kufiri i ofruesit. Prit pak dhe provo përsëri.
+	The provider is unavailable right now. Retry in a moment.	Ofruesi nuk është i disponueshëm tani. Provo përsëri pas pak.
+	The provider took too long to answer.	Ofruesit iu desh shumë kohë për të përgjigjur.
+	Could not reach the provider. Check the address and the network.	Ofruesi nuk mund të arrihej. Kontrollo adresën dhe rrjetin.
+	The provider answered with an error.	Ofruesi u përgjigj me një gabim.
