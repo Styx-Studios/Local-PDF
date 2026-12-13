@@ -404,6 +404,9 @@ fn app_creator<'a>(
     Box::new(move |cc| {
         started.set(true);
         let mut app = LocalPDFApp::new();
+        // The window is the user's: its AI panel reads their connection and keychain (an app built
+        // by a test never does).
+        app.ai.use_user_store();
         // First start (or settings from before Units existed): the region's unit.
         app.units = localpdf_ui_egui::units::Unit::system();
         // Linux: the desktop's light/dark choice, which winit does not report.

@@ -20,6 +20,28 @@ const CONTEXT_LIMIT: usize = 120_000;
 /// The whole request budget: the turns plus the document.
 const BUDGET_CHARS: usize = 160_000;
 
+/// Where the saved connection and its key live.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Store {
+    /// Nowhere: nothing is read, a save stays in memory and no connection has a key. What every
+    /// [`LocalPDFApp`] starts with, so a test never reads the user's `ai-connections.json` nor the
+    /// keychain, whatever it opens and in whatever order.
+    #[default]
+    Detached,
+    /// The user's: `ai-connections.json` and the OS keychain. Only the app's start picks it
+    /// ([`AiState::use_user_store`]).
+    User,
+}
+
+/// How many times the user's connections file was read in this process (the tests check that
+/// it stays at zero).
+static USER_STORE_READS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// How many times this process read the user's `ai-connections.json`.
+pub fn user_store_reads() -> usize {
+    USER_STORE_READS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// What the panel holds between frames.
 pub struct AiState {
     pub open: bool,
@@ -31,6 +53,8 @@ pub struct AiState {
     connection: Option<Connection>,
     /// Whether the store was read already (once per state).
     loaded: bool,
+    /// Where the connection and its key are kept: nowhere until the app's start says so.
+    store: Store,
     stream: Option<Stream>,
     /// The models the provider answered with, and the fetch that is filling them.
     models_job: Option<Job<Vec<String>>>,
@@ -57,6 +81,7 @@ impl Default for AiState {
             connections: ui::ConnectionsPanel::default(),
             connection: None,
             loaded: false,
+            store: Store::Detached,
             stream: None,
             models_job: None,
             ocr_job: None,
@@ -68,15 +93,42 @@ impl Default for AiState {
 }
 
 impl AiState {
+    /// The user's connections file and keychain from now on: the app's start calls it, a test never.
+    pub fn use_user_store(&mut self) {
+        self.store = Store::User;
+    }
+
+    /// Where the connection and its key are kept.
+    pub fn store(&self) -> Store {
+        self.store
+    }
+
     /// Load the saved connection once (the first one: the suite's store keeps a list).
     pub fn load(&mut self) {
         if self.loaded {
             return;
         }
         self.loaded = true;
+        if self.store == Store::Detached {
+            return;
+        }
+        USER_STORE_READS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         match Connection::load_all() {
             Ok(all) => self.connection = all.into_iter().next(),
             Err(e) => self.error = Some(e),
+        }
+    }
+
+    /// Whether `conn` has a key in the keychain (never, detached).
+    fn has_key(&self, conn: &Connection) -> bool {
+        self.store == Store::User && conn.has_key()
+    }
+
+    /// Puts the key in the keychain (nowhere, detached).
+    fn set_key(&self, conn: &Connection, key: &str) -> Result<(), String> {
+        match self.store {
+            Store::User => conn.set_key(key),
+            Store::Detached => Ok(()),
         }
     }
 
@@ -90,7 +142,7 @@ impl AiState {
     /// The connection the calls use, or why there is none.
     fn ready_connection(&self) -> Result<Connection, String> {
         let conn = self.connection.clone().ok_or_else(|| tl!("Configure a connection first.").to_string())?;
-        if !conn.has_key() {
+        if !self.has_key(&conn) {
             return Err(tl!("The connection has no API key").to_string());
         }
         if conn.model.trim().is_empty() {
@@ -101,7 +153,7 @@ impl AiState {
 
     /// Whether the panel has somewhere to send a question.
     fn ready(&self) -> bool {
-        self.connection.as_ref().is_some_and(|conn| conn.has_key() && !conn.model.trim().is_empty())
+        self.connection.as_ref().is_some_and(|conn| self.has_key(conn) && !conn.model.trim().is_empty())
     }
 
     fn model(&self) -> &str {
@@ -133,11 +185,15 @@ impl AiState {
     /// Stores the connection (key in the keychain) and keeps it in use.
     fn save(&mut self, draft: ui::ConnectionDraft, key: String) {
         let conn = connection_of(&draft);
-        if let Err(e) = conn.set_key(&key) {
+        if let Err(e) = self.set_key(&conn, &key) {
             self.connections.failed(e);
             return;
         }
-        match Connection::save_all(std::slice::from_ref(&conn)) {
+        let saved = match self.store {
+            Store::User => Connection::save_all(std::slice::from_ref(&conn)),
+            Store::Detached => Ok(()),
+        };
+        match saved {
             Ok(()) => {
                 self.connection = Some(conn);
                 self.panel.clear();
@@ -151,7 +207,12 @@ impl AiState {
     /// Asks the provider for its model list, on a worker thread.
     fn fetch_models(&mut self, draft: ui::ConnectionDraft, key: String) {
         let conn = connection_of(&draft);
-        if let Err(e) = conn.set_key(&key) {
+        if self.store == Store::Detached {
+            // The list would be asked with the key of the user's keychain.
+            self.connections.failed("the connections are detached from the user's store (a test)".to_string());
+            return;
+        }
+        if let Err(e) = self.set_key(&conn, &key) {
             self.connections.failed(e);
             return;
         }
