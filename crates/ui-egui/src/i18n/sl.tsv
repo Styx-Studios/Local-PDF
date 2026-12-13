@@ -2554,5 +2554,5 @@ animation effects	Off	Izklopljeni
 	The provider's limit was reached. Wait a moment and retry.	Dosežena je omejitev ponudnika. Počakajte trenutek in poskusite znova.
 	The provider is unavailable right now. Retry in a moment.	Ponudnik trenutno ni na voljo. Poskusite znova čez trenutek.
 	The provider took too long to answer.	Ponudnik je predolgo odgovarjal.
-	Could not reach the provider. Check the address and the network.	Ponudnika ni mogoče doseči. Preverite naslov in omrežje.
+	Could not reach the provider. Check the address and the network.	Ponudnika ni bilo mogoče doseči.Preverite naslov in omrežje.
 	The provider answered with an error.	Ponudnik je odgovoril z napako.

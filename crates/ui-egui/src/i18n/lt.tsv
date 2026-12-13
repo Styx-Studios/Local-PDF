@@ -2809,6 +2809,6 @@ theme	Appearance	Išvaizda
 	The provider did not find the model or the address.	Teikėjas nerado modelio arba adreso.
 	The provider's limit was reached. Wait a moment and retry.	Pasiekta teikėjo riba. Palaukite akimirką ir bandykite dar kartą.
 	The provider is unavailable right now. Retry in a moment.	Teikėjas šiuo metu nepasiekiamas. Bandykite dar kartą po akimirkos.
-	The provider took too long to answer.	Teikėjas per ilgai atsakinėjo.
+	The provider took too long to answer.	Teikėjas per ilgai neatsakė.
 	Could not reach the provider. Check the address and the network.	Nepavyko susisiekti su teikėju. Patikrinkite adresą ir tinklą.
 	The provider answered with an error.	Teikėjas atsakė klaida.

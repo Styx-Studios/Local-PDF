@@ -2787,4 +2787,4 @@ theme	Appearance	स्वरूप
 	The provider is unavailable right now. Retry in a moment.	प्रदाता अभी उपलब्ध नहीं है। थोड़ी देर में फिर से कोशिश करें।
 	The provider took too long to answer.	प्रदाता ने जवाब देने में बहुत देर लगाई।
 	Could not reach the provider. Check the address and the network.	प्रदाता तक नहीं पहुँचा जा सका। पता और नेटवर्क जाँचें।
-	The provider answered with an error.	प्रदाता ने एक त्रुटि के साथ जवाब दिया।
+	The provider answered with an error.	प्रदाता ने त्रुटि लौटाई।

@@ -2788,4 +2788,4 @@ theme	Appearance	Tampilan
 	The provider is unavailable right now. Retry in a moment.	Penyedia sedang tidak tersedia. Coba lagi sebentar lagi.
 	The provider took too long to answer.	Penyedia terlalu lama menjawab.
 	Could not reach the provider. Check the address and the network.	Tidak dapat menghubungi penyedia. Periksa alamat dan jaringan.
-	The provider answered with an error.	Penyedia menjawab dengan kesalahan.
+	The provider answered with an error.	Penyedia mengembalikan kesalahan.
