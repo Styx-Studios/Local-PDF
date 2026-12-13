@@ -540,7 +540,7 @@ fn chat_labels<'a>(model: &'a str, ready: bool, suggestions: &'a [String]) -> ui
     ui::ChatLabels {
         title: tl!("AI assistant"),
         not_configured: if ready { "" } else { tl!("Configure a connection first.") },
-        configure: tl!("Settings"),
+        configure: tl!("AI connections"),
         settings: tl!("Settings"),
         clear: tl!("Clear"),
         close: tl!("Close"),

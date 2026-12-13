@@ -59,8 +59,8 @@ fn without_a_connection_the_failure_opens_the_connections_form() {
     assert!(!h.state().ai.settings_open);
 
     let reason = h.get_by_label("Configure a connection first.").rect();
-    let below: Vec<_> = h.get_all_by_label("Settings").filter(|button| button.rect().min.y >= reason.max.y).collect();
-    assert_eq!(below.len(), 1, "one Settings button in the failure, under its reason");
+    let below: Vec<_> = h.get_all_by_label("AI connections").filter(|button| button.rect().min.y >= reason.max.y).collect();
+    assert_eq!(below.len(), 1, "one AI connections button in the failure, under its reason");
     below[0].click();
     h.run_steps(3);
     assert!(h.state().ai.settings_open, "the failure's button opens the connections form");
