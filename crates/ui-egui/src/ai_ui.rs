@@ -661,6 +661,37 @@ mod tests {
         assert!(a.ai.panel.retry(), "the request is kept for Retry");
     }
 
+    /// The panel's sentences for a failed request are whole sentences in every language: a
+    /// translation never glues two of them ("…no momento.Tente de novo…").
+    #[test]
+    fn the_failure_sentences_keep_a_space_between_sentences() {
+        let english = ui::ChatTexts::ENGLISH;
+        let keys = [
+            english.key_refused,
+            english.not_found,
+            english.rate_limited,
+            english.unavailable,
+            english.timeout,
+            english.network,
+            english.provider_failed,
+        ];
+        let mut glued = Vec::new();
+        for lang in crate::i18n::LANGUAGES.iter() {
+            for line in lang.source.lines() {
+                let mut columns = line.split('\t');
+                let (Some(_), Some(source), Some(translation)) = (columns.next(), columns.next(), columns.next()) else { continue };
+                if !keys.contains(&source) {
+                    continue;
+                }
+                let chars: Vec<char> = translation.chars().collect();
+                if chars.windows(2).any(|pair| matches!(pair[0], '.' | '!' | '?') && pair[1].is_alphabetic()) {
+                    glued.push(format!("{}: {translation}", lang.code));
+                }
+            }
+        }
+        assert!(glued.is_empty(), "sentences glued together:\n{}", glued.join("\n"));
+    }
+
     /// The key the ignored real-model test uses: the environment first, then the suite's
     /// `ai-test.env` in `%USERPROFILE%\Segredos` (never printed).
     fn real_key() -> String {

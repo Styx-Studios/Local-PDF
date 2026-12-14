@@ -2856,5 +2856,5 @@ certificate	Version	Verze
 	The provider's limit was reached. Wait a moment and retry.	Byl dosažen limit poskytovatele. Chvíli počkejte a zkuste to znovu.
 	The provider is unavailable right now. Retry in a moment.	Poskytovatel je teď nedostupný. Zkuste to za chvíli znovu.
 	The provider took too long to answer.	Poskytovateli trvala odpověď příliš dlouho.
-	Could not reach the provider. Check the address and the network.	K poskytovateli se nepodařilo připojit.Zkontrolujte adresu a síť.
+	Could not reach the provider. Check the address and the network.	K poskytovateli se nepodařilo připojit. Zkontrolujte adresu a síť.
 	The provider answered with an error.	Poskytovatel odpověděl chybou.

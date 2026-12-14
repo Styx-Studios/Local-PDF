@@ -2742,5 +2742,5 @@ certificate	Version	وەشان
 	The provider's limit was reached. Wait a moment and retry.	سنووری دابینکەر پڕ بووە. کەمێک چاوەڕێ بکە و دووبارە هەوڵ بدەرەوە.
 	The provider is unavailable right now. Retry in a moment.	دابینکەر ئێستا بەردەست نییە. کەمێکی تر دووبارە هەوڵ بدەرەوە.
 	The provider took too long to answer.	وەڵامدانەوەی دابینکەر زۆری خایاند.
-	Could not reach the provider. Check the address and the network.	نەتوانرا پەیوەندی بە دابینکەرەوە بکرێت.ناونیشان و تۆڕەکە بپشکنە.
+	Could not reach the provider. Check the address and the network.	نەتوانرا پەیوەندی بە دابینکەرەوە بکرێت. ناونیشان و تۆڕەکە بپشکنە.
 	The provider answered with an error.	دابینکەر بە هەڵەیەک وەڵامی دایەوە.
