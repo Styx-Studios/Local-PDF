@@ -208,7 +208,9 @@ impl AiState {
     fn fetch_models(&mut self, draft: ui::ConnectionDraft, key: String) {
         let conn = connection_of(&draft);
         if self.store == Store::Detached {
-            // The list would be asked with the key of the user's keychain.
+            // The list would be asked with the key of the user's keychain. Only an app a test built
+            // is detached (the window always calls `use_user_store`), so the words stay English,
+            // outside the catalog: no user ever reads them.
             self.connections.failed("the connections are detached from the user's store (a test)".to_string());
             return;
         }
