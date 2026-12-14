@@ -485,6 +485,7 @@
 	Document JavaScripts	Сценарії JavaScript документа
 	Document actions	Дії документа
 	AI assistant	ШІ-асистент
+	AI connections	ШІ-підключення
 	Bring your own model (off by default)	Додайте власну модель (типово вимкнено)
 	Summarize	Створити зведення
 	Ask about this document	Запитати про цей документ

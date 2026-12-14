@@ -63,6 +63,7 @@
 	A stream uses LZW compression	Tok uporablja stiskanje LZW
 	A summary describes the table's purpose and layout. Add a Summary attribute to each table.	Povzetek opisuje namen in postavitev tabele. Vsaki tabeli dodajte atribut Summary.
 	AI assistant	Pomočnik za UI
+	AI connections	Povezave z UI
 	About	O programu
 	About Local PDF	O programu Local PDF
 	Accepted	Potrjeno

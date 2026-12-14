@@ -461,6 +461,7 @@
 	Document JavaScripts	JavaScripts du document
 	Document actions	Actions du document
 	AI assistant	Assistant IA
+	AI connections	Connexions IA
 	Bring your own model (off by default)	Apportez votre propre modèle (désactivé par défaut)
 	Summarize	Résumer
 	Ask about this document	Interroger ce document
