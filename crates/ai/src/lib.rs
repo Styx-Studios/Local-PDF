@@ -61,7 +61,8 @@ impl Connection {
         self.shared().set_key(&APP, key)
     }
 
-    pub fn key(&self) -> Result<String, String> {
+    /// The key to send to this connection's address; refused when it was saved for another one.
+    pub fn key(&self) -> Result<String, local_ai::KeyError> {
         self.shared().key(&APP)
     }
 
