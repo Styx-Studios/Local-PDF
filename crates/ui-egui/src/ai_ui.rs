@@ -214,11 +214,9 @@ impl AiState {
             self.connections.failed("the connections are detached from the user's store (a test)".to_string());
             return;
         }
-        if let Err(e) = self.set_key(&conn, &key) {
-            self.connections.failed(e);
-            return;
-        }
-        self.models_job = Some(Job::spawn(move || localpdf_ai::list_models(&conn)));
+        // The key in the field is used for this request only: nothing is saved before Save, so
+        // Cancel leaves the saved key as it was.
+        self.models_job = Some(Job::spawn(move || localpdf_ai::list_models(&conn, &key)));
     }
 
     /// The connections form: the suite's dialog, with this app's store and keychain behind it.
