@@ -3645,6 +3645,7 @@ version = "0.1.0"
 dependencies = [
  "dirs",
  "keyring",
+ "log",
  "rustls",
  "rustls-rustcrypto",
  "serde",
