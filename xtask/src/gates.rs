@@ -157,7 +157,8 @@ pub fn deny(_: &[String]) -> anyhow::Result<()> {
 }
 
 /// `cargo xtask fmt`: `fmt --check` for the workspace's own packages. `cargo fmt --all` would also
-/// reformat the path dependencies under `libs/`, which keep their origin style.
+/// reformat the path dependencies under `libs/`, which keep their origin style. The crates with a
+/// `[workspace]` of their own are not members, so each is checked by its manifest.
 pub fn fmt(_: &[String]) -> anyhow::Result<()> {
     let meta = metadata()?;
     let names: Vec<&str> = meta["packages"].as_array().into_iter().flatten().filter_map(|p| p["name"].as_str()).collect();
@@ -170,8 +171,17 @@ pub fn fmt(_: &[String]) -> anyhow::Result<()> {
         c.args(["-p", name]);
     }
     c.args(["--", "--check"]);
-    run(c, "cargo fmt -p <workspace packages> -- --check")
+    run(c, "cargo fmt -p <workspace packages> -- --check")?;
+    for manifest in DETACHED_CRATES {
+        let mut c = cargo();
+        c.args(["fmt", "--manifest-path", manifest, "--", "--check"]);
+        run(c, &format!("cargo fmt --manifest-path {manifest} -- --check"))?;
+    }
+    Ok(())
 }
+
+/// Crates outside the workspace (a `[workspace]` table of their own): the cargo-fuzz crate.
+const DETACHED_CRATES: &[&str] = &["crates/filters/fuzz/Cargo.toml"];
 
 /// The bash that runs this repository's scripts. On Windows, the one Git for Windows installs: a bare
 /// `bash` resolves to `System32\bash.exe` first, the WSL launcher, and once WSL has a distribution the
