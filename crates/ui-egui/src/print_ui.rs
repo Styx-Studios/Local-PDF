@@ -101,6 +101,8 @@ pub struct PrintDraft {
     pub driver_options_loading: Option<String>,
     /// Properties… asked for this printer's options; the app starts the read on the next frame.
     pub read_options_for: Option<String>,
+    /// The printer whose driver preferences Properties… asked for; `poll_print` opens them.
+    pub(crate) open_preferences_of: Option<String>,
 }
 
 impl Default for PrintDraft {
@@ -149,6 +151,7 @@ impl Default for PrintDraft {
             crop_pages: None,
             driver_options_loading: None,
             read_options_for: None,
+            open_preferences_of: None,
         }
     }
 }
@@ -257,17 +260,12 @@ impl PrintDraft {
 
 /// Lists the printers off the UI thread (the desktop app sets [`LocalPDFApp::printer_source`]):
 /// on Windows each driver's capabilities are read for its two-sided support, and CUPS' driverless discovery can wait on
-/// the network. Without a source the dialog reads them as it opens, so tests stay deterministic.
+/// the network. Without a source there are none: the printers of whoever runs a test are not its business.
 pub type PrinterSource = std::sync::Arc<dyn Fn() -> Vec<spool::Printer> + Send + Sync>;
 
 /// Where a printer's driver options come from: the spooler's (`spool::printer_options_in`, in the
 /// UI language) unless a test stands in. Called off the GUI thread.
 pub type OptionsSource = std::sync::Arc<dyn Fn(&str) -> Vec<spool::PrinterOption> + Send + Sync>;
-
-/// The system spooler's printers, as the desktop app's [`PrinterSource`].
-pub fn system_printers() -> PrinterSource {
-    std::sync::Arc::new(spool::printers)
-}
 
 /// The Print dialog's work in the background: the printer list being read, and the jobs being
 /// spooled, oldest first.
@@ -279,11 +277,6 @@ pub(crate) struct PrintTasks {
     showing_progress: bool,
     /// The driver options being read, per printer (`read_options_in_background`).
     options: Vec<(String, std::sync::mpsc::Receiver<Vec<spool::PrinterOption>>)>,
-}
-
-/// The printers to offer when no [`PrinterSource`] is set: the spooler's.
-fn listed_printers() -> Vec<spool::Printer> {
-    spool::printers()
 }
 
 /// The first list is still being read and the user hasn't chosen yet (#160): no printer is
@@ -345,7 +338,7 @@ impl LocalPDFApp {
                 self.list_printers_in_background(source);
                 (self.print_draft.printers.clone(), true)
             }
-            _ => (listed_printers(), false),
+            None => (Vec::new(), false),
         };
         let default = default_printer(&printers);
         let current = self.views[i].current;
@@ -447,7 +440,8 @@ impl LocalPDFApp {
         let source: OptionsSource = self.options_source.clone().unwrap_or_else(|| {
             // The driver's own names in the UI language, as it is when Properties… is clicked.
             let lang = crate::i18n::current().code();
-            std::sync::Arc::new(move |p: &str| spool::printer_options_in(p, lang))
+            let system = self.system;
+            std::sync::Arc::new(move |p: &str| crate::system::printer_options(system, p, lang))
         });
         let (tx, rx) = std::sync::mpsc::channel();
         let wake = WakeOnExit(self.ctx.clone());
@@ -480,6 +474,9 @@ impl LocalPDFApp {
         {
             if let Some(printer) = self.print_draft.read_options_for.take() {
                 self.read_options_in_background(printer);
+            }
+            if let Some(printer) = self.print_draft.open_preferences_of.take() {
+                self.print_draft.driver_error = crate::system::open_printer_preferences(self.system, &printer).err();
             }
             let mut arrived = Vec::new();
             self.print_tasks.options.retain(|(printer, rx)| match rx.try_recv() {
@@ -619,7 +616,7 @@ impl LocalPDFApp {
     /// arrives as a notice.
     fn send_to_printer(&mut self, printer: String, bytes: Vec<u8>, job: spool::Job) -> bool {
         let (tx, rx) = std::sync::mpsc::channel();
-        let ctx = self.ctx.clone();
+        let (ctx, system) = (self.ctx.clone(), self.system);
         std::thread::spawn(move || {
             let repaint = || {
                 if let Some(ctx) = &ctx {
@@ -627,11 +624,11 @@ impl LocalPDFApp {
                 }
             };
             // The receiver may be gone (the app quit): nothing to report to then.
-            let result = spool::submit_with_progress(&bytes, &job, &mut |sent, sheets| {
+            let result = crate::system::print(system, &bytes, &job, &mut |sent, sheets| {
                 let _ = tx.send(JobNews::Sent(sent, sheets));
                 repaint();
             });
-            let _ = tx.send(JobNews::Done(result.map_err(|e| e.to_string())));
+            let _ = tx.send(JobNews::Done(result));
             repaint();
         });
         self.print_tasks.jobs.push(PrintJob { printer, sheets: None, news: rx });
@@ -855,7 +852,8 @@ pub(crate) fn body(
                         && let Some(p) = d.printer.clone()
                     {
                         if spool::HAS_PRINTER_PREFERENCES {
-                            d.driver_error = spool::open_printer_preferences(&p).err().map(|e| e.to_string());
+                            // It needs the app's access to the system: `poll_print` opens it.
+                            d.open_preferences_of = Some(p);
                         } else {
                             if d.driver_options.as_ref().is_none_or(|(read_for, _)| *read_for != p) && d.driver_options_loading.as_deref() != Some(p.as_str()) {
                                 // Read off the GUI thread (#1818): `poll_print` starts it next frame.

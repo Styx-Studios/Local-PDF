@@ -306,7 +306,6 @@ fn selected_text_copy_preserves_unicode_and_page_clipboard() {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(|_cc| {
         let mut app = LocalPDFApp::new();
         app.set_option("language", "en").unwrap();
-        app.system_clipboard = false;
         app.open_bytes("unicode.pdf", None, text_pdf(r"BT /F1 14 Tf 20 150 Td (caf\351) Tj ET")).unwrap();
         app
     });

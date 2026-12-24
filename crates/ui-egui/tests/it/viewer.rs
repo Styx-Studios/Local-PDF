@@ -926,7 +926,6 @@ fn marquee_zoom_and_snapshot() {
     let r = h.state().views[i].page_screen_rect(0).expect("on screen");
     let at = |x: f32, y: f32| egui::pos2(r.left() + x / 200.0 * r.width(), r.top() + (300.0 - y) / 300.0 * r.height());
     // Snapshot of the text line.
-    h.state_mut().system_clipboard = false;
     assert!(h.state_mut().execute("edit.snapshot"));
     drag(&mut h, at(15.0, 175.0), at(180.0, 140.0));
     let (w, hgt, px) = h.state().last_snapshot.clone().expect("a snapshot");
@@ -1737,7 +1736,6 @@ fn picture_harness_sized(size: egui::Vec2) -> (image::RgbaImage, Harness<'static
         app
     });
     h.run_steps(4);
-    h.state_mut().system_clipboard = false;
     (px, h)
 }
 
@@ -1870,7 +1868,6 @@ fn a_picture_inside_form_artwork_under_text_is_selected_and_copied() {
         app
     });
     crate::support::settle(&mut h);
-    h.state_mut().system_clipboard = false;
     let i = h.state().active.unwrap();
     let r = h.state().views[i].page_screen_rect(0).expect("on screen");
     // On the caption ("WWWWWWW" at y 130–170 of 300, from x 15).

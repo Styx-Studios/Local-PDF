@@ -404,9 +404,9 @@ fn app_creator<'a>(
     Box::new(move |cc| {
         started.set(true);
         let mut app = LocalPDFApp::new();
-        // The window is the user's: its AI panel reads their connection and keychain (an app built
-        // by a test never does).
-        app.ai.use_user_store();
+        // The window is the person's: their clipboard, printers, file dialogs, certificates, AI connection and updates
+        // (an app built by a test has none of them).
+        app.use_system();
         // First start (or settings from before Units existed): the region's unit.
         app.units = localpdf_ui_egui::units::Unit::system();
         // Linux: the desktop's light/dark choice, which winit does not report.
@@ -426,9 +426,6 @@ fn app_creator<'a>(
         {
             app.motion.source = Some(motion::source());
         }
-        app.set_startup_update_check(true);
-        app.printer_source = Some(localpdf_ui_egui::system_printers());
-        app.os_key_store_ids = cfg!(any(target_os = "macos", target_os = "windows"));
         #[cfg(target_os = "macos")]
         {
             app.os_events = Some(apple_events.connect(&cc.egui_ctx));

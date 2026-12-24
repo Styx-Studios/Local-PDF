@@ -27,10 +27,23 @@ pub(crate) struct Updates {
     check_requested: bool,
 }
 
+/// An updater that asks `source` in the place of the network, and touches no folder.
+fn stood_in(source: UpdateSource) -> Updater {
+    Updater::new(&craft_update::suite::LOCALPDF, env!("CARGO_PKG_VERSION")).with_source(source)
+}
+
+impl Updates {
+    /// The real updater from now on: the network and the app's folders ([`LocalPDFApp::use_system`]).
+    pub(crate) fn use_system(&mut self) {
+        self.updater = crate::system::updater();
+        self.startup_check = true;
+    }
+}
+
 impl Default for Updates {
     fn default() -> Self {
         Self {
-            updater: Updater::new(&craft_update::suite::LOCALPDF, env!("CARGO_PKG_VERSION")),
+            updater: stood_in(std::sync::Arc::new(|| Err("this window does not look for updates".into()))),
             open: false,
             startup_check: false,
             check_requested: false,
@@ -46,7 +59,7 @@ impl LocalPDFApp {
 
     /// Replaces the network with `source` (tests).
     pub fn set_update_source(&mut self, source: UpdateSource) {
-        self.updates.updater = Updater::new(&craft_update::suite::LOCALPDF, env!("CARGO_PKG_VERSION")).with_source(source);
+        self.updates.updater = stood_in(source);
     }
 
     /// Help ▸ Check for updates: ask for the latest release and show the outcome.

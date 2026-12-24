@@ -116,7 +116,7 @@ mod print_ui;
 mod signature_drag;
 pub mod units;
 mod word_count_ui;
-pub use print_ui::{Handling as PrintHandling, OptionsSource, PrintDraft, PrinterSource, Which as PrintWhich, system_printers};
+pub use print_ui::{Handling as PrintHandling, OptionsSource, PrintDraft, PrinterSource, Which as PrintWhich};
 mod redact_ui;
 pub use redact_ui::{HiddenDraft, PagesDraft as RedactPagesDraft, RedactPrefs, SearchDraft as RedactSearchDraft, SearchMode as RedactSearchMode};
 pub mod i18n;
@@ -156,6 +156,7 @@ pub mod window_state;
 
 #[cfg(test)]
 mod open_worker_tests;
+mod system;
 #[cfg(test)]
 mod system_tests;
 
@@ -676,7 +677,7 @@ pub struct LocalPDFApp {
     /// Lists the Print dialog's printers in the background (the desktop app sets it; see
     /// [`PrinterSource`]).
     pub printer_source: Option<PrinterSource>,
-    /// Where Properties… reads a printer's driver options: the spooler's unless a test stands in.
+    /// Where Properties… reads a printer's driver options instead of the spooler (tests).
     pub options_source: Option<OptionsSource>,
     // A browser has no background print work: the type is empty there.
     pub(crate) print_tasks: print_ui::PrintTasks,
@@ -816,8 +817,6 @@ pub struct LocalPDFApp {
     /// Rules skipped by hand, for the document they were skipped in.
     pub a11y_skipped: std::collections::HashSet<(DocId, localpdf_engine::a11y::Rule)>,
     pub alt_draft: a11y_ui::AltDraft,
-    /// List the OS key store's signing identities among the digital IDs (the desktop app).
-    pub os_key_store_ids: bool,
     pub cert_viewer: Option<sign_ui::CertViewer>,
     /// The last space audit.
     pub space_audit: Vec<localpdf_engine::optimize::SpaceUse>,
@@ -856,17 +855,18 @@ pub struct LocalPDFApp {
     pub page_clipboard: Option<PageClip>,
     /// Files dropped on the page grid, waiting for the pointer to say which gap they go to.
     grid_drop: Option<GridDrop>,
-    /// The last snapshot (width, height, RGBA); `system_clipboard` also puts it on the
-    /// system clipboard (tests turn that off).
+    /// The last snapshot (width, height, RGBA), also put on the clipboard of the person at the window.
     pub last_snapshot: Option<(u32, u32, localpdf_render::Pixels)>,
     /// The last image copied with Copy Image (width, height, straight RGBA), also put on the
-    /// system clipboard when `system_clipboard` is on.
+    /// clipboard of the person at the window.
     pub last_copied_image: Option<(u32, u32, Vec<u8>)>,
     /// The last image copied in its original format (file name, bytes), also put on the
-    /// system clipboard as a file when `system_clipboard` is on.
+    /// clipboard of the person at the window as a file.
     pub last_copied_file: Option<(String, Vec<u8>)>,
-    pub system_clipboard: bool,
-    /// What ⌘V reads instead of the system clipboard (tests).
+    /// Leave to use the clipboard, printers, dialogs and folders of the person at the window: only the desktop app has it
+    /// ([`Self::use_system`]).
+    pub(crate) system: Option<system::System>,
+    /// What ⌘V and Create ▸ Clipboard read instead of the system clipboard (tests).
     pub clipboard_override: Option<create_ui::Clip>,
     /// V is down as a plain key press (see [`Self::paste_key_released`]).
     v_pressed: bool,
@@ -1173,7 +1173,6 @@ impl LocalPDFApp {
             tags_state: Default::default(),
             a11y_skipped: Default::default(),
             alt_draft: Default::default(),
-            os_key_store_ids: false,
             cert_viewer: None,
             space_audit: Vec::new(),
             space_audit_of: None,
@@ -1196,7 +1195,7 @@ impl LocalPDFApp {
             last_snapshot: None,
             last_copied_image: None,
             last_copied_file: None,
-            system_clipboard: true,
+            system: None,
             clipboard_override: None,
             v_pressed: false,
             attach_override: None,

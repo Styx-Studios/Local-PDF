@@ -138,9 +138,8 @@ impl LocalPDFApp {
             return Err(e);
         }
         let (w, h) = (out.width, out.height);
-        if self.system_clipboard {
-            let img = arboard::ImageData { width: w as usize, height: h as usize, bytes: std::borrow::Cow::Borrowed(&out.rgba) };
-            arboard::Clipboard::new().and_then(|mut c| c.set_image(img)).map_err(|e| e.to_string())?;
+        if let Some(system) = self.system {
+            system.copy_image(w, h, &out.rgba)?;
         }
         self.last_snapshot = Some((w, h, out.rgba));
         Ok((w, h))

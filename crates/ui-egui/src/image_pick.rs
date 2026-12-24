@@ -83,7 +83,7 @@ fn safe_name(s: &str) -> String {
 /// `%LOCALAPPDATA%\LocalPDF\Clipboard` (Windows), or `$XDG_CACHE_HOME/localpdf/clipboard` /
 /// `~/.cache/localpdf/clipboard` (others). Never the shared temporary folder, where another user
 /// could plant a link or a folder of their own.
-fn clipboard_dir() -> Option<std::path::PathBuf> {
+pub(crate) fn clipboard_dir() -> Option<std::path::PathBuf> {
     use std::path::PathBuf;
     if let Some(dir) = crate::portable::data_dir() {
         return Some(dir.join("Clipboard"));
@@ -114,7 +114,7 @@ fn is_copied_image_name(name: &str) -> bool {
 /// Makes `dir` (a real folder, not a link, owned by us and private to us on Unix), removes the
 /// earlier copies LocalPDF wrote there, and writes `bytes` as a new file `name`. Links are never
 /// followed and nothing else in the folder is touched.
-fn write_clipboard_file(dir: &std::path::Path, name: &str, bytes: &[u8]) -> Result<std::path::PathBuf, String> {
+pub(crate) fn write_clipboard_file(dir: &std::path::Path, name: &str, bytes: &[u8]) -> Result<std::path::PathBuf, String> {
     use std::io::Write;
     if !is_copied_image_name(name) || name.contains(['/', '\\']) {
         return Err("the file name is not valid".into());
@@ -191,7 +191,9 @@ impl LocalPDFApp {
         let file = doc.page_image_copy_file(page, index);
         let copied = file.and_then(|(ext, bytes)| {
             let name = format!("{stem} p{} img{}.{ext}", page.saturating_add(1), index.saturating_add(1));
-            self.put_file_on_clipboard(&name, &bytes)?;
+            if let Some(system) = self.system {
+                system.copy_file(&name, &bytes)?;
+            }
             self.last_copied_file = Some((name, bytes));
             Ok(ext)
         });
@@ -199,17 +201,6 @@ impl LocalPDFApp {
             Ok(ext) => self.notify_fmt("The image has been copied as a {ext} file", &[("ext", &ext.to_uppercase())]),
             Err(e) => self.notify_fmt("Couldn't copy the image: {e}", &[("e", &e)]),
         }
-    }
-
-    /// Writes `bytes` to LocalPDF's private clipboard folder ([`clipboard_dir`]), replacing the
-    /// previous copy, and puts that file on the system clipboard.
-    fn put_file_on_clipboard(&self, name: &str, bytes: &[u8]) -> Result<(), String> {
-        if !self.system_clipboard {
-            return Ok(());
-        }
-        let dir = clipboard_dir().ok_or("there is no folder for the copied file")?;
-        let path = write_clipboard_file(&dir, name, bytes)?;
-        arboard::Clipboard::new().and_then(|mut c| c.set().file_list(&[path])).map_err(|e| e.to_string())
     }
 }
 

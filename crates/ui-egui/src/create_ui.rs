@@ -56,15 +56,6 @@ pub enum Clip {
     Text(String),
 }
 
-/// An image on the system clipboard, or else its text.
-pub(crate) fn read_clipboard() -> Option<Clip> {
-    let mut cb = arboard::Clipboard::new().ok()?;
-    if let Ok(img) = cb.get_image() {
-        return Some(Clip::Image { width: img.width, height: img.height, rgba: img.bytes.into_owned() });
-    }
-    cb.get_text().ok().filter(|t| !t.trim().is_empty()).map(Clip::Text)
-}
-
 pub(crate) fn png_from_rgba(width: usize, height: usize, rgba: &[u8]) -> Result<Vec<u8>, String> {
     let (w, h) = (u32::try_from(width).map_err(|e| e.to_string())?, u32::try_from(height).map_err(|e| e.to_string())?);
     if w == 0 || h == 0 || rgba.len() != width * height * 4 {
@@ -114,8 +105,7 @@ impl LocalPDFApp {
     /// Create ▸ Clipboard: a new document from the image (one page, its size) or the text on
     /// the clipboard, as Acrobat does.
     pub(crate) fn create_from_clipboard(&mut self) {
-        let clip = read_clipboard();
-        match clip {
+        match self.clipboard() {
             Some(c) => {
                 if let Err(e) = self.create_from_clip(c) {
                     self.notify_fmt("Couldn't create a PDF: {e}", &[("e", &e.to_string())]);
@@ -123,6 +113,11 @@ impl LocalPDFApp {
             }
             None => self.notify_tr("The clipboard has no image or text"),
         }
+    }
+
+    /// What the clipboard holds: `clipboard_override` (tests), else that of the person at the window.
+    pub(crate) fn clipboard(&self) -> Option<Clip> {
+        self.clipboard_override.clone().or_else(|| self.system?.read_clipboard())
     }
 
     /// Create a new document from clipboard contents.

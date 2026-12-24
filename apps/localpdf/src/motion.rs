@@ -9,9 +9,14 @@ use localpdf_ui_egui::motion::MotionSource;
 
 /// Asks the system each time, and logs the answer when it changes.
 pub fn source() -> MotionSource {
+    source_of(animations_enabled)
+}
+
+/// [`source`] with the system passed in.
+fn source_of<E: std::fmt::Display>(enabled: impl Fn() -> Result<bool, E> + 'static) -> MotionSource {
     let last = std::cell::Cell::new(None);
     Box::new(move || {
-        let reduced = reduced();
+        let reduced = reduced(enabled());
         if reduced.is_some() && last.replace(reduced) != reduced {
             log::info!("system animation effects: {}", if reduced == Some(true) { "off" } else { "on" });
         }
@@ -20,8 +25,8 @@ pub fn source() -> MotionSource {
 }
 
 /// Whether the system asks for no animations; `None` when it can't be asked.
-pub fn reduced() -> Option<bool> {
-    match animations_enabled() {
+fn reduced<E: std::fmt::Display>(enabled: Result<bool, E>) -> Option<bool> {
+    match enabled {
         Ok(enabled) => Some(!enabled),
         Err(e) => {
             log::debug!("system animation effects: {e}");
@@ -36,40 +41,12 @@ fn animations_enabled() -> windows::core::Result<bool> {
 
 #[cfg(test)]
 mod tests {
-    /// The user's saved Animation effects choice, or `None` when `reg` can't read it. Windows
-    /// keeps its on/off system parameters as the bits of `UserPreferencesMask`: bit n is the
-    /// parameter `SPI_GET…` 0x1000 + 2n, and client-area animation is 0x1042, so bit 33.
-    fn saved_choice() -> Option<bool> {
-        let out = std::process::Command::new("reg").args(["query", r"HKCU\Control Panel\Desktop", "/v", "UserPreferencesMask"]).output().ok()?;
-        if !out.status.success() {
-            return None;
-        }
-        let text = String::from_utf8_lossy(&out.stdout);
-        let hex = text.split_whitespace().skip_while(|word| *word != "REG_BINARY").nth(1)?;
-        let byte = u8::from_str_radix(hex.get(8..10)?, 16).ok()?;
-        Some(byte & 0b10 != 0)
-    }
-
+    /// The setting is asked each time, so a change while the app is open is seen; a system that can't be asked leaves
+    /// the window animating as before. The system's own answer is not read here: it is the person's.
     #[test]
     fn the_answer_is_the_systems_animation_effects_setting() {
-        let answer = super::reduced();
-        // The first answer is logged and later ones only when they change; the answers don't.
-        let source = super::source();
-        assert_eq!((source(), source()), (answer, answer));
-        match super::animations_enabled() {
-            // With Animation effects turned off, the answer must be "reduced". Only this way
-            // round: the session's own value may be off for other reasons (a policy, a remote
-            // session) while the saved choice is on.
-            Ok(enabled) => {
-                assert_eq!(answer, Some(!enabled));
-                if saved_choice() == Some(false) {
-                    assert!(!enabled, "Animation effects are off in Settings, but the answer was that animations are on");
-                }
-            }
-            Err(e) => {
-                eprintln!("UISettings isn't available here ({e}); not compared with the saved choice");
-                assert_eq!(answer, None);
-            }
-        }
+        let answers = std::cell::RefCell::new(vec![Err("not here"), Ok(true), Ok(false), Ok(false)]);
+        let source = super::source_of(move || answers.borrow_mut().pop().unwrap_or(Err("asked too often")));
+        assert_eq!([source(), source(), source(), source()], [Some(true), Some(true), Some(false), None]);
     }
 }

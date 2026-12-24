@@ -776,9 +776,8 @@ impl crate::LocalPDFApp {
         }
         let Some(pixels) = self.session.get(id).map(|d| d.page_image_rgba(page, index)) else { return false };
         let copied = pixels.and_then(|(w, h, rgba)| {
-            if self.system_clipboard {
-                let img = arboard::ImageData { width: w as usize, height: h as usize, bytes: std::borrow::Cow::Borrowed(&rgba) };
-                arboard::Clipboard::new().and_then(|mut c| c.set_image(img)).map_err(|e| e.to_string())?;
+            if let Some(system) = self.system {
+                system.copy_image(w, h, &rgba)?;
             }
             self.last_copied_image = Some((w, h, rgba));
             Ok((w, h))
@@ -890,12 +889,7 @@ impl crate::LocalPDFApp {
         if !pasted || !free || view.organize || view.forms.focus.is_some() || self.is_preparing() {
             return;
         }
-        let clip = match self.clipboard_override.clone() {
-            Some(c) => Some(c),
-            None if self.system_clipboard => crate::create_ui::read_clipboard(),
-            None => None,
-        };
-        let Some(crate::create_ui::Clip::Image { width, height, rgba }) = clip else { return };
+        let Some(crate::create_ui::Clip::Image { width, height, rgba }) = self.clipboard() else { return };
         match crate::create_ui::png_from_rgba(width, height, &rgba) {
             Ok(png) => self.add_image("Pasted image.png".into(), png),
             Err(e) => self.notify_fmt("Couldn't read {name}: {e}", &[("name", tl!("Clipboard")), ("e", &e)]),

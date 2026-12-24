@@ -193,12 +193,6 @@ pub(crate) fn page_input(
     }
 }
 
-/// Where new digital IDs are saved: next to the recovery folder (`…/LocalPDF/Digital IDs`, or
-/// `LocalPDFData/Digital IDs` in portable mode).
-fn id_dir() -> Option<PathBuf> {
-    crate::recovery::RecoveryStore::default_dir().and_then(|d| d.parent().map(|p| p.join("Digital IDs")))
-}
-
 /// Save a new digital ID as `<stem>.p12`, or `<stem> 2.p12`, … when the name is taken. The file
 /// is always created fresh, never opened through a file or link already at the name (checking
 /// first and then writing would let one be planted in between), and on Unix only its owner can
@@ -231,22 +225,6 @@ fn save_new_id_file(dir: &std::path::Path, stem: &str, p12: &[u8]) -> std::io::R
         return Ok(path);
     }
     Err(std::io::Error::new(ErrorKind::AlreadyExists, "no free file name for the digital ID"))
-}
-
-/// A Keychain identity by its `keychain:` reference.
-fn keychain_id(reference: &str) -> Result<DigitalId, String> {
-    #[cfg(target_os = "macos")]
-    return sign::keychain::find(reference).map_err(|e| e.to_string());
-    #[cfg(not(target_os = "macos"))]
-    Err(format!("{reference}: Keychain identities are only available on macOS"))
-}
-
-/// A Windows store identity by its `windows:` reference.
-fn windows_id(reference: &str) -> Result<DigitalId, String> {
-    #[cfg(target_os = "windows")]
-    return sign::windows::find(reference).map_err(|e| e.to_string());
-    #[cfg(not(target_os = "windows"))]
-    Err(format!("{reference}: Windows certificate store identities are only available on Windows"))
 }
 
 pub fn entry_for(path: &str, c: &Certificate) -> DigitalIdEntry {
@@ -299,8 +277,8 @@ impl LocalPDFApp {
     fn refresh_os_key_store_ids(&mut self) {
         self.digital_ids.retain(|e| !e.path.starts_with("keychain:") && !e.path.starts_with("windows:"));
         #[cfg(target_os = "macos")]
-        if self.os_key_store_ids {
-            match sign::keychain::identities(None) {
+        if let Some(system) = self.system {
+            match system.keychain_ids() {
                 Ok(ids) => {
                     for id in ids {
                         let mut entry = entry_for(&sign::keychain::reference(&id.certificate), &id.certificate);
@@ -315,8 +293,8 @@ impl LocalPDFApp {
             }
         }
         #[cfg(target_os = "windows")]
-        if self.os_key_store_ids {
-            match sign::windows::list() {
+        if let Some(system) = self.system {
+            match system.windows_ids() {
                 Ok(listing) => {
                     for id in &listing.ids {
                         self.digital_ids.push(entry_for(&sign::windows::reference(&id.certificate), &id.certificate));
@@ -394,7 +372,7 @@ impl LocalPDFApp {
         let p12 = sign::pkcs12::write(&id, &d.password).map_err(|e| e.to_string())?;
         let dir = match &self.export_dir_override {
             Some(p) => Some(PathBuf::from(p)),
-            None => id_dir(),
+            None => self.system.and_then(|system| system.id_dir()),
         }
         .ok_or("There is no folder to save the digital ID in.")?;
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -425,9 +403,9 @@ impl LocalPDFApp {
         let d = self.sign_draft.clone().ok_or("nothing to sign")?;
         let entry = d.selected.and_then(|i| self.digital_ids.get(i)).filter(|e| e.unusable.is_none()).cloned().ok_or("Choose a digital ID.")?;
         let id = if entry.path.starts_with("keychain:") {
-            keychain_id(&entry.path)?
+            crate::system::keychain_id(self.system, &entry.path)?
         } else if entry.path.starts_with("windows:") {
-            windows_id(&entry.path)?
+            crate::system::windows_id(self.system, &entry.path)?
         } else {
             let bytes = std::fs::read(&entry.path).map_err(|e| format!("{}: {e}", entry.path))?;
             sign::pkcs12::open(&bytes, &d.password).map_err(|e| match e {

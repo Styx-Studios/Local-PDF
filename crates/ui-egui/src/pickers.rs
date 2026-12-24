@@ -196,7 +196,8 @@ impl LocalPDFApp {
     /// position.
     ///
     /// `pick_override` answers instead of a native panel (tests and automation); the answer
-    /// still arrives on a later frame, like a real pick.
+    /// still arrives on a later frame, like a real pick. An app with no access to the system
+    /// (`system.rs`) shows no panel: without an override its picker is answered as if cancelled.
     pub(crate) fn ask(&mut self, ask: Ask, target: Option<DocId>, then: impl FnOnce(&mut LocalPDFApp, Vec<PathBuf>) + Send + 'static) -> bool {
         let target = self.pick_target(target);
         let then: Then = Box::new(then);
@@ -215,32 +216,13 @@ impl LocalPDFApp {
             self.pickers.deliver(target, paths.into_iter().map(PathBuf::from).collect(), then);
             return true;
         }
-        // On macOS creating the future shows the panel; it must happen here, on the main thread.
-        let ctx = self.ctx.clone();
-        let one = |h: Option<rfd::FileHandle>| h.map(|h| h.path().to_path_buf()).into_iter().collect::<Vec<_>>();
-        let started = match ask {
-            Ask::File(d) => {
-                let pick = d.pick_file();
-                self.pickers.spawn(target, ctx, async move { one(pick.await) }, then)
-            }
-            Ask::Folder(d) => {
-                let pick = d.pick_folder();
-                self.pickers.spawn(target, ctx, async move { one(pick.await) }, then)
-            }
-            Ask::Save(d) => {
-                let pick = d.save_file();
-                self.pickers.spawn(target, ctx, async move { one(pick.await) }, then)
-            }
-            Ask::Files(d) => {
-                let pick = d.pick_files();
-                self.pickers.spawn(
-                    target,
-                    ctx,
-                    async move { pick.await.unwrap_or_default().into_iter().map(|h| h.path().to_path_buf()).collect() },
-                    then,
-                )
-            }
+        let Some(system) = self.system else {
+            // Nobody to ask: as when the person cancels.
+            self.pickers.deliver(target, Vec::new(), then);
+            return true;
         };
+        // On macOS making the future shows the panel; it must happen here, on the main thread.
+        let started = self.pickers.spawn(target, self.ctx.clone(), system.show_dialog(ask), then);
         if !started {
             self.pickers.showing.store(false, Ordering::SeqCst);
             self.notify_tr("Couldn't show the file picker. Please try again.");

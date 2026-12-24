@@ -39,8 +39,8 @@ const REACHES: [(&str, &[&str]); 47] = [
     ("keychain::find", &[SYSTEM, "crates/automation/src/signing.rs", "crates/sign/tests/it/pdf.rs"]),
     ("keychain::identities", &[SYSTEM, "crates/automation/src/lib.rs", "crates/sign/tests/it/pdf.rs"]),
     // The AI's connections and their keys.
-    ("Connection::load_all", &["crates/ui-egui/src/ai_ui.rs"]),
-    ("Connection::save_all", &["crates/ui-egui/src/ai_ui.rs"]),
+    ("Connection::load_all", &["crates/ui-egui/src/ai_ui.rs", "crates/ai/src/lib.rs"]),
+    ("Connection::save_all", &["crates/ui-egui/src/ai_ui.rs", "crates/ai/src/lib.rs"]),
     ("keyring", &[]),
     // The network.
     ("ureq", &[]),
@@ -88,7 +88,7 @@ const REACHES: [(&str, &[&str]); 47] = [
             "crates/engine/src/text_fonts.rs",
         ],
     ),
-    ("RecoveryStore::default_dir", &[MAIN, "crates/ui-egui/src/sign_ui.rs"]),
+    ("RecoveryStore::default_dir", &[MAIN, SYSTEM]),
     ("Paths::for_app", &[]),
     // The browser, the file manager and the window itself.
     ("ShellExecuteW", &[]),
@@ -205,8 +205,16 @@ fn renamed(code: &str) -> Vec<String> {
         "single_instance",
         "AsyncFileDialog",
     ];
-    const TAKEN_OUT: [&str; 8] =
-        ["spool::submit", "spool::printers", "spool::{", "keychain::{", "windows::{list", "Connection::", "eframe::{run_native", "eframe::storage_dir"];
+    const TAKEN_OUT: [&str; 8] = [
+        "spool::submit",
+        "spool::printers",
+        "spool::{",
+        "keychain::{",
+        "windows::{list",
+        "Connection::",
+        "eframe::{run_native",
+        "eframe::storage_dir",
+    ];
     let mut found = Vec::new();
     for (at, _) in code.match_indices("use ") {
         // Only a statement: nothing before it on its line but a `pub`.
@@ -236,10 +244,12 @@ fn tests_of<'a>(name: &str, text: &'a str) -> &'a str {
     if name.contains("/tests/") || file == "tests.rs" || file.ends_with("_tests.rs") {
         return text;
     }
-    text.match_indices("#[cfg(test)]\n").find(|(at, all)| {
-        let next = text[at + all.len()..].trim_start();
-        next.starts_with("mod ") && next.lines().next().is_some_and(|line| line.ends_with('{'))
-    }).map_or("", |(at, _)| &text[at..])
+    text.match_indices("#[cfg(test)]\n")
+        .find(|(at, all)| {
+            let next = text[at + all.len()..].trim_start();
+            next.starts_with("mod ") && next.lines().next().is_some_and(|line| line.ends_with('{'))
+        })
+        .map_or("", |(at, _)| &text[at..])
 }
 
 /// What `text`, the source of `name`, reaches that it may not.
@@ -308,8 +318,11 @@ fn the_scan_sees_other_names_and_every_test_file() {
 #[test]
 fn only_the_start_of_the_desktop_app_turns_the_system_on() {
     let system = source(SYSTEM);
-    assert_eq!(system.matches("System(())").count(), 1, "made more than once");
-    let body = system.split_once("pub fn use_system(&mut self) {\n").map_or("", |(_, body)| body.split_once("\n    }\n").map_or("", |(body, _)| body));
+    // The type itself, and the one that is made.
+    assert_eq!((system.matches("System(())").count(), system.matches("struct System(())").count()), (2, 1), "made more than once");
+    assert!(!system.contains("Self(())"), "made under another name");
+    let body =
+        system.split_once("pub fn use_system(&mut self) {\n").map_or("", |(_, body)| body.split_once("\n    }\n").map_or("", |(body, _)| body));
     assert!(body.contains("Some(System(()))"), "made outside `use_system`");
     let callers: Vec<_> = sources().into_iter().filter(|name| name != SYSTEM && source(name).contains(".use_system()")).collect();
     assert_eq!(callers, [MAIN]);
@@ -348,7 +361,7 @@ fn the_desktop_program_is_only_run_by_a_test_to_print_and_exit() {
 #[test]
 fn an_app_made_by_a_test_has_no_access_to_the_system() {
     let mut app = crate::LocalPDFApp::new();
-    assert!(!app.system_clipboard && !app.os_key_store_ids && app.printer_source.is_none());
+    assert!(app.system.is_none() && app.printer_source.is_none());
     assert_eq!(app.ai.store(), crate::ai_ui::Store::Detached);
     app.create_from_clipboard();
     assert!(app.views.is_empty(), "read the clipboard");
