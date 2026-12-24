@@ -156,6 +156,8 @@ pub mod window_state;
 
 #[cfg(test)]
 mod open_worker_tests;
+#[cfg(test)]
+mod system_tests;
 
 use localpdf_engine::{DocId, Session};
 
