@@ -22,7 +22,7 @@ struct TempFolder(PathBuf);
 
 impl TempFolder {
     fn new(name: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("localpdf-pinned-{name}-{}", std::process::id()));
+        let dir = crate::temp::temp_dir().join(format!("localpdf-pinned-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Self(dir)
@@ -159,7 +159,7 @@ fn pinned_folders_survive_a_restart() {
 
 #[test]
 fn an_unavailable_folder_says_so_and_stays_pinned() {
-    let missing = std::env::temp_dir().join(format!("localpdf-pinned-gone-{}", std::process::id()));
+    let missing = crate::temp::temp_dir().join(format!("localpdf-pinned-gone-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&missing);
     let folder = missing.to_string_lossy().into_owned();
     let pin = folder.clone();

@@ -466,7 +466,7 @@ mod tests {
 
     #[test]
     fn a_missing_folder_lists_as_unavailable() {
-        let missing = std::env::temp_dir().join(format!("localpdf-no-such-folder-{}", std::process::id()));
+        let missing = crate::test_temp::temp_dir().join(format!("localpdf-no-such-folder-{}", std::process::id()));
         let l = list(&missing.to_string_lossy());
         assert!(l.unavailable);
         assert!(l.files.is_empty());

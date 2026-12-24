@@ -466,7 +466,7 @@ mod tests {
         assert_eq!(face_with(&[0u8; 4096], PROBE), None);
         assert!(read(Path::new("definitely/not/here.ttf"), PROBE, MAX_BYTES).is_none());
         // A directory is not a font.
-        assert!(read(&std::env::temp_dir(), PROBE, MAX_BYTES).is_none());
+        assert!(read(&crate::test_temp::temp_dir(), PROBE, MAX_BYTES).is_none());
     }
 
     #[test]
@@ -607,7 +607,7 @@ mod tests {
     #[test]
     fn a_family_whose_name_has_spaces_is_still_found() {
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.subsec_nanos()).unwrap_or(0);
-        let root = std::env::temp_dir().join(format!("localpdf-macos-fonts-{}-{nanos}", std::process::id()));
+        let root = crate::test_temp::temp_dir().join(format!("localpdf-macos-fonts-{}-{nanos}", std::process::id()));
         let supplemental = root.join("Supplemental");
         std::fs::create_dir_all(&supplemental).expect("build a temp macOS-shaped font tree");
         let dirs = [root.to_string_lossy().to_string(), supplemental.to_string_lossy().to_string()];

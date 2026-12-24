@@ -109,7 +109,7 @@ fn document_scripts_and_preferences() {
 
 #[test]
 fn merge_data_files_into_a_spreadsheet() {
-    let dir = std::env::temp_dir().join(format!("localpdf-merge-ui-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-merge-ui-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let out = dir.join("report.csv");
     let mut app = LocalPDFApp::new();

@@ -1049,7 +1049,7 @@ mod stem_tests {
 
     #[test]
     fn write_files_refuses_names_that_leave_the_folder() {
-        let dir = std::env::temp_dir().join(format!("localpdf-write-files-{}", std::process::id()));
+        let dir = crate::test_temp::temp_dir().join(format!("localpdf-write-files-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let out = dir.join("a").join("out");
         std::fs::create_dir_all(&out).unwrap();

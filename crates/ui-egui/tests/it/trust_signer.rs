@@ -23,7 +23,7 @@ trailer << /Root 1 0 R >>
 fn dir() -> std::path::PathBuf {
     static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let d = std::env::temp_dir().join(format!("localpdf-trust-signer-{}-{n}", std::process::id()));
+    let d = crate::temp::temp_dir().join(format!("localpdf-trust-signer-{}-{n}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d

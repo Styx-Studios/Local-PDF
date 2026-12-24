@@ -160,7 +160,7 @@ mod tests {
     fn reopen_reads_saved_file_and_history_is_bounded() {
         use std::io::Write as _;
         let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-        let path = std::env::temp_dir().join(format!("localpdf-tab-{}-{nonce}-年度 report.pdf", std::process::id()));
+        let path = crate::test_temp::temp_dir().join(format!("localpdf-tab-{}-{nonce}-年度 report.pdf", std::process::id()));
         let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(&path).unwrap();
         file.write_all(PDF).unwrap();
         drop(file);
@@ -184,7 +184,7 @@ mod tests {
     fn failed_reopen_keeps_history_and_retry_does_not_duplicate_tabs() {
         use std::io::Write as _;
         let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-        let path = std::env::temp_dir().join(format!("localpdf-retry-{}-{nonce}.pdf", std::process::id()));
+        let path = crate::test_temp::temp_dir().join(format!("localpdf-retry-{}-{nonce}.pdf", std::process::id()));
         let text = path.to_str().unwrap();
         let mut file = std::fs::OpenOptions::new().create_new(true).write(true).open(&path).unwrap();
         file.write_all(PDF).unwrap();

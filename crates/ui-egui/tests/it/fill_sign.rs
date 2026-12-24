@@ -572,7 +572,7 @@ fn signature_file(test: &str) -> std::path::PathBuf {
 /// A 120 x 40 signature: a stroke across the middle and a block above it at the columns `mark`
 /// (the rest is transparent), so a turned or flipped picture shows.
 fn signature_file_with_mark(test: &str, mark: std::ops::Range<u32>) -> std::path::PathBuf {
-    let path = std::env::temp_dir().join(format!("localpdf-signature-{test}-{}.png", std::process::id()));
+    let path = crate::temp::temp_dir().join(format!("localpdf-signature-{test}-{}.png", std::process::id()));
     let image = image::RgbaImage::from_fn(120, 40, |x, y| {
         if (10..110).contains(&x) && (15..25).contains(&y) || mark.contains(&x) && (5..15).contains(&y) {
             image::Rgba([20, 30, 40, 255])
@@ -1120,7 +1120,7 @@ fn saving_flattens_fill_and_sign_only_when_the_preference_is_on() {
     use localpdf_ui_egui::SaveTarget;
     use localpdf_ui_egui::fill_sign::TypeBox;
 
-    let dir = std::env::temp_dir().join(format!("localpdf-fill-flatten-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-fill-flatten-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let mark = Edit::AddAnnotation(NewAnnotation {
@@ -1502,7 +1502,7 @@ fn select_tool_picks_up_a_signature_over_a_form_field() {
 /// A synthetic phone photo of a signature on paper: a dark table along the left edge, a sheet
 /// with a lighting gradient and a soft shadow, and a ballpoint-blue signature in two words.
 fn signature_photo(test: &str) -> std::path::PathBuf {
-    let path = std::env::temp_dir().join(format!("localpdf-signature-photo-{test}-{}.png", std::process::id()));
+    let path = crate::temp::temp_dir().join(format!("localpdf-signature-photo-{test}-{}.png", std::process::id()));
     let image = image::RgbImage::from_fn(800, 600, |x, y| {
         if x < 60 {
             return image::Rgb([70, 55, 45]);
@@ -1663,7 +1663,7 @@ fn scan_cancel_errors_and_stale_answers_preserve_saved_signatures() {
     choose_photo(&mut h, &path);
     let loaded = h.state().signature_draft.clone();
     assert!(loaded.image.is_some());
-    let broken = std::env::temp_dir().join(format!("localpdf-signature-photo-broken-{}.jpg", std::process::id()));
+    let broken = crate::temp::temp_dir().join(format!("localpdf-signature-photo-broken-{}.jpg", std::process::id()));
     std::fs::write(&broken, b"\xFF\xD8\xFF not a JPEG").unwrap();
     choose_photo(&mut h, &broken);
     assert_eq!(h.state().signature_draft, loaded, "an invalid photo keeps the previous one");

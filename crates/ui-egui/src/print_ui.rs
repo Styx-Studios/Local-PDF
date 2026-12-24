@@ -102,7 +102,7 @@ pub struct PrintDraft {
     /// Properties… asked for this printer's options; the app starts the read on the next frame.
     pub read_options_for: Option<String>,
     /// The printer whose driver preferences Properties… asked for; `poll_print` opens them.
-    pub(crate) open_preferences_of: Option<String>,
+    pub open_preferences_of: Option<String>,
 }
 
 impl Default for PrintDraft {

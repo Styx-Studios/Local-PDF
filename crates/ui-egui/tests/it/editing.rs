@@ -311,7 +311,7 @@ fn dirty(h: &Harness<'static, LocalPDFApp>) -> bool {
 }
 
 fn temp_path(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("localpdf-ui-tests-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-ui-tests-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     dir.join(name)
 }
@@ -840,7 +840,7 @@ struct TempPdfs(std::path::PathBuf);
 
 impl TempPdfs {
     fn new(test: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("localpdf-session-{test}-{}", std::process::id()));
+        let dir = crate::temp::temp_dir().join(format!("localpdf-session-{test}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Self(dir)
@@ -980,7 +980,7 @@ fn opening_the_same_path_again_focuses_its_tab() {
 fn opening_a_missing_file_fails_and_tells_the_user() {
     let mut app = LocalPDFApp::new();
     app.set_option("language", "en").unwrap();
-    let missing = std::env::temp_dir().join(format!("localpdf-no-such-file-{}.pdf", std::process::id()));
+    let missing = crate::temp::temp_dir().join(format!("localpdf-no-such-file-{}.pdf", std::process::id()));
     assert_eq!(app.open_path(&missing.to_string_lossy()), OpenOutcome::Failed);
     assert!(app.views.is_empty());
     assert!(app.toast.is_some(), "the failure is still reported to the user");
@@ -1785,7 +1785,7 @@ fn columns_resize_and_the_layout_is_kept_in_the_settings() {
 
 #[test]
 fn a_folder_adds_its_pdfs_images_and_text_in_order_and_optionally_its_subfolders() {
-    let dir = std::env::temp_dir().join(format!("localpdf-combine-folder-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-combine-folder-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("sub")).unwrap();
     for (name, pages) in [("page10.pdf", 1), ("page2.PDF", 2), ("sub/inner.pdf", 3)] {

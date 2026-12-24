@@ -14,7 +14,7 @@ trailer << /Root 1 0 R >>
 
 #[test]
 fn export_dialogs_write_images_and_text() {
-    let dir = std::env::temp_dir().join(format!("localpdf-export-ui-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-export-ui-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let d = dir.clone();

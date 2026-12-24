@@ -377,7 +377,8 @@ fn renderer_choice(value: Option<&str>) -> RendererChoice {
     }
 }
 
-/// Whether a failed run should be retried with OpenGL (off Windows, where [`graphics`] has its own second start): only when wgpu was tried first by choice of
+/// Whether a failed run should be retried with OpenGL (not on Windows, where [`graphics`] has a second
+/// start of its own): only when wgpu was tried first by choice of
 /// nobody, and it failed before the app was created (so while starting the renderer, not later).
 fn retry_with_gl(choice: RendererChoice, app_started: bool) -> bool {
     choice == RendererChoice::Auto && !app_started

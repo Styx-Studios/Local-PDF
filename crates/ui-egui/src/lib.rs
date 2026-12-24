@@ -160,6 +160,8 @@ mod open_worker_tests;
 mod system;
 #[cfg(test)]
 mod system_tests;
+#[cfg(test)]
+mod test_temp;
 
 use localpdf_engine::{DocId, Session};
 

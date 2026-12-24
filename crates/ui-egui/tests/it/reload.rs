@@ -50,7 +50,7 @@ struct TempPdf {
 
 impl TempPdf {
     fn new(test: &str, bytes: &[u8]) -> Self {
-        let dir = std::env::temp_dir().join(format!("localpdf-reload-{test}-{}", std::process::id()));
+        let dir = crate::temp::temp_dir().join(format!("localpdf-reload-{test}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("thesis.pdf").to_string_lossy().into_owned();

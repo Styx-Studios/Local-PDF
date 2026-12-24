@@ -649,7 +649,7 @@ fn image_fields_take_a_picture_when_clicked() {
     drag(&mut h, a, b);
     assert_eq!(names(&h).last().map(String::as_str), Some("Image1"));
     // A picture to choose (the picker is bypassed in tests).
-    let path = std::env::temp_dir().join(format!("localpdf-image-field-{}.png", std::process::id()));
+    let path = crate::temp::temp_dir().join(format!("localpdf-image-field-{}.png", std::process::id()));
     image::RgbImage::from_pixel(8, 4, image::Rgb([200, 30, 30])).save(&path).unwrap();
     h.state_mut().save_override = Some(path.to_string_lossy().into_owned());
     // Fill it in as a reader would.

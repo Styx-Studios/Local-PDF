@@ -45,7 +45,7 @@ fn dirty(app: &LocalPDFApp, view: usize) -> bool {
 
 #[test]
 fn an_attachment_pick_is_dropped_when_the_user_switches_tabs() {
-    let dir = std::env::temp_dir().join(format!("localpdf-attach-target-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-attach-target-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("note.txt");

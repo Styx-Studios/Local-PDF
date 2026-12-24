@@ -430,11 +430,32 @@ mod tests {
         assert!(socket_path().is_none_or(|p| p.file_name().is_some_and(|f| f.to_string_lossy().ends_with(&name))), "{name}");
     }
 
+    /// A socket in a folder of the test's own, which goes with it, passed or failed.
     #[cfg(any(windows, all(unix, not(target_os = "macos"))))]
-    fn socket(test: &str) -> std::path::PathBuf {
+    struct Socket(std::path::PathBuf);
+
+    #[cfg(any(windows, all(unix, not(target_os = "macos"))))]
+    impl std::ops::Deref for Socket {
+        type Target = std::path::Path;
+        fn deref(&self) -> &std::path::Path {
+            &self.0
+        }
+    }
+
+    #[cfg(any(windows, all(unix, not(target_os = "macos"))))]
+    impl Drop for Socket {
+        fn drop(&mut self) {
+            if let Some(dir) = self.0.parent() {
+                let _ = std::fs::remove_dir_all(dir);
+            }
+        }
+    }
+
+    #[cfg(any(windows, all(unix, not(target_os = "macos"))))]
+    fn socket(test: &str) -> Socket {
         let dir = std::env::temp_dir().join(format!("localpdf-instance-{}-{test}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        dir.join(socket_name(None, None))
+        Socket(dir.join(socket_name(None, None)))
     }
 
     #[cfg(any(windows, all(unix, not(target_os = "macos"))))]
@@ -458,7 +479,7 @@ mod tests {
         let barrier = Arc::new(std::sync::Barrier::new(8));
         let launches: Vec<_> = (0..8)
             .map(|i| {
-                let (path, barrier) = (path.clone(), Arc::clone(&barrier));
+                let (path, barrier) = (path.to_path_buf(), Arc::clone(&barrier));
                 std::thread::spawn(move || {
                     barrier.wait();
                     claim_at(&path, &[format!("C:\\{i}.pdf")], true)
@@ -478,10 +499,10 @@ mod tests {
         // Bind and drop: the file stays, nobody listens.
         drop(UnixListener::bind({
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-            &path
+            &*path
         }));
         // `symlink_metadata`, not `exists`, which follows the socket's reparse point and can fail.
-        assert!(std::fs::symlink_metadata(&path).is_ok(), "the socket file stays behind");
+        assert!(std::fs::symlink_metadata(&*path).is_ok(), "the socket file stays behind");
         assert!(matches!(claim_at(&path, &["C:\\a.pdf".into()], true), Claim::Primary(_)));
     }
 }

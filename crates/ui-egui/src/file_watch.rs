@@ -505,7 +505,7 @@ mod tests {
 
     impl TempDir {
         fn new(test: &str, bytes: &[u8]) -> (Self, String) {
-            let dir = std::env::temp_dir().join(format!("localpdf-watch-{test}-{}", std::process::id()));
+            let dir = crate::test_temp::temp_dir().join(format!("localpdf-watch-{test}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             let path = dir.join("thesis.pdf").to_string_lossy().into_owned();

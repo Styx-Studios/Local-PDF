@@ -49,7 +49,7 @@ fn recognize_text_in_multiple_files_writes_searchable_copies() {
         eprintln!("skipped: OCR models not installed");
         return;
     }
-    let dir = std::env::temp_dir().join(format!("localpdf-ocr-ui-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-ocr-ui-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let mut app = LocalPDFApp::new();

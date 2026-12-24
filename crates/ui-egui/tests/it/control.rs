@@ -1488,7 +1488,7 @@ fn measurement_tools_draw_live_calibrate_save_and_export() {
     assert_eq!(h.state().session.get(doc).unwrap().measurements().unwrap().measurements.len(), 2);
     ok(&mut h, &c, "ui.command", json!({"id":"edit.redo"}));
     h.run_steps(2);
-    let dir = std::env::temp_dir().join(format!("localpdf-measure-ui-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-measure-ui-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     h.state_mut().export_dir_override = Some(dir.to_string_lossy().into());
     ok(&mut h, &c, "ui.command", json!({"id":"measure.export"}));
@@ -1777,7 +1777,7 @@ fn read_mode_retains_existing_rail_click_to_close_policy() {
 
 #[test]
 fn control_open_of_an_already_open_file_replies_ok_and_focuses_its_tab() {
-    let dir = std::env::temp_dir().join(format!("localpdf-ui-open-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-ui-open-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let a = dir.join("a.pdf").to_string_lossy().into_owned();
     let b = dir.join("b.pdf").to_string_lossy().into_owned();
@@ -1818,7 +1818,7 @@ fn control_open_of_an_already_open_file_replies_ok_and_focuses_its_tab() {
 /// the open completes, and opening the file again then focuses that tab.
 #[test]
 fn control_open_replies_pending_while_the_worker_opens_and_focuses_once_it_has() {
-    let dir = std::env::temp_dir().join(format!("localpdf-ui-open-pending-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-ui-open-pending-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let a = dir.join("pending.pdf").to_string_lossy().into_owned();
     std::fs::write(&a, fixture(2)).unwrap();

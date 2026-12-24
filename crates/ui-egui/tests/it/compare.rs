@@ -266,7 +266,7 @@ fn pdfa_dialog_shows_a_declared_pdfua() {
 #[test]
 fn export_to_word_html_and_rtf() {
     let doc = Session::new().create_from_text("t", "Exported words").unwrap().to_vec();
-    let dir = std::env::temp_dir().join(format!("localpdf-office-ui-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-office-ui-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut app = LocalPDFApp::new();
     app.set_option("language", "en").unwrap();

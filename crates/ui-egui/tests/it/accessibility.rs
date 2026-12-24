@@ -60,7 +60,7 @@ fn automatic_text_tagging_opens_reviewable_tags() {
 
 #[test]
 fn checking_fixing_skipping_and_reporting() {
-    let dir = std::env::temp_dir().join(format!("localpdf-a11y-ui-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-a11y-ui-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let d = dir.clone();

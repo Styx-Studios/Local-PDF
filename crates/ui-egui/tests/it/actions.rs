@@ -27,7 +27,7 @@ fn action_editor_inputs_have_accessible_names() {
 
 #[test]
 fn run_and_create_actions() {
-    let dir = std::env::temp_dir().join(format!("localpdf-actions-ui-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-actions-ui-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("out")).unwrap();
     let src = Session::new().create_from_text("t", "Draft report").unwrap();
@@ -78,7 +78,7 @@ fn run_and_create_actions() {
 
 #[test]
 fn desktop_actions_preserve_duplicate_names_and_results_from_earlier_runs() {
-    let dir = std::env::temp_dir().join(format!("localpdf-actions-collisions-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-actions-collisions-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("first")).unwrap();
     std::fs::create_dir_all(dir.join("second")).unwrap();

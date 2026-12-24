@@ -89,31 +89,29 @@ impl LocalPDFApp {
 
     /// What the work on other threads says of itself, empty when there is none.
     fn background_work(&self) -> String {
-        use std::fmt::Write as _;
         let mut says = String::new();
-        // Writing to a `String` does not fail.
-        let mut say = |what: std::fmt::Arguments<'_>| drop(says.write_fmt(what));
+        let mut say = |what: String| says.push_str(&what);
         for (sent, sheets) in self.print_tasks.sent() {
-            say(format_args!("print {sent}/{sheets};"));
+            say(format!("print {sent}/{sheets};"));
         }
         if let Some(Ok(status)) = self.export_status.as_ref().map(|s| s.lock()) {
-            say(format_args!("export {:?};", status.as_ref().map(|(done, total, _)| (done, total))));
+            say(format!("export {:?};", status.as_ref().map(|(done, total, _)| (done, total))));
         }
         // An automatic run was started by Edit, not by the person: it starts again by itself.
         if let Some(Ok(p)) = self.ocr_run.as_ref().filter(|run| run.automatic.is_none()).map(|run| run.progress.lock()) {
-            say(format_args!("ocr {}/{};", p.done, p.total));
+            say(format!("ocr {}/{};", p.done, p.total));
         }
         if let Some(Ok(p)) = self.ocr_batch.as_ref().map(|b| b.lock()) {
-            say(format_args!("batch {}/{};", p.done, p.total));
+            say(format!("batch {}/{};", p.done, p.total));
         }
         if let Some(Ok(p)) = self.optimize_run.as_ref().map(|run| run.progress.lock()) {
-            say(format_args!("optimize {:?};", p.stage));
+            say(format!("optimize {:?};", p.stage));
         }
         if let Some(Ok(p)) = self.action_run.as_ref().map(|run| run.lock()) {
-            say(format_args!("action {}/{};", p.done, p.total));
+            say(format!("action {}/{};", p.done, p.total));
         }
         if self.document_copy.is_some() {
-            say(format_args!("copy;"));
+            say("copy;".into());
         }
         says
     }

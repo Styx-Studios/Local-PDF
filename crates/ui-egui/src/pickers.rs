@@ -435,7 +435,7 @@ mod tests {
     /// #2150: Reduce File Size finishing under an open Save As panel used to drop its bytes.
     #[test]
     fn a_reduced_copy_finished_under_another_dialog_is_saved_once_it_closes() {
-        let dir = std::env::temp_dir().join(format!("localpdf-ui-pickers-{}-reduce", std::process::id()));
+        let dir = crate::test_temp::temp_dir().join(format!("localpdf-ui-pickers-{}-reduce", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let out = dir.join("notes (reduced).pdf");

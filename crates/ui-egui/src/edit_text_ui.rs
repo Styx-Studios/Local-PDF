@@ -1881,7 +1881,7 @@ mod tests {
         let (mut app, mut ed) = preview_app();
         ed.text = "Text preview".into();
         app.views[0].line_editor = Some(ed);
-        let dir = std::env::temp_dir().join(format!("localpdf-ui-open-paragraph-{}", std::process::id()));
+        let dir = crate::test_temp::temp_dir().join(format!("localpdf-ui-open-paragraph-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         app.save_override = Some(dir.join("out.pdf").to_string_lossy().into_owned());

@@ -166,7 +166,7 @@ fn a_link_asks_first_and_opens_when_allowed() {
 #[test]
 fn a_local_gotor_link_opens_in_a_tab_and_applies_its_destination() {
     let _gpu = gpu();
-    let dir = std::env::temp_dir().join(format!("localpdf-ui-gotor-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-ui-gotor-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("target.pdf"), linked_pages(2, None)).unwrap();
     let mut h = remote_harness(Some(dir.join("source.pdf").to_string_lossy().into_owned()), "target.pdf", "[1 /FitH 200]");
@@ -181,7 +181,7 @@ fn a_local_gotor_link_opens_in_a_tab_and_applies_its_destination() {
 #[test]
 fn a_remote_destination_survives_password_retries_and_cancel_opens_no_tab() {
     let _gpu = gpu();
-    let dir = std::env::temp_dir().join(format!("localpdf-ui-gotor-password-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-ui-gotor-password-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("target.pdf"), linked_pages(2, Some("test-password"))).unwrap();
 
@@ -212,7 +212,7 @@ fn a_remote_destination_survives_password_retries_and_cancel_opens_no_tab() {
 #[test]
 fn a_gotor_link_to_a_directory_or_device_is_refused_without_reading_it() {
     let _gpu = gpu();
-    let dir = std::env::temp_dir().join(format!("localpdf-ui-gotor-not-a-file-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-ui-gotor-not-a-file-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("folder.pdf")).unwrap();
     // Only Unix adds a target (a device), so elsewhere the list is never changed.
@@ -397,7 +397,7 @@ fn a_numeric_host_is_shown_as_the_address_it_goes_to() {
 #[test]
 fn an_absolute_gotor_waits_for_consent_and_keeps_its_destination_across_tabs() {
     let _gpu = gpu();
-    let dir = std::env::temp_dir().join(format!("localpdf-ui-gotor-consent-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-ui-gotor-consent-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let target = dir.join("target with spaces.pdf");
@@ -438,7 +438,7 @@ fn an_absolute_gotor_waits_for_consent_and_keeps_its_destination_across_tabs() {
 #[test]
 fn cancelling_an_absolute_gotor_by_button_escape_or_dismissal_changes_nothing() {
     let _gpu = gpu();
-    let target = std::env::temp_dir().join(format!("localpdf-ui-gotor-cancel-{}.pdf", std::process::id()));
+    let target = crate::temp::temp_dir().join(format!("localpdf-ui-gotor-cancel-{}.pdf", std::process::id()));
     for answer in ["button", "escape", "outside"] {
         let mut h = remote_harness(None, target.to_str().unwrap(), "[1 /Fit]");
         let source = h.state().views[0].id;
@@ -468,7 +468,7 @@ fn cancelling_an_absolute_gotor_by_button_escape_or_dismissal_changes_nothing() 
 #[test]
 fn consenting_to_absolute_gotor_still_validates_the_target() {
     let _gpu = gpu();
-    let dir = std::env::temp_dir().join(format!("localpdf-ui-gotor-consent-invalid-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-ui-gotor-consent-invalid-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("folder.pdf")).unwrap();
     std::fs::write(dir.join("notes.txt"), b"text").unwrap();
@@ -518,7 +518,7 @@ fn consenting_to_absolute_gotor_still_validates_the_target() {
 #[test]
 fn an_approved_absolute_gotor_preserves_password_retries_and_cancellation() {
     let _gpu = gpu();
-    let dir = std::env::temp_dir().join(format!("localpdf-ui-gotor-consent-password-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-ui-gotor-consent-password-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let target = dir.join("encrypted.pdf");
     std::fs::write(&target, linked_pages(2, Some("test-password"))).unwrap();
@@ -555,7 +555,7 @@ fn an_approved_absolute_gotor_preserves_password_retries_and_cancellation() {
 #[test]
 fn closing_the_source_invalidates_pending_absolute_gotor_consent() {
     let _gpu = gpu();
-    let target = std::env::temp_dir().join(format!("localpdf-ui-gotor-closed-source-{}.pdf", std::process::id()));
+    let target = crate::temp::temp_dir().join(format!("localpdf-ui-gotor-closed-source-{}.pdf", std::process::id()));
     let mut h = remote_harness(None, target.to_str().unwrap(), "[0 /Fit]");
     click_remote_link(&mut h);
     h.state_mut().close_tab(0);

@@ -60,7 +60,7 @@ struct Dir(std::path::PathBuf);
 
 impl Dir {
     fn new(test: &str) -> Self {
-        let path = std::env::temp_dir().join(format!("localpdf-attachment-row-{test}-{}", std::process::id()));
+        let path = crate::temp::temp_dir().join(format!("localpdf-attachment-row-{test}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&path);
         std::fs::create_dir_all(&path).unwrap();
         Self(path)

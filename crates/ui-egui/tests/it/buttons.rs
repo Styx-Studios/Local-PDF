@@ -50,7 +50,7 @@ fn click_field(h: &mut Harness<'static, LocalPDFApp>, name: &str) {
 
 #[test]
 fn buttons_reset_navigate_and_print() {
-    let dir = std::env::temp_dir().join(format!("localpdf-buttons-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-buttons-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("buttons.pdf");
     std::fs::write(&path, fixture()).unwrap();

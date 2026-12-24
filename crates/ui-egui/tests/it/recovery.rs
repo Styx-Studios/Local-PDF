@@ -36,7 +36,7 @@ fn fixture(n: usize) -> Vec<u8> {
 }
 
 fn store(tag: &str) -> RecoveryStore {
-    let dir = std::env::temp_dir().join(format!("localpdf-recovery-{tag}-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-recovery-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     RecoveryStore::new(dir)
 }
@@ -118,7 +118,7 @@ fn saving_or_closing_clears_the_entry_and_nothing_is_written_for_clean_documents
     app.apply_edit(Edit::RotatePages { pages: vec![0], degrees: 90 });
     app.autosave_now();
     assert_eq!(s.list().len(), 1);
-    let out = std::env::temp_dir().join(format!("localpdf-recovery-saved-{}.pdf", std::process::id()));
+    let out = crate::temp::temp_dir().join(format!("localpdf-recovery-saved-{}.pdf", std::process::id()));
     app.save_override = Some(out.to_string_lossy().into_owned());
     assert!(app.save_active(localpdf_ui_egui::SaveTarget::InPlace));
     assert_eq!(files_in(&s), 0, "saved: nothing to recover");

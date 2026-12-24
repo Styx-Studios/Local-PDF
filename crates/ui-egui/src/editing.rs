@@ -1199,7 +1199,7 @@ mod tests {
 
     /// A fresh, empty folder for one staging test.
     fn staging_dir(test: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("localpdf-ui-staging-{}-{test}", std::process::id()));
+        let dir = crate::test_temp::temp_dir().join(format!("localpdf-ui-staging-{}-{test}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
@@ -1651,7 +1651,7 @@ mod revert_draft_tests {
         use crate::content_ui::{TextDraft, default_style};
         use localpdf_engine::AddedContent;
         for quit in [false, true] {
-            let dir = std::env::temp_dir().join(format!("localpdf-ui-new-text-{}-{quit}", std::process::id()));
+            let dir = crate::test_temp::temp_dir().join(format!("localpdf-ui-new-text-{}-{quit}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             let path = dir.join("source.pdf").to_string_lossy().into_owned();

@@ -59,7 +59,7 @@ fn harness(docs: &[usize]) -> Harness<'static, LocalPDFApp> {
 
 #[test]
 fn file_open_returns_at_once_and_opens_the_pick_when_preparation_finishes() {
-    let dir = std::env::temp_dir().join(format!("printcraft-pickers-open-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("printcraft-pickers-open-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("picked.pdf");
     std::fs::write(&file, fixture(2)).unwrap();
@@ -80,7 +80,7 @@ fn file_open_returns_at_once_and_opens_the_pick_when_preparation_finishes() {
 
 #[test]
 fn insert_from_file_uses_the_pick_on_the_next_frame() {
-    let dir = std::env::temp_dir().join(format!("printcraft-pickers-insert-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("printcraft-pickers-insert-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("more.pdf");
     std::fs::write(&file, fixture(2)).unwrap();
@@ -96,7 +96,7 @@ fn insert_from_file_uses_the_pick_on_the_next_frame() {
 
 #[test]
 fn a_pick_for_a_document_that_is_no_longer_active_is_dropped() {
-    let dir = std::env::temp_dir().join(format!("printcraft-pickers-switch-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("printcraft-pickers-switch-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("more.pdf");
     std::fs::write(&file, fixture(2)).unwrap();
@@ -120,7 +120,7 @@ fn a_pick_for_a_document_that_is_no_longer_active_is_dropped() {
 fn scratch(name: &str) -> std::path::PathBuf {
     static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("localpdf-pickers-{name}-{}-{n}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-pickers-{name}-{}-{n}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -930,7 +930,8 @@ impl AttachmentDir {
         use std::sync::atomic::{AtomicU64, Ordering};
         static NEXT: AtomicU64 = AtomicU64::new(0);
         for _ in 0..128 {
-            let path = std::env::temp_dir().join(format!("localpdf-attachment-save-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+            let path =
+                crate::temp::temp_dir().join(format!("localpdf-attachment-save-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
             match std::fs::create_dir(&path) {
                 Ok(()) => return Self(path),
                 Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,

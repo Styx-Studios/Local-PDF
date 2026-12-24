@@ -66,7 +66,7 @@ fn open_prepare_keeps_control_and_existing_tabs_live_until_atomic_commit() {
     let (gate, started, release, finished) = open_worker::prepare_gate();
     harness.state_mut().open_prepare_gate = Some(gate);
 
-    let path = std::env::temp_dir().join(format!("localpdf-open-worker-{}.pdf", std::process::id()));
+    let path = crate::test_temp::temp_dir().join(format!("localpdf-open-worker-{}.pdf", std::process::id()));
     std::fs::write(&path, fixture(2)).expect("write test PDF");
     let open_reply = request(&mut harness, &client, "ui.open", json!({ "path": path.to_string_lossy() }));
     assert_eq!(open_reply["pending"], true);
@@ -100,7 +100,7 @@ impl Drop for ToolOpenFile {
 
 #[allow(clippy::expect_used)]
 fn tool_open_file(case: &str, extension: &str, bytes: &[u8]) -> ToolOpenFile {
-    let path = std::env::temp_dir().join(format!("localpdf-open-tool-{}-{case}.{extension}", std::process::id()));
+    let path = crate::test_temp::temp_dir().join(format!("localpdf-open-tool-{}-{case}.{extension}", std::process::id()));
     std::fs::write(&path, bytes).expect("write the synthetic tool input");
     ToolOpenFile(path)
 }
@@ -354,7 +354,7 @@ fn assert_tool_runs_after_background_open(extension: &str, bytes: Vec<u8>, pages
     harness.state_mut().close_tab(0);
     let (gate, started, release, finished) = open_worker::prepare_gate();
     harness.state_mut().open_prepare_gate = Some(gate);
-    let path = std::env::temp_dir().join(format!("localpdf-tool-worker-{}.{extension}", std::process::id()));
+    let path = crate::test_temp::temp_dir().join(format!("localpdf-tool-worker-{}.{extension}", std::process::id()));
     std::fs::write(&path, &bytes).expect("write picked document");
     harness.state_mut().pick_override = Some(vec![path.to_string_lossy().into_owned()]);
     harness.state_mut().run_command("export.text");
@@ -392,7 +392,7 @@ fn a_startup_document_waits_for_an_active_document_to_prepare() {
     harness.state_mut().close_tab(0);
     let (gate, started, release, finished) = open_worker::prepare_gate();
     harness.state_mut().open_prepare_gate = Some(gate);
-    let path = std::env::temp_dir().join(format!("localpdf-startup-worker-{}.pdf", std::process::id()));
+    let path = crate::test_temp::temp_dir().join(format!("localpdf-startup-worker-{}.pdf", std::process::id()));
     std::fs::write(&path, fixture(2)).expect("write chosen document");
     harness.state_mut().open_path(&path.to_string_lossy());
     started.recv_timeout(Duration::from_secs(5)).expect("chosen document reached preparation");
@@ -615,7 +615,7 @@ fn inline_tool_open_keeps_its_command_for_pdf_conversion_and_password_retry() {
     for (name, bytes, encrypted) in
         [("plain.pdf", fixture(1), false), ("converted.txt", b"Text to export".to_vec(), false), ("locked.pdf", encrypted_tool_fixture(), true)]
     {
-        let path = std::env::temp_dir().join(format!("localpdf-inline-tool-{}-{name}", std::process::id()));
+        let path = crate::test_temp::temp_dir().join(format!("localpdf-inline-tool-{}-{name}", std::process::id()));
         std::fs::write(&path, bytes).expect("write selected file");
         let mut app = LocalPDFApp::new();
         app.set_option("language", "en").expect("language preference");
@@ -641,7 +641,7 @@ fn inline_tool_open_keeps_its_command_for_pdf_conversion_and_password_retry() {
 fn startup_files_wait_for_absolute_link_consent_and_preparation() {
     let (mut h, _) = harness();
     let source = h.state().views[0].id;
-    let path = std::env::temp_dir().join(format!("localpdf-open-consented-startup-{}.pdf", std::process::id()));
+    let path = crate::test_temp::temp_dir().join(format!("localpdf-open-consented-startup-{}.pdf", std::process::id()));
     std::fs::write(&path, fixture(2)).expect("write linked PDF");
     h.state_mut().open_remote_link(source, path.to_string_lossy().into_owned(), localpdf_render::RemoteDestination::Default);
     h.state().startup_inbox.lock().expect("startup queue").push(("startup.pdf".into(), fixture(1)));
@@ -679,7 +679,7 @@ fn a_new_file_from_the_os_brings_the_window_forward_before_it_is_prepared() {
     let (mut harness, _client) = harness();
     let (gate, started, release, finished) = open_worker::prepare_gate();
     harness.state_mut().open_prepare_gate = Some(gate);
-    let path = std::env::temp_dir().join(format!("localpdf-os-open-worker-{}.pdf", std::process::id()));
+    let path = crate::test_temp::temp_dir().join(format!("localpdf-os-open-worker-{}.pdf", std::process::id()));
     std::fs::write(&path, fixture(2)).expect("write the handed-over PDF");
     let mut queue = vec![crate::OsEvent::Open(vec![path.to_string_lossy().into_owned()])];
     harness.state_mut().os_events = Some(Box::new(move || std::mem::take(&mut queue)));

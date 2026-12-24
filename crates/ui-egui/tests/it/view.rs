@@ -2196,7 +2196,7 @@ fn the_pages_panel_tools_act_on_the_selected_pages() {
 /// opens Extract for the selection and writes it.
 #[test]
 fn the_pages_panel_tools_insert_from_a_file_and_extract() {
-    let dir = std::env::temp_dir().join(format!("localpdf-page-tools-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-page-tools-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let more = dir.join("more.pdf");

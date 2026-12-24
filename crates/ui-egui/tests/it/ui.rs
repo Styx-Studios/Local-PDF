@@ -994,7 +994,7 @@ fn dropping_a_pdf_on_the_window_opens_it() {
 
 #[test]
 fn dropping_an_open_pdf_again_focuses_its_tab() {
-    let dir = std::env::temp_dir().join(format!("localpdf-drop-dedup-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-drop-dedup-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("dropped.pdf");
@@ -1020,7 +1020,7 @@ fn dropping_an_open_pdf_again_focuses_its_tab() {
 fn a_file_dropped_on_the_page_grid_is_read_from_disk_and_inserted() {
     // The grid's drop reads a file from its path when its turn to be inserted comes, and inserts it
     // at the end when the pointer doesn't say where it went (about a second).
-    let dir = std::env::temp_dir().join(format!("localpdf-grid-drop-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-grid-drop-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("dropped.pdf");
     let setup = LocalPDFApp::new();
@@ -1065,7 +1065,7 @@ fn pdfs_dropped_on_the_combine_tab_join_its_list() {
     h.state_mut().execute("page.combine");
     h.run_steps(2);
     // An absolute path is read from disk, with its modified time.
-    let path = std::env::temp_dir().join(format!("localpdf-combine-drop-{}.pdf", std::process::id()));
+    let path = crate::temp::temp_dir().join(format!("localpdf-combine-drop-{}.pdf", std::process::id()));
     std::fs::write(&path, FIXTURE).unwrap();
     let on_disk: egui::DroppedFileHandle = std::sync::Arc::new(Dropped { path: path.clone(), bytes: Vec::new() });
     let in_memory: egui::DroppedFileHandle = std::sync::Arc::new(Dropped { path: "second.pdf".into(), bytes: FIXTURE.to_vec() });
@@ -1081,7 +1081,7 @@ fn pdfs_dropped_on_the_combine_tab_join_its_list() {
 
 #[test]
 fn a_folder_dropped_on_the_combine_tab_adds_its_pdfs() {
-    let dir = std::env::temp_dir().join(format!("localpdf-combine-drop-dir-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-combine-drop-dir-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("inner")).unwrap();
     std::fs::write(dir.join("one.pdf"), FIXTURE).unwrap();
@@ -1107,7 +1107,7 @@ fn files_and_quit_from_the_operating_system() {
     // #73: macOS hands Finder double-clicks, Open With and Dock drops over as Apple events.
     use localpdf_ui_egui::OsEvent;
     let name = format!("localpdf-os-open-{}.pdf", std::process::id());
-    let path = std::env::temp_dir().join(&name);
+    let path = crate::temp::temp_dir().join(&name);
     std::fs::write(&path, FIXTURE).unwrap();
     let queue = std::rc::Rc::new(std::cell::RefCell::new(vec![OsEvent::Open(vec![path.to_string_lossy().into_owned()])]));
     let q = queue.clone();
@@ -1760,7 +1760,7 @@ fn pages_fixture(n: usize) -> Vec<u8> {
 #[test]
 fn a_file_opened_again_shows_its_last_view() {
     use localpdf_ui_egui::canvas::{Fit, PageLayout};
-    let path = std::env::temp_dir().join(format!("localpdf-last-view-{}.pdf", std::process::id())).to_string_lossy().into_owned();
+    let path = crate::temp::temp_dir().join(format!("localpdf-last-view-{}.pdf", std::process::id())).to_string_lossy().into_owned();
     let p = path.clone();
     let mut h = harness(move |app| app.open_bytes("doc.pdf", Some(p), pages_fixture(3)).expect("opens"));
     let p = path.clone();
@@ -1813,7 +1813,7 @@ fn a_file_opened_again_shows_its_last_view() {
 #[test]
 fn a_fractional_zoom_is_remembered_exactly() {
     use localpdf_ui_egui::canvas::Fit;
-    let path = std::env::temp_dir().join(format!("localpdf-last-view-frac-{}.pdf", std::process::id())).to_string_lossy().into_owned();
+    let path = crate::temp::temp_dir().join(format!("localpdf-last-view-frac-{}.pdf", std::process::id())).to_string_lossy().into_owned();
     let p = path.clone();
     let mut h = harness(move |app| app.open_bytes("doc.pdf", Some(p), pages_fixture(3)).expect("opens"));
     h.state_mut().views[0].set_zoom(0.625);
@@ -1835,7 +1835,7 @@ fn a_fractional_zoom_is_remembered_exactly() {
 #[test]
 fn full_screen_neither_is_remembered_nor_hides_the_last_view() {
     use localpdf_ui_egui::canvas::{Fit, PageLayout};
-    let path = std::env::temp_dir().join(format!("localpdf-last-view-fs-{}.pdf", std::process::id())).to_string_lossy().into_owned();
+    let path = crate::temp::temp_dir().join(format!("localpdf-last-view-fs-{}.pdf", std::process::id())).to_string_lossy().into_owned();
     let p = path.clone();
     let mut h = harness(move |app| app.open_bytes("doc.pdf", Some(p), pages_fixture(3)).expect("opens"));
     {

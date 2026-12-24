@@ -76,7 +76,7 @@ impl ReduceDir {
         use std::sync::atomic::{AtomicU64, Ordering};
         static NEXT: AtomicU64 = AtomicU64::new(0);
         for _ in 0..128 {
-            let path = std::env::temp_dir().join(format!("localpdf-reduce-test-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+            let path = crate::temp::temp_dir().join(format!("localpdf-reduce-test-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
             match std::fs::create_dir(&path) {
                 Ok(()) => return Self(path),
                 Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
@@ -171,7 +171,7 @@ fn clipboard_images_and_text_become_new_pdfs() {
 fn the_pdf_optimizer_dialog_saves_an_optimized_copy() {
     use egui_kittest::Harness;
     use egui_kittest::kittest::Queryable;
-    let dir = std::env::temp_dir().join(format!("localpdf-optimizer-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-optimizer-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let out = dir.join("optimized.pdf");
     let out2 = out.clone();
@@ -267,7 +267,7 @@ fn mixed_files(app: &LocalPDFApp) -> Vec<(String, Vec<u8>)> {
 #[test]
 fn separate_batch_creates_one_pdf_per_source_without_replacing_existing_files() {
     use localpdf_ui_egui::FilePurpose;
-    let dir = std::env::temp_dir().join(format!("localpdf-separate-batch-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-separate-batch-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("notes.pdf"), b"keep this file").unwrap();
@@ -292,7 +292,7 @@ fn separate_batch_creates_one_pdf_per_source_without_replacing_existing_files() 
 #[test]
 fn separate_batch_command_picks_files_and_writes_to_the_chosen_folder() {
     use egui_kittest::Harness;
-    let dir = std::env::temp_dir().join(format!("localpdf-separate-command-{}", std::process::id()));
+    let dir = crate::temp::temp_dir().join(format!("localpdf-separate-command-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let source = dir.join("letter.txt");
@@ -314,7 +314,7 @@ fn separate_batch_command_picks_files_and_writes_to_the_chosen_folder() {
 #[test]
 fn multiple_files_open_as_one_document_in_the_page_grid() {
     use egui_kittest::{Harness, kittest::Queryable};
-    let path = std::env::temp_dir().join(format!("localpdf-create-multiple-{}.pdf", std::process::id()));
+    let path = crate::temp::temp_dir().join(format!("localpdf-create-multiple-{}.pdf", std::process::id()));
     let mut h = Harness::builder().with_size(egui::vec2(1000.0, 720.0)).build_eframe(|_cc| {
         let mut app = LocalPDFApp::new();
         app.set_option("language", "en").unwrap();

@@ -75,7 +75,7 @@ fn current_print_page_saves_the_viewed_page_when_labels_restart() {
         h.run_steps(3);
         assert_eq!(h.state().print_draft.current_page, current);
         h.get_by_label("Sheet 1 of 1");
-        let out = std::env::temp_dir().join(format!("localpdf-print-current-{}-{current}.pdf", std::process::id()));
+        let out = crate::temp::temp_dir().join(format!("localpdf-print-current-{}-{current}.pdf", std::process::id()));
         h.state_mut().save_override = Some(out.to_string_lossy().into_owned());
         h.state_mut().print_draft.printer = None;
         h.run_steps(1);
@@ -107,7 +107,7 @@ fn print_dialog_lays_out_sheets_and_saves_a_pdf() {
     h.run_steps(2);
     h.get_by_label("Sheet 1 of 1");
     // No printer on a test machine: Save as PDF.
-    let out = std::env::temp_dir().join(format!("localpdf-print-test-{}.pdf", std::process::id()));
+    let out = crate::temp::temp_dir().join(format!("localpdf-print-test-{}.pdf", std::process::id()));
     h.state_mut().save_override = Some(out.to_string_lossy().into_owned());
     h.state_mut().print_draft.printer = None;
     h.run_steps(1);
@@ -144,7 +144,7 @@ fn print_dialog_prints_the_selected_pages() {
     assert_eq!(h.state().print_draft.which, PrintWhich::Selected);
     h.get_by_label("Selected pages (2)");
     h.get_by_label("Sheet 1 of 2");
-    let out = std::env::temp_dir().join(format!("localpdf-print-selected-{}.pdf", std::process::id()));
+    let out = crate::temp::temp_dir().join(format!("localpdf-print-selected-{}.pdf", std::process::id()));
     h.state_mut().save_override = Some(out.to_string_lossy().into_owned());
     h.state_mut().print_draft.printer = None;
     h.run_steps(1);
@@ -204,7 +204,7 @@ fn cut_stack_dialog_previews_saves_and_refuses_duplex() {
     assert!(!h.state_mut().print_now());
     h.state_mut().print_draft.duplex = Some(Duplex::Off);
     h.state_mut().print_draft.printer = None;
-    let out = std::env::temp_dir().join(format!("localpdf-cut-stack-ui-{}.pdf", std::process::id()));
+    let out = crate::temp::temp_dir().join(format!("localpdf-cut-stack-ui-{}.pdf", std::process::id()));
     h.state_mut().save_override = Some(out.to_string_lossy().into_owned());
     h.run_steps(2);
     h.get_by_label("Save as PDF").click();
@@ -222,7 +222,7 @@ fn a_failed_save_as_pdf_keeps_the_dialog_open() {
     h.run_steps(3);
     h.state_mut().print_draft.printer = None;
     // A folder that doesn't exist: the write fails.
-    let out = std::env::temp_dir().join(format!("localpdf-missing-{}", std::process::id())).join("x.pdf");
+    let out = crate::temp::temp_dir().join(format!("localpdf-missing-{}", std::process::id())).join("x.pdf");
     h.state_mut().save_override = Some(out.to_string_lossy().into_owned());
     h.run_steps(2);
     h.get_by_label("Save as PDF").click();
@@ -464,7 +464,7 @@ fn print_as_image_is_an_advanced_choice_that_saves_pictures() {
     h.get_by_label("Print as image").click();
     h.run_steps(2);
     assert!(h.state().print_draft.as_image);
-    let out = std::env::temp_dir().join(format!("localpdf-print-image-test-{}.pdf", std::process::id()));
+    let out = crate::temp::temp_dir().join(format!("localpdf-print-image-test-{}.pdf", std::process::id()));
     h.state_mut().save_override = Some(out.to_string_lossy().into_owned());
     h.state_mut().print_draft.printer = None;
     h.run_steps(1);
@@ -869,7 +869,7 @@ fn restored_paper_keeps_preview_and_saved_sheet_dimensions() {
     let sheets = print::layout(&sizes, &settings).unwrap();
     assert_eq!(sheets.len(), 1);
     assert_eq!(sheets[0].size, a4, "preview uses the restored paper");
-    let out = std::env::temp_dir().join(format!("localpdf-restored-paper-{}.pdf", std::process::id()));
+    let out = crate::temp::temp_dir().join(format!("localpdf-restored-paper-{}.pdf", std::process::id()));
     h.state_mut().print_draft.printer = None;
     h.state_mut().save_override = Some(out.to_string_lossy().into_owned());
     h.run_steps(1);
