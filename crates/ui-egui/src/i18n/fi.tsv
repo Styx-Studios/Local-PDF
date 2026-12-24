@@ -2822,3 +2822,13 @@ theme	Appearance	Teema
 	The provider took too long to answer.	Palveluntarjoajan vastaus kesti liian kauan.
 	Could not reach the provider. Check the address and the network.	Palveluntarjoajaan ei saatu yhteyttä. Tarkista osoite ja verkko.
 	The provider answered with an error.	Palveluntarjoaja vastasi virheellä.
+# The window that never opens: no graphics could draw it (craft-platform).
+	{app} could not start	{app} ei käynnistynyt
+	{app} did not open: none of the graphics drivers of this computer could draw its window.	{app} ei avautunut: mikään tämän tietokoneen näytönohjaimen ajureista ei pystynyt piirtämään sen ikkunaa.
+	{app} did not open: the chosen graphics could not draw its window.	{app} ei avautunut: valittu grafiikka ei pystynyt piirtämään sen ikkunaa.
+	What was tried:	Mitä kokeiltiin:
+	Updating the video driver, from the maker of the graphics card or through Windows Update, usually solves this.	Yleensä auttaa näytönohjaimen ajurin päivittäminen, joko näytönohjaimen valmistajalta tai Windows Updaten kautta.
+	Updating the system usually solves this: the video driver comes with it.	Yleensä auttaa järjestelmän päivittäminen: näytönohjaimen ajuri tulee sen mukana.
+	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	Jos haluat valita grafiikan itse, aseta ympäristömuuttujan WGPU_BACKEND arvoksi jokin näistä: {backends}, ja avaa {app} uudelleen.
+	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	Ympäristömuuttuja WGPU_BACKEND valitsi tämän grafiikan, joten muuta ei kokeiltu. Poista se ja avaa {app} uudelleen.
+	The details are in this file:	Tiedot ovat tässä tiedostossa:

@@ -26,14 +26,17 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 use std::cell::Cell;
+use std::process::ExitCode;
 use std::rc::Rc;
 
+use craft_platform::graphics::{FailureText, Launch, OpenGlProbe};
 use localpdf_ui_egui::LocalPDFApp;
 
 #[cfg(target_os = "macos")]
 mod apple_events;
 mod compositor_gpu;
 mod decorations;
+mod language;
 mod logging;
 #[cfg(target_os = "windows")]
 mod motion;
@@ -75,10 +78,19 @@ To inspect, convert or edit PDFs from a script, use localpdf-cli (localpdf-cli -
 
 /// Print `text` for `--help` and `--version`. `println!` would panic on a full or closed
 /// standard output; this exits normally instead.
-fn print_and_exit(text: &str) -> eframe::Result {
+fn print_and_exit(text: &str) -> ExitCode {
     use std::io::Write;
     let _ = writeln!(std::io::stdout().lock(), "{text}");
-    Ok(())
+    ExitCode::SUCCESS
+}
+
+/// Turn down an option the app doesn't know, before anything with an effect: taken for a view option, it would swallow
+/// the argument after it and open a window. Only its name is said, never what is stuck to it (`--opton=secret`).
+fn refuse_option(flag: &str) -> ExitCode {
+    let name = craft_mcp::control_auth::option_name(flag);
+    // Not `eprintln!`, which panics on a broken pipe.
+    let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("localpdf: unknown option {name} (localpdf --help lists them)\n"));
+    ExitCode::from(2)
 }
 
 /// The app was called PrintCraft before; settings saved then are under this key.
@@ -193,13 +205,23 @@ fn rejoin_split_paths(args: Vec<String>, exists: impl Fn(&str) -> bool) -> Vec<S
     out
 }
 
-fn main() -> eframe::Result {
+/// The data folder: the logs, and the record of the window's graphics.
+fn data_dir() -> Option<std::path::PathBuf> {
+    localpdf_ui_egui::portable::data_dir().map(std::path::Path::to_path_buf).or_else(|| eframe::storage_dir("LocalPDF"))
+}
+
+fn main() -> ExitCode {
+    // First of all. Windows: `Launch` may start a copy of this program just to see whether the OpenGL driver loads; in
+    // that copy this ends the process. Whatever came before would run in the copy too: the update helper's arguments, the
+    // log, the move of the old folders, and the hand-over of files to the window already open.
+    let opengl = craft_platform::graphics::answer_opengl_probe();
+
     // Windows: the update helper is a copy of this program started with `--finish-update`.
     #[cfg(windows)]
     if let Some(result) = craft_update::self_update::finish(&craft_update::suite::LOCALPDF, &std::env::args_os().skip(1).collect::<Vec<_>>()) {
         std::process::exit(i32::from(result.is_err()));
     }
-    // First, so the panic hook and every start-up warning are recorded (`logging`).
+    // Before the rest, so the panic hook and every start-up warning are recorded (`logging`).
     let logger = logging::install();
     // Last-resort guard (AGENTS.md §4): commands, edits, opens and saves catch panics and report
     // them; this hook logs every panic, caught or not, with a backtrace when RUST_BACKTRACE is set.
@@ -233,6 +255,9 @@ fn main() -> eframe::Result {
             "--create-images" => create_images = true,
             "--new-window" => new_window = true,
             flag if flag.starts_with("--") => {
+                if !localpdf_ui_egui::OPTIONS.contains(&flag.trim_start_matches("--")) {
+                    return refuse_option(flag);
+                }
                 let value = args.next().unwrap_or_default();
                 options.push((flag.trim_start_matches("--").to_string(), value));
             }
@@ -247,9 +272,7 @@ fn main() -> eframe::Result {
     // The log file stays in the data folder; opened after the arguments (so `--version` leaves
     // no file behind) and after the PrintCraft migration (which a fresh folder would block).
     // Records logged until now are written to it first.
-    if let (Some(logger), Some(dir)) =
-        (logger, localpdf_ui_egui::portable::data_dir().map(std::path::Path::to_path_buf).or_else(|| eframe::storage_dir("LocalPDF")))
-    {
+    if let (Some(logger), Some(dir)) = (logger, data_dir()) {
         match logger.attach_dir(&dir.join("logs")) {
             Ok(path) => log::info!("Local PDF {}, log file {}", localpdf_engine::build_info::version(), path.display()),
             // Standard error only by now (`attach_dir` gave up on the file); unlike `eprintln!`, never panics.
@@ -265,12 +288,12 @@ fn main() -> eframe::Result {
     // never the working directory.
     let files = single_instance::absolute(&files);
     let instance = match single_instance::claim(&files, may_hand_off) {
-        single_instance::Claim::HandedOff => return Ok(()),
+        single_instance::Claim::HandedOff => return ExitCode::SUCCESS,
         single_instance::Claim::Primary(server) => Some(server),
         single_instance::Claim::Alone => None,
     };
     let choice = renderer_choice(std::env::var("PDFCRAFT_RENDERER").ok().as_deref());
-    let launch = Launch { files, options, control_file, create_images, integrated, window_controls };
+    let request = Request { files, options, control_file, create_images, integrated, window_controls };
     // Finder, Open With and the Dock deliver files as Apple events, not arguments; catch the one
     // that launched us as well as later ones. Lives until the event loop returns.
     #[cfg(target_os = "macos")]
@@ -278,18 +301,21 @@ fn main() -> eframe::Result {
     // Set once the app is created, which is after the renderer has started.
     let started = Rc::new(Cell::new(false));
     let first = if choice == RendererChoice::Gl { eframe::Renderer::Glow } else { eframe::Renderer::Wgpu };
-    let result = eframe::run_native(
-        "Local PDF",
-        native_options(launch.integrated, launch.window_controls.is_some(), first),
-        app_creator(
-            launch.clone(),
-            Rc::clone(&started),
-            instance.as_ref(),
-            #[cfg(target_os = "macos")]
-            &apple_events,
-        ),
+    let options = native_options(request.integrated, request.window_controls.is_some(), first);
+    let creator = app_creator(
+        request.clone(),
+        Rc::clone(&started),
+        instance.as_ref(),
+        #[cfg(target_os = "macos")]
+        &apple_events,
     );
-    match result {
+    if cfg!(windows) && first == eframe::Renderer::Wgpu {
+        // Said before there is an app to say it: in its language.
+        localpdf_ui_egui::i18n::set_current(language::before_the_window(settings_dir().as_deref(), &request.options));
+        return graphics(opengl, request.control_file.is_some(), data_dir().as_deref()).run_to_exit_code(options, creator);
+    }
+    let result = eframe::run_native("Local PDF", options, creator);
+    let result = match result {
         // Only a renderer that couldn't start: without a window or display at all, OpenGL can't
         // help either, and winit's own error says more.
         Err(e @ eframe::Error::Wgpu(_)) if retry_with_gl(choice, started.get()) => {
@@ -298,9 +324,9 @@ fn main() -> eframe::Result {
             log::error!("the GPU renderer (wgpu) didn't start: {e}. Starting with OpenGL instead; set PDFCRAFT_RENDERER=gl to skip wgpu.");
             eframe::run_native(
                 "Local PDF",
-                native_options(launch.integrated, launch.window_controls.is_some(), eframe::Renderer::Glow),
+                native_options(request.integrated, request.window_controls.is_some(), eframe::Renderer::Glow),
                 app_creator(
-                    launch,
+                    request,
                     started,
                     instance.as_ref(),
                     #[cfg(target_os = "macos")]
@@ -309,17 +335,37 @@ fn main() -> eframe::Result {
             )
         }
         other => other,
+    };
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            // Not `eprintln!`, which panics on a broken pipe.
+            let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("Error: {e}\n"));
+            ExitCode::FAILURE
+        }
     }
+}
+
+/// How the window opens on Windows with wgpu (`craft_platform::graphics`): never Vulkan, OpenGL only where DirectX 12 has
+/// no usable GPU and its driver loads in a copy of the app, and a second start when the first finds no graphics. When
+/// nothing opens, a message says so in the current language, unless a program drives the app (`automated`). The record of
+/// the start goes to `graphics.log` in `data`.
+fn graphics(opengl: OpenGlProbe, automated: bool, data: Option<&std::path::Path>) -> Launch {
+    // A relative folder (no profile in the environment) would leave the file wherever the app was started from.
+    let record = data.filter(|dir| dir.is_absolute()).map(|dir| dir.join("graphics.log"));
+    let text = FailureText::default().translated(|source| localpdf_ui_egui::i18n::t(source).to_owned());
+    Launch::new("Local PDF").probe_opengl(opengl).automated(automated).record_in(record).failure_text(text)
 }
 
 /// Which renderer to start with, from `PDFCRAFT_RENDERER`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum RendererChoice {
-    /// wgpu, then OpenGL if wgpu can't start (unset, or anything unrecognised).
+    /// wgpu (unset, or anything unrecognised). If it can't start: on Windows, what [`graphics`] tries; elsewhere,
+    /// eframe's own OpenGL renderer.
     Auto,
     /// wgpu only (`wgpu`): a failure is reported, not worked around.
     Wgpu,
-    /// OpenGL only (`gl`, `opengl` or `glow`): for drivers where wgpu starts but misbehaves.
+    /// eframe's own OpenGL renderer only (`gl`, `opengl` or `glow`): for drivers where wgpu starts but misbehaves.
     Gl,
 }
 
@@ -331,7 +377,7 @@ fn renderer_choice(value: Option<&str>) -> RendererChoice {
     }
 }
 
-/// Whether a failed run should be retried with OpenGL: only when wgpu was tried first by choice of
+/// Whether a failed run should be retried with OpenGL (off Windows, where [`graphics`] has its own second start): only when wgpu was tried first by choice of
 /// nobody, and it failed before the app was created (so while starting the renderer, not later).
 fn retry_with_gl(choice: RendererChoice, app_started: bool) -> bool {
     choice == RendererChoice::Auto && !app_started
@@ -372,7 +418,7 @@ fn native_options(integrated: bool, app_frame: bool, renderer: eframe::Renderer)
 
 /// What the command line asked for, kept so a second run (with OpenGL) can start the same way.
 #[derive(Clone)]
-struct Launch {
+struct Request {
     files: Vec<String>,
     options: Vec<(String, String)>,
     control_file: Option<String>,
@@ -395,12 +441,12 @@ fn native_wayland(_: &eframe::CreationContext<'_>) -> bool {
 }
 
 fn app_creator<'a>(
-    launch: Launch,
+    request: Request,
     started: Rc<Cell<bool>>,
     instance: Option<&'a single_instance::Server>,
     #[cfg(target_os = "macos")] apple_events: &'a apple_events::AppleEvents,
 ) -> eframe::AppCreator<'a> {
-    let Launch { files, options, control_file, create_images, integrated, window_controls } = launch;
+    let Request { files, options, control_file, create_images, integrated, window_controls } = request;
     Box::new(move |cc| {
         started.set(true);
         let mut app = LocalPDFApp::new();
@@ -587,10 +633,9 @@ fn write_control_file(path: &str, port: u16, token: &str) -> std::io::Result<()>
 ///   says which one it is ([`compositor_gpu::compositor_gpu`]), and frames from another GPU may
 ///   never reach the screen, even from the GPU behind the built-in panel when the compositor runs
 ///   on the discrete one.
-/// - On Windows, use Direct3D 12, falling back to OpenGL, and never load Vulkan drivers unless
-///   `WGPU_BACKEND` asks for them. Creating a Vulkan instance loads every installed Vulkan driver
-///   into the process, and a faulty one (an Intel driver in issue #37) crashed LocalPDF before
-///   its window appeared. D3D12 is the native, best-supported backend there.
+/// - Which backends those GPUs are looked for on is not decided here: on Windows [`graphics`] does it
+///   (no Vulkan driver is ever loaded unless `WGPU_BACKEND` asks for it, issue #37), and may leave
+///   OpenGL alone, so the choice among GPUs has to do with whatever is listed.
 /// - On Windows, Direct3D 12 presents through a DirectComposition visual rather than a swap chain
 ///   on the window itself, unless `WGPU_DX12_PRESENTATION_SYSTEM` says otherwise. While the window
 ///   is being resized, Windows stretched the window's swap chain, still at the old size, to the
@@ -624,7 +669,7 @@ fn configure_gpu(native: &mut eframe::NativeOptions) {
                     .iter()
                     .map(|a| {
                         let info = a.get_info();
-                        (info.vendor, info.device, info.device_type)
+                        (info.vendor, info.device, kind_of(&info.name, info.device_type))
                     })
                     .collect();
                 let picked = pick_adapter(&infos, &displays, compositor).and_then(|i| usable.get(i)).map(|a| (*a).clone());
@@ -639,9 +684,6 @@ fn configure_gpu(native: &mut eframe::NativeOptions) {
                 picked.ok_or_else(|| "no GPU can draw to this window".to_string())
             }));
         }
-    }
-    if cfg!(target_os = "windows") && std::env::var_os("WGPU_BACKEND").is_none() {
-        setup.instance_descriptor.backends = eframe::wgpu::Backends::DX12 | eframe::wgpu::Backends::GL;
     }
     if cfg!(target_os = "windows") {
         setup.instance_descriptor.backend_options.dx12.presentation_system = dx12_presentation(eframe::wgpu::Dx12SwapchainKind::from_env());
@@ -768,6 +810,12 @@ fn linux_display_gpus(drm: &std::path::Path) -> Vec<DisplayGpu> {
         add_display_gpu(&mut gpus, (v, d), is_internal_panel(connector));
     }
     gpus
+}
+
+/// What kind of adapter this is. Windows' own OpenGL draws on the processor and says it is something else.
+fn kind_of(name: &str, said: eframe::wgpu::DeviceType) -> eframe::wgpu::DeviceType {
+    let software = ["microsoft basic render", "gdi generic"].iter().any(|known| name.to_ascii_lowercase().contains(known));
+    if software { eframe::wgpu::DeviceType::Cpu } else { said }
 }
 
 /// Index of the adapter to draw with: the GPU the Wayland compositor draws with (`compositor`, by
@@ -980,7 +1028,68 @@ mod tests {
     }
 
     #[test]
-    fn gpu_setup_avoids_vulkan_and_stretched_resizes_on_windows_and_prefers_low_power() {
+    fn the_window_never_loads_a_vulkan_driver_on_windows() {
+        use eframe::wgpu::Backends;
+        // Issue #37. Without this, wgpu's default lists every backend.
+        let _gpu = gpu();
+        let native = window_options();
+        let eframe::egui_wgpu::WgpuSetup::CreateNew(setup) = &native.wgpu_options.wgpu_setup else {
+            panic!("default setup creates its own instance")
+        };
+        if cfg!(target_os = "windows") && std::env::var_os("WGPU_BACKEND").is_none() {
+            let backends = setup.instance_descriptor.backends;
+            assert!(backends.intersects(Backends::DX12 | Backends::GL) && !backends.contains(Backends::VULKAN), "{backends:?}");
+        }
+        // Nothing of the app goes back on it: the backends are `graphics`' to choose.
+        let code = include_str!("main.rs").split("\n#[cfg(test)]\nmod tests {").next().unwrap();
+        assert!(!code.contains("instance_descriptor.backends"), "main.rs chooses backends by itself");
+    }
+
+    /// The options of the window as it opens: the app's, with the backends `graphics` leaves in them.
+    fn window_options() -> eframe::NativeOptions {
+        let mut native = super::native_options(false, false, eframe::Renderer::Wgpu);
+        let choice = craft_platform::graphics::configure(&mut native);
+        assert_eq!(choice.is_some(), cfg!(target_os = "windows"));
+        native
+    }
+
+    /// On a computer without DirectX 12 the instance lists OpenGL alone, whose adapters have no PCI ids to match with a
+    /// display: the window opens on what there is.
+    #[test]
+    fn pick_adapter_takes_opengl_when_there_is_nothing_else() {
+        use eframe::wgpu::DeviceType;
+        let opengl = (0x10de, 0, DeviceType::Other);
+        assert_eq!(super::pick_adapter(&[opengl], &[panel(NVIDIA)], None), Some(0));
+        assert_eq!(super::pick_adapter(&[opengl], &[], None), Some(0));
+        // Beside WARP, DirectX 12 on the processor, a real driver draws; not Windows' own OpenGL, which is no GPU.
+        let warp = (0x1414, 0x8c, DeviceType::Cpu);
+        assert_eq!(super::pick_adapter(&[warp, opengl], &[panel(NVIDIA)], None), Some(1));
+        assert_eq!(super::kind_of("GDI Generic", DeviceType::Other), DeviceType::Cpu);
+        assert_eq!(super::kind_of("Microsoft Basic Render Driver", DeviceType::Other), DeviceType::Cpu);
+        assert_eq!(super::kind_of("NVIDIA GeForce RTX 3060/PCIe/SSE2", DeviceType::Other), DeviceType::Other);
+    }
+
+    /// What [`super::graphics`] is given reaches the lib's `Launch`: the message in the language set, the record in an
+    /// absolute folder only, and who drives the app.
+    #[test]
+    fn the_launch_speaks_the_language_set_and_keeps_its_record_in_the_data_folder() {
+        use localpdf_ui_egui::i18n::{self, Lang};
+        let folder = std::env::temp_dir();
+        let said = |automated, data| format!("{:?}", super::graphics(craft_platform::graphics::answer_opengl_probe(), automated, data));
+        for (code, title) in [("pt-br", "O {app} não abriu"), ("en", "{app} could not start")] {
+            i18n::set_current(Lang::from_pref(code));
+            let launch = said(false, Some(&folder));
+            assert!(launch.contains(title) && launch.contains("\"Local PDF\""), "{code}: {launch}");
+            assert!(launch.contains("graphics.log") && launch.contains("OpenGlProbe") && launch.contains("automated: false"), "{launch}");
+        }
+        assert!(said(true, None).contains("automated: true"));
+        for nowhere in [None, Some(std::path::Path::new("LocalPDF"))] {
+            assert!(!said(false, nowhere).contains("graphics.log"), "left wherever the app was started from");
+        }
+    }
+
+    #[test]
+    fn gpu_setup_avoids_stretched_resizes_on_windows_and_prefers_low_power() {
         let mut native = eframe::NativeOptions::default();
         super::configure_gpu(&mut native);
         let eframe::egui_wgpu::WgpuSetup::CreateNew(setup) = &native.wgpu_options.wgpu_setup else {
@@ -992,11 +1101,6 @@ mod tests {
         if std::env::var_os("WGPU_VALIDATION_INDIRECT_CALL").is_none() {
             let flags = setup.instance_descriptor.flags;
             assert!(!flags.contains(eframe::wgpu::InstanceFlags::VALIDATION_INDIRECT_CALL), "Intel Metal can't compile its shader: {flags:?}");
-        }
-        if cfg!(target_os = "windows") && std::env::var_os("WGPU_BACKEND").is_none() {
-            let backends = setup.instance_descriptor.backends;
-            assert!(backends.contains(eframe::wgpu::Backends::DX12), "{backends:?}");
-            assert!(!backends.contains(eframe::wgpu::Backends::VULKAN), "issue #37: {backends:?}");
         }
         use eframe::wgpu::Dx12SwapchainKind::{DxgiFromHwnd, DxgiFromVisual};
         assert_eq!(super::dx12_presentation(None), DxgiFromVisual);
@@ -1150,7 +1254,7 @@ mod tests {
         // than the device allows.
         use eframe::wgpu;
         let _gpu = gpu();
-        let native = super::native_options(false, false, eframe::Renderer::Wgpu);
+        let native = window_options();
         let eframe::egui_wgpu::WgpuSetup::CreateNew(setup) = &native.wgpu_options.wgpu_setup else {
             panic!("default setup creates its own instance")
         };
@@ -1213,7 +1317,7 @@ mod tests {
     fn pipeline_creation_error_is_returned_and_device_remains_usable() {
         use eframe::{egui_wgpu, wgpu};
         let _gpu = gpu();
-        let mut native = super::native_options(false, false, eframe::Renderer::Wgpu);
+        let mut native = window_options();
         let egui_wgpu::WgpuSetup::CreateNew(setup) = &native.wgpu_options.wgpu_setup else { panic!("default setup creates its own instance") };
         let instance = pollster::block_on(native.wgpu_options.wgpu_setup.new_instance());
         let options = wgpu::RequestAdapterOptions { power_preference: setup.power_preference, ..Default::default() };

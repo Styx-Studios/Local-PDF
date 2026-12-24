@@ -2550,3 +2550,13 @@ animation effects	Off	Өшірулі
 	The provider took too long to answer.	Провайдер тым ұзақ жауап берді.
 	Could not reach the provider. Check the address and the network.	Провайдерге қосылу мүмкін болмады. Мекенжай мен желіні тексеріңіз.
 	The provider answered with an error.	Провайдер қатемен жауап берді.
+# The window that never opens: no graphics could draw it (craft-platform).
+	{app} could not start	{app} іске қосылмады
+	{app} did not open: none of the graphics drivers of this computer could draw its window.	{app} ашылмады: бұл компьютердің графикалық драйверлерінің ешқайсысы оның терезесін сала алмады.
+	{app} did not open: the chosen graphics could not draw its window.	{app} ашылмады: таңдалған графика оның терезесін сала алмады.
+	What was tried:	Не қолданып көрілді:
+	Updating the video driver, from the maker of the graphics card or through Windows Update, usually solves this.	Әдетте бейне драйверін графикалық картаны өндірушіден немесе Windows Update арқылы жаңарту көмектеседі.
+	Updating the system usually solves this: the video driver comes with it.	Әдетте жүйені жаңарту көмектеседі: бейне драйвері онымен бірге келеді.
+	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	Графиканы қолмен таңдау үшін WGPU_BACKEND орта айнымалысына {backends} мәндерінің бірін беріп, {app} қолданбасын қайта ашыңыз.
+	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	Бұл графиканы WGPU_BACKEND орта айнымалысы таңдаған, сондықтан басқа ештеңе қолданып көрілмеді. Оны жойып, {app} қолданбасын қайта ашыңыз.
+	The details are in this file:	Толық мәлімет мына файлда:

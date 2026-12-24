@@ -160,6 +160,12 @@ impl AiState {
         self.connection.as_ref().map(|conn| conn.model.as_str()).unwrap_or_default()
     }
 
+    /// Whether a request to the provider is running: an answer, or a page being read. Both end by themselves, on the
+    /// client's own time limits.
+    pub(crate) fn working(&self) -> bool {
+        self.stream.is_some() || self.ocr_job.is_some()
+    }
+
     /// Whether anything is in flight (the tests check that a failed action leaves nothing running).
     #[cfg(test)]
     fn busy(&self) -> bool {

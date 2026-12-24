@@ -2881,7 +2881,7 @@ pub fn document_area(app: &mut LocalPDFApp, index: usize, ui: &mut egui::Ui) {
     if let Some(i) = pending {
         app.views[i].close_requested = false;
         if app.has_unsaved_work(i) {
-            app.close_request = Some(crate::CloseRequest::Tab(app.views[i].id));
+            app.ask_to_save(crate::CloseRequest::Tab(app.views[i].id));
         } else {
             app.close_tab(i);
         }

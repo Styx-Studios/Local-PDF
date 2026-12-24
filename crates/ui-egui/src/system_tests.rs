@@ -359,6 +359,18 @@ fn the_desktop_program_is_only_run_by_a_test_to_print_and_exit() {
     assert!(flags.iter().all(|l| matches!(*l, "for flag in [\"--help\", \"-h\"] {" | "for flag in [\"--help\", \"--version\"] {")), "{flags:#?}");
 }
 
+/// The command line refuses by name what `set_option` does not know, so the list of names is the one of its `match`.
+#[test]
+fn the_options_of_the_command_line_are_those_the_app_knows() {
+    let text = source("crates/ui-egui/src/lib.rs");
+    let body = text.split_once("pub fn set_option(").and_then(|(_, body)| body.split_once("unknown option {other}")).map_or("", |(body, _)| body);
+    let arms = body.lines().filter_map(|line| line.strip_prefix("            (\""));
+    let mut known: Vec<_> = arms.filter_map(|arm| arm.split('"').next()).collect();
+    known.sort_unstable();
+    known.dedup();
+    assert_eq!(known, crate::OPTIONS);
+}
+
 /// An app made by a test has no access to the system, and what asks for it finds nothing and changes nothing.
 #[test]
 fn an_app_made_by_a_test_has_no_access_to_the_system() {

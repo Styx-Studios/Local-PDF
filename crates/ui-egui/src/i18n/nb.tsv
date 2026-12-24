@@ -2729,3 +2729,13 @@ key	Space	Mellomrom
 	The provider took too long to answer.	Leverandøren brukte for lang tid på å svare.
 	Could not reach the provider. Check the address and the network.	Kunne ikke nå leverandøren. Sjekk adressen og nettverket.
 	The provider answered with an error.	Leverandøren svarte med en feil.
+# The window that never opens: no graphics could draw it (craft-platform).
+	{app} could not start	{app} kunne ikke starte
+	{app} did not open: none of the graphics drivers of this computer could draw its window.	{app} ble ikke åpnet: Ingen av grafikkdriverne på denne datamaskinen kunne tegne vinduet.
+	{app} did not open: the chosen graphics could not draw its window.	{app} ble ikke åpnet: Den valgte grafikken kunne ikke tegne vinduet.
+	What was tried:	Dette ble prøvd:
+	Updating the video driver, from the maker of the graphics card or through Windows Update, usually solves this.	Det hjelper som regel å oppdatere skjermdriveren, fra produsenten av skjermkortet eller gjennom Windows Update.
+	Updating the system usually solves this: the video driver comes with it.	Det hjelper som regel å oppdatere systemet: Skjermdriveren følger med.
+	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	Hvis du vil velge grafikken selv, setter du miljøvariabelen WGPU_BACKEND til en av verdiene {backends} og åpner {app} på nytt.
+	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	Miljøvariabelen WGPU_BACKEND valgte denne grafikken, så ingenting annet ble prøvd. Fjern den og åpne {app} på nytt.
+	The details are in this file:	Detaljene er i denne filen:

@@ -2799,3 +2799,13 @@ theme	Appearance	ظاهر
 	The provider took too long to answer.	پاسخ ارائه‌دهنده بیش از حد طول کشید.
 	Could not reach the provider. Check the address and the network.	اتصال به ارائه‌دهنده برقرار نشد. نشانی و شبکه را بررسی کنید.
 	The provider answered with an error.	ارائه‌دهنده با خطا پاسخ داد.
+# The window that never opens: no graphics could draw it (craft-platform).
+	{app} could not start	{app} اجرا نشد
+	{app} did not open: none of the graphics drivers of this computer could draw its window.	{app} باز نشد: هیچ‌یک از درایورهای گرافیک این رایانه نتوانست پنجرهٔ آن را رسم کند.
+	{app} did not open: the chosen graphics could not draw its window.	{app} باز نشد: گرافیک انتخاب‌شده نتوانست پنجرهٔ آن را رسم کند.
+	What was tried:	آنچه امتحان شد:
+	Updating the video driver, from the maker of the graphics card or through Windows Update, usually solves this.	معمولاً به‌روزرسانی درایور ویدئو، از سازندهٔ کارت گرافیک یا با Windows Update، مشکل را حل می‌کند.
+	Updating the system usually solves this: the video driver comes with it.	معمولاً به‌روزرسانی سیستم مشکل را حل می‌کند: درایور ویدئو همراه آن است.
+	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	برای انتخاب دستی گرافیک، متغیر محیطی WGPU_BACKEND را برابر یکی از مقدارهای {backends} بگذارید و {app} را دوباره باز کنید.
+	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	متغیر محیطی WGPU_BACKEND این گرافیک را انتخاب کرده بود، پس چیز دیگری امتحان نشد. آن را حذف کنید و {app} را دوباره باز کنید.
+	The details are in this file:	جزئیات در این فایل است:

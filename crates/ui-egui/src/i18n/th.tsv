@@ -2716,3 +2716,13 @@ theme	Appearance	ลักษณะที่ปรากฏ
 	The provider took too long to answer.	ผู้ให้บริการใช้เวลาตอบนานเกินไป
 	Could not reach the provider. Check the address and the network.	ติดต่อผู้ให้บริการไม่ได้ ตรวจสอบที่อยู่และเครือข่าย
 	The provider answered with an error.	ผู้ให้บริการตอบกลับด้วยข้อผิดพลาด
+# The window that never opens: no graphics could draw it (craft-platform).
+	{app} could not start	ไม่สามารถเริ่ม {app} ได้
+	{app} did not open: none of the graphics drivers of this computer could draw its window.	{app} ไม่เปิด: ไม่มีไดรเวอร์กราฟิกใดของคอมพิวเตอร์เครื่องนี้ที่วาดหน้าต่างของแอปได้
+	{app} did not open: the chosen graphics could not draw its window.	{app} ไม่เปิด: กราฟิกที่เลือกไม่สามารถวาดหน้าต่างของแอปได้
+	What was tried:	สิ่งที่ลองแล้ว:
+	Updating the video driver, from the maker of the graphics card or through Windows Update, usually solves this.	การอัปเดตไดรเวอร์วิดีโอ จากผู้ผลิตการ์ดจอหรือผ่าน Windows Update มักแก้ปัญหานี้ได้
+	Updating the system usually solves this: the video driver comes with it.	การอัปเดตระบบมักแก้ปัญหานี้ได้: ไดรเวอร์วิดีโอมาพร้อมกับระบบ
+	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	หากต้องการเลือกกราฟิกเอง ให้ตั้งตัวแปรสภาพแวดล้อม WGPU_BACKEND เป็นค่าใดค่าหนึ่งใน {backends} แล้วเปิด {app} อีกครั้ง
+	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	ตัวแปรสภาพแวดล้อม WGPU_BACKEND เป็นตัวเลือกกราฟิกนี้ จึงไม่ได้ลองอย่างอื่น ให้ลบตัวแปรนี้แล้วเปิด {app} อีกครั้ง
+	The details are in this file:	รายละเอียดอยู่ในไฟล์นี้:

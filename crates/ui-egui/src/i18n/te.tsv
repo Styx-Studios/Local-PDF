@@ -2463,3 +2463,13 @@ animation effects	Off	ఆఫ్
 	The provider took too long to answer.	ప్రొవైడర్ సమాధానం ఇవ్వడానికి చాలా సమయం తీసుకుంది.
 	Could not reach the provider. Check the address and the network.	ప్రొవైడర్‌ను చేరుకోలేకపోయాం. చిరునామా మరియు నెట్‌వర్క్‌ను తనిఖీ చేయండి.
 	The provider answered with an error.	ప్రొవైడర్ లోపంతో సమాధానం ఇచ్చింది.
+# The window that never opens: no graphics could draw it (craft-platform).
+	{app} could not start	{app} ప్రారంభం కాలేదు
+	{app} did not open: none of the graphics drivers of this computer could draw its window.	{app} తెరుచుకోలేదు: ఈ కంప్యూటర్‌లోని ఏ గ్రాఫిక్స్ డ్రైవర్ కూడా దాని విండోను గీయలేకపోయింది.
+	{app} did not open: the chosen graphics could not draw its window.	{app} తెరుచుకోలేదు: ఎంచుకున్న గ్రాఫిక్స్ దాని విండోను గీయలేకపోయింది.
+	What was tried:	ప్రయత్నించినవి:
+	Updating the video driver, from the maker of the graphics card or through Windows Update, usually solves this.	గ్రాఫిక్స్ కార్డ్ తయారీదారు నుండి లేదా Windows Update ద్వారా వీడియో డ్రైవర్‌ను అప్‌డేట్ చేస్తే సాధారణంగా ఇది పరిష్కారమవుతుంది.
+	Updating the system usually solves this: the video driver comes with it.	సిస్టమ్‌ను అప్‌డేట్ చేస్తే సాధారణంగా ఇది పరిష్కారమవుతుంది: వీడియో డ్రైవర్ దానితోనే వస్తుంది.
+	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	గ్రాఫిక్స్‌ను మీరే ఎంచుకోవడానికి, WGPU_BACKEND ఎన్విరాన్‌మెంట్ వేరియబుల్‌ను {backends}లో ఒకదానికి సెట్ చేసి, {app}ను మళ్లీ తెరవండి.
+	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	ఈ గ్రాఫిక్స్‌ను WGPU_BACKEND ఎన్విరాన్‌మెంట్ వేరియబుల్ ఎంచుకుంది, కాబట్టి మరేదీ ప్రయత్నించలేదు. దాన్ని తీసివేసి, {app}ను మళ్లీ తెరవండి.
+	The details are in this file:	వివరాలు ఈ ఫైల్‌లో ఉన్నాయి:

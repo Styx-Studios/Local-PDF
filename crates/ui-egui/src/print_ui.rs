@@ -280,6 +280,11 @@ pub(crate) struct PrintTasks {
 }
 
 impl PrintTasks {
+    /// How far each job being spooled has got: the sheets sent, of how many.
+    pub(crate) fn sent(&self) -> impl Iterator<Item = (usize, usize)> + '_ {
+        self.jobs.iter().map(|job| job.sheets.unwrap_or_default())
+    }
+
     /// A job being spooled, which lasts while the sender does.
     #[cfg(test)]
     pub(crate) fn a_job(&mut self) -> std::sync::mpsc::Sender<JobNews> {

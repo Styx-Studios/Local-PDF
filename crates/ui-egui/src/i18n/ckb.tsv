@@ -2745,3 +2745,13 @@ certificate	Version	وەشان
 	The provider took too long to answer.	وەڵامدانەوەی دابینکەر زۆری خایاند.
 	Could not reach the provider. Check the address and the network.	نەتوانرا پەیوەندی بە دابینکەرەوە بکرێت. ناونیشان و تۆڕەکە بپشکنە.
 	The provider answered with an error.	دابینکەر بە هەڵەیەک وەڵامی دایەوە.
+# The window that never opens: no graphics could draw it (craft-platform).
+	{app} could not start	{app} نەیتوانی دەست پێ بکات
+	{app} did not open: none of the graphics drivers of this computer could draw its window.	{app} نەکرایەوە: هیچ کام لە دراڤەرەکانی گرافیکی ئەم کۆمپیوتەرە نەیتوانی پەنجەرەکەی بکێشێت.
+	{app} did not open: the chosen graphics could not draw its window.	{app} نەکرایەوە: گرافیکە هەڵبژێردراوەکە نەیتوانی پەنجەرەکەی بکێشێت.
+	What was tried:	ئەوەی تاقی کرایەوە:
+	Updating the video driver, from the maker of the graphics card or through Windows Update, usually solves this.	نوێکردنەوەی دراڤەری ڤیدیۆ، لە دروستکەری کارتی گرافیکەوە یان لە ڕێگەی Windows Update، زۆرجار ئەمە چارەسەر دەکات.
+	Updating the system usually solves this: the video driver comes with it.	نوێکردنەوەی سیستەم زۆرجار ئەمە چارەسەر دەکات: دراڤەری ڤیدیۆ لەگەڵیدا دێت.
+	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	بۆ هەڵبژاردنی گرافیک بە دەست، گۆڕاوی ژینگەی WGPU_BACKEND بکە بە یەکێک لە {backends} و {app} دووبارە بکەرەوە.
+	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	گۆڕاوی ژینگەی WGPU_BACKEND ئەم گرافیکەی هەڵبژارد، بۆیە هیچی تر تاقی نەکرایەوە. لایببە و {app} دووبارە بکەرەوە.
+	The details are in this file:	وردەکارییەکان لەم فایلەدان:

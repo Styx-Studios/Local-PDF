@@ -790,7 +790,7 @@ impl LocalPDFApp {
         if self.has_unsaved_work(index)
             && let Some(id) = self.views.get(index).map(|v| v.id)
         {
-            self.close_request = Some(CloseRequest::Tab(id));
+            self.ask_to_save(CloseRequest::Tab(id));
         } else {
             self.close_tab(index);
         }
@@ -804,7 +804,7 @@ impl LocalPDFApp {
             }
         }
         if self.first_dirty().is_some() {
-            self.close_request = Some(CloseRequest::All);
+            self.ask_to_save(CloseRequest::All);
         }
     }
 
@@ -895,7 +895,7 @@ impl LocalPDFApp {
                 Some(_) => {
                     // A question about the next document is a new one.
                     self.save_prompt_seen = false;
-                    self.close_request = Some(req);
+                    self.ask_to_save(req);
                 }
                 None if req == CloseRequest::Quit => self.quit(ctx),
                 None => {}
@@ -907,7 +907,7 @@ impl LocalPDFApp {
     /// Returns false while the existing save/discard/cancel prompt needs a decision.
     pub(crate) fn request_quit(&mut self, ctx: &egui::Context) -> bool {
         if self.first_dirty().is_some() {
-            self.close_request = Some(CloseRequest::Quit);
+            self.ask_to_save(CloseRequest::Quit);
             ctx.request_repaint();
             false
         } else {
@@ -947,7 +947,7 @@ impl LocalPDFApp {
         // `first_dirty` counts text typed into a field as an unsaved change.
         if !self.allow_quit && self.first_dirty().is_some() {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-            self.close_request = Some(CloseRequest::Quit);
+            self.ask_to_save(CloseRequest::Quit);
         } else {
             // A clean quit: nothing is left to recover.
             self.shutdown_recovery();

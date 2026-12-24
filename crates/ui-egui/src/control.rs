@@ -1573,7 +1573,7 @@ impl Drop for Slot {
 /// The reading half of a connection, with the authentication deadline: every read before it
 /// gets the time left as its timeout, and none at all once it has passed.
 struct Reading {
-    stream: std::net::TcpStream,
+    stream: std::sync::Arc<std::net::TcpStream>,
     until: Option<std::time::Instant>,
 }
 
@@ -1586,7 +1586,7 @@ impl std::io::Read for Reading {
             }
             self.stream.set_read_timeout(Some(left))?;
         }
-        self.stream.read(buf)
+        (&*self.stream).read(buf)
     }
 }
 
@@ -1664,8 +1664,11 @@ fn serve_with(client: ControlClient, limits: Limits) -> std::io::Result<Endpoint
             let _ = std::thread::Builder::new().name("localpdf-control-conn".into()).spawn(move || {
                 // Held until `auth` succeeds; given back however this thread ends.
                 let mut slot = Some(slot);
-                let Ok(read) = stream.try_clone() else { return };
-                let mut write = stream;
+                // One socket for both halves: a second handle to it (what cloning the stream makes) is inherited on
+                // Windows by every program the app starts, and the client then doesn't see the app close.
+                let stream = std::sync::Arc::new(stream);
+                let read = std::sync::Arc::clone(&stream);
+                let mut write = &*stream;
                 let mut authed = false;
                 let mut reader = BufReader::new(Reading { stream: read, until: Some(std::time::Instant::now() + limits.auth_deadline) });
                 let mut buf = Vec::new();

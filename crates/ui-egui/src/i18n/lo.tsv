@@ -2461,3 +2461,13 @@ animation effects	Off	ປິດ
 	The provider took too long to answer.	ຜູ້ໃຫ້ບໍລິການໃຊ້ເວລາຕອບດົນເກີນໄປ.
 	Could not reach the provider. Check the address and the network.	ບໍ່ສາມາດຕິດຕໍ່ຜູ້ໃຫ້ບໍລິການໄດ້. ກວດເບິ່ງທີ່ຢູ່ ແລະ ເຄືອຂ່າຍ.
 	The provider answered with an error.	ຜູ້ໃຫ້ບໍລິການຕອບກັບດ້ວຍຂໍ້ຜິດພາດ.
+# The window that never opens: no graphics could draw it (craft-platform).
+	{app} could not start	ເປີດ {app} ບໍ່ໄດ້
+	{app} did not open: none of the graphics drivers of this computer could draw its window.	{app} ບໍ່ໄດ້ເປີດ: ບໍ່ມີໄດຣເວີກຣາຟິກໃດຂອງຄອມພິວເຕີນີ້ທີ່ແຕ້ມໜ້າຕ່າງຂອງມັນໄດ້.
+	{app} did not open: the chosen graphics could not draw its window.	{app} ບໍ່ໄດ້ເປີດ: ກຣາຟິກທີ່ເລືອກແຕ້ມໜ້າຕ່າງຂອງມັນບໍ່ໄດ້.
+	What was tried:	ສິ່ງທີ່ໄດ້ລອງ:
+	Updating the video driver, from the maker of the graphics card or through Windows Update, usually solves this.	ການອັບເດດໄດຣເວີວິດີໂອ ຈາກຜູ້ຜະລິດກາດກຣາຟິກ ຫຼືຜ່ານ Windows Update ມັກຈະແກ້ບັນຫານີ້ໄດ້.
+	Updating the system usually solves this: the video driver comes with it.	ການອັບເດດລະບົບມັກຈະແກ້ບັນຫານີ້ໄດ້: ໄດຣເວີວິດີໂອມາພ້ອມກັບລະບົບ.
+	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	ເພື່ອເລືອກກຣາຟິກເອງ, ໃຫ້ຕັ້ງຕົວແປສະພາບແວດລ້ອມ WGPU_BACKEND ເປັນໜຶ່ງໃນ {backends} ແລ້ວເປີດ {app} ໃໝ່.
+	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	ຕົວແປສະພາບແວດລ້ອມ WGPU_BACKEND ເປັນຜູ້ເລືອກກຣາຟິກນີ້, ຈຶ່ງບໍ່ໄດ້ລອງຢ່າງອື່ນ. ໃຫ້ລຶບມັນອອກ ແລ້ວເປີດ {app} ໃໝ່.
+	The details are in this file:	ລາຍລະອຽດຢູ່ໃນໄຟລ໌ນີ້:

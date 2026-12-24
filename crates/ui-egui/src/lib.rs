@@ -675,6 +675,8 @@ pub struct LocalPDFApp {
     pub dialog: Option<Dialog>,
     /// How to ask for the latest release (the desktop app sets it; see `updates`).
     pub(crate) updates: updates::Updates,
+    /// The background work an update waits for, as last seen (`closing.rs`).
+    closing_progress: closing::Progress,
     /// Lists the Print dialog's printers in the background (the desktop app sets it; see
     /// [`PrinterSource`]).
     pub printer_source: Option<PrinterSource>,
@@ -1096,6 +1098,7 @@ impl LocalPDFApp {
             fill_text_size: fill_sign::TEXT_SIZE,
             dialog: None,
             updates: updates::Updates::default(),
+            closing_progress: Default::default(),
             printer_source: None,
             options_source: None,
             print_tasks: print_ui::PrintTasks::default(),
@@ -3365,6 +3368,57 @@ impl LocalPDFApp {
     }
 }
 
+/// The names [`LocalPDFApp::set_option`] knows, which are the view options of the command line (`--page 3`).
+pub const OPTIONS: [&str; 47] = [
+    "always-default-view",
+    "animation_effects",
+    "author",
+    "combine-view",
+    "combine-zoom",
+    "comment",
+    "comment-tool-pinned",
+    "continuous",
+    "cover",
+    "date-format",
+    "date-language",
+    "default-continuous",
+    "default-layout",
+    "default-mode",
+    "default-page-gaps",
+    "default-zoom",
+    "dialog",
+    "fields",
+    "find",
+    "flatten-fill-sign",
+    "grid-zoom",
+    "hide-empty-highlight-hover",
+    "home",
+    "language",
+    "layer",
+    "layout",
+    "left",
+    "mode",
+    "notice",
+    "organize",
+    "page",
+    "page-gaps",
+    "palette",
+    "panel",
+    "quick",
+    "rotate",
+    "scroll_speed",
+    "secured-notice",
+    "select",
+    "system-title-bar",
+    "theme",
+    "thumbnail-zoom",
+    "tool",
+    "tools",
+    "tools-side",
+    "ui-scale",
+    "zoom",
+];
+
 impl eframe::App for LocalPDFApp {
     /// While files are dragged over the window the system sends no pointer moves, so egui
     /// would keep the place the pointer entered at: tell it where the pointer really is, so the
@@ -3389,6 +3443,14 @@ impl eframe::App for LocalPDFApp {
             self.window_state.keep(storage, minimized);
         }
         storage.set_string("localpdf", self.persist());
+    }
+
+    /// The Windows session is ending (`closing.rs`); eframe saves the preferences by itself after this.
+    fn on_session_end(&mut self, ending: &eframe::SessionEnding) {
+        match ending.phase {
+            eframe::SessionEndPhase::Query | eframe::SessionEndPhase::Ending => self.save_for_session_end(),
+            eframe::SessionEndPhase::Cancelled => {}
+        }
     }
 
     /// Each frame's work before drawing: opens, operating-system and control-channel requests,

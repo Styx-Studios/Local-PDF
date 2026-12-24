@@ -2789,3 +2789,13 @@ theme	Appearance	स्वरूप
 	The provider took too long to answer.	प्रदाता ने जवाब देने में बहुत देर लगाई।
 	Could not reach the provider. Check the address and the network.	प्रदाता तक नहीं पहुँचा जा सका। पता और नेटवर्क जाँचें।
 	The provider answered with an error.	प्रदाता ने त्रुटि लौटाई।
+# The window that never opens: no graphics could draw it (craft-platform).
+	{app} could not start	{app} शुरू नहीं हो सका
+	{app} did not open: none of the graphics drivers of this computer could draw its window.	{app} नहीं खुला: इस कंप्यूटर का कोई भी ग्राफ़िक्स ड्राइवर इसकी विंडो नहीं बना सका।
+	{app} did not open: the chosen graphics could not draw its window.	{app} नहीं खुला: चुना गया ग्राफ़िक्स इसकी विंडो नहीं बना सका।
+	What was tried:	क्या-क्या आज़माया गया:
+	Updating the video driver, from the maker of the graphics card or through Windows Update, usually solves this.	वीडियो ड्राइवर को ग्राफ़िक्स कार्ड के निर्माता से या Windows Update से अपडेट करने पर यह आम तौर पर ठीक हो जाता है।
+	Updating the system usually solves this: the video driver comes with it.	सिस्टम को अपडेट करने पर यह आम तौर पर ठीक हो जाता है: वीडियो ड्राइवर उसी के साथ आता है।
+	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	ग्राफ़िक्स ख़ुद चुनने के लिए, एनवायरनमेंट वेरिएबल WGPU_BACKEND को {backends} में से कोई एक मान दें और {app} फिर से खोलें।
+	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	यह ग्राफ़िक्स एनवायरनमेंट वेरिएबल WGPU_BACKEND ने चुना था, इसलिए और कुछ नहीं आज़माया गया। उसे हटाएँ और {app} फिर से खोलें।
+	The details are in this file:	विवरण इस फ़ाइल में है:

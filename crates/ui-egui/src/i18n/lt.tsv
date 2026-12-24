@@ -2813,3 +2813,13 @@ theme	Appearance	Išvaizda
 	The provider took too long to answer.	Teikėjas per ilgai neatsakė.
 	Could not reach the provider. Check the address and the network.	Nepavyko susisiekti su teikėju. Patikrinkite adresą ir tinklą.
 	The provider answered with an error.	Teikėjas atsakė klaida.
+# The window that never opens: no graphics could draw it (craft-platform).
+	{app} could not start	Nepavyko paleisti „{app}“
+	{app} did not open: none of the graphics drivers of this computer could draw its window.	„{app}“ neatsidarė: nė viena šio kompiuterio vaizdo tvarkyklė negalėjo nupiešti jos lango.
+	{app} did not open: the chosen graphics could not draw its window.	„{app}“ neatsidarė: pasirinkta grafika negalėjo nupiešti jos lango.
+	What was tried:	Kas buvo išbandyta:
+	Updating the video driver, from the maker of the graphics card or through Windows Update, usually solves this.	Paprastai padeda vaizdo tvarkyklės atnaujinimas iš vaizdo plokštės gamintojo arba per „Windows Update“.
+	Updating the system usually solves this: the video driver comes with it.	Paprastai padeda sistemos atnaujinimas: vaizdo tvarkyklė yra jos dalis.
+	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	Norėdami grafiką pasirinkti patys, aplinkos kintamajam WGPU_BACKEND nustatykite vieną iš reikšmių {backends} ir vėl atidarykite „{app}“.
+	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	Šią grafiką pasirinko aplinkos kintamasis WGPU_BACKEND, todėl nieko kito nebuvo bandoma. Pašalinkite jį ir vėl atidarykite „{app}“.
+	The details are in this file:	Išsami informacija yra šiame faile:
