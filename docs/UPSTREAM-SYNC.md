@@ -43,6 +43,16 @@ in a module under the same feature) entered apart from the rev above. The app us
 every page with `0x80040003`; and the reason for an empty printer list on Linux and macOS is logged (`733a038aa`, #429,
 a new `log` edge on Unix). The crate's public API did not change.
 
+## Where the app diverges on purpose
+
+- **Start of the window** (`apps/localpdf/src/main.rs`): on Windows, `craft_platform::graphics::Launch` in the place of the
+  upstream's own `DX12 | GL` and of its retry with glow; `configure_gpu` and `pick_adapter` keep the upstream's choice of GPU. `main` returns
+  an `ExitCode`, and an unknown `--option` is refused.
+- **Access to the system** (`crates/ui-egui/src/system.rs`): off in an app a test makes. The upstream has a switch per
+  kind (`system_clipboard`, `os_key_store_ids`), on or off by default; those fields do not exist here.
+- **Closing** (`crates/ui-egui/src/closing.rs`): what an update waits for, and the end of the Windows session.
+- **Control channel** (`control.rs`): one socket per connection, never cloned.
+
 ## Vendored craft-update: the suite's permanent fork (outside the sync)
 
 `libs/craft-libs/crates/update` is **out of scope** for this upstream sync. It is our crate, hosted

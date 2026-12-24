@@ -1,5 +1,9 @@
 # Windows renderer startup errors and the OpenGL fallback
 
+This is the record of a failure fixed upstream. Since then the start on Windows goes through
+`craft_platform::graphics::Launch` ([development.md](development.md#renderer-fallback)): where it says that the app starts
+again with Glow, it now starts again with OpenGL through wgpu, or on the CPU.
+
 ## Reproduced failure
 
 On one Windows 11 Pro build 26200 host, the official Local PDF 0.6.0 x86 installation and

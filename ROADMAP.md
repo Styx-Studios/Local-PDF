@@ -18,6 +18,9 @@ Independent fork of pdfcraft (ArtCraft), rebranded for the Local suite. Version 
   open app, served by `craft-mcp` (`docs/mcp.md`, `docs/cli-batch.md`).
 - **Suite-standard shell**: mode bar with tabs (All tools, Edit, Convert, E-Sign), AI panel,
   palette, Automatic/Light/Dark themes, update card from `craft-update`.
+- **Opening and closing on Windows**: the window opens through `craft-platform` (DirectX 12, OpenGL where there is no
+  usable GPU for it, or the CPU), and says why when it can't; an update waits for open work; the end of the Windows session
+  leaves unsaved documents for recovery (`AGENTS.md`, § Opening the window, § Closing the app).
 
 ## What is missing
 
@@ -29,7 +32,9 @@ In the order it hurts daily use (surveyed 2026-10, and fixed in parts since then
 2. **XFA**: coverage of real forms is still incomplete (`crates/xfa`).
 3. **Document JavaScript**: the subset in `crates/js` does not cover all of Acrobat's APIs.
 4. **Mirrored interface (RTL)** and the translation catalogs still incomplete in some languages.
-5. **Platforms**: this fork publishes Windows and Linux; macOS, BSD and Flatpak are not published.
+5. **Opening the window**: off Windows, and after a failure on Windows, eframe's glow renderer is not a start that
+   `craft-platform` offers; the app keeps its own second start off Windows and has none with glow on Windows.
+6. **Platforms**: this fork publishes Windows and Linux; macOS, BSD and Flatpak are not published.
 
 Release, CI and local gate items: `AGENTS.md` (§ Regras, § Build). Upstream sync decisions:
 `docs/UPSTREAM-SYNC.md`.

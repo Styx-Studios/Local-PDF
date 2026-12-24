@@ -58,6 +58,51 @@ changing anything:** the rules below are the summary, not the whole.
 - `scripts/check-mirror.sh` — checks the crates and assets (`craft-fonts`) mirrored from `local-libs` against the source (CI and `xtask ci`)
 - `xtask/` — build/CI tasks (`cargo xtask ci`, `fmt`)
 
+## No test touches the system of whoever runs it
+The clipboard, the printers, the file dialogs, the certificate stores, the file manager, the updater's folders and
+the AI connections are reached only through `crates/ui-egui/src/system.rs`, with a `System` that only
+`LocalPDFApp::use_system` makes and only `main` calls. An app made by `LocalPDFApp::new()` has none: its clipboard and
+its list of printers are empty, a file dialog is answered as if cancelled, a print job is refused.
+`system_tests.rs` holds the sources to it by their text; a new way to the system goes in `system.rs` and in its list.
+Never try it out by removing a refusal: the day it fails, it is the clipboard of the person at the computer that goes.
+A test's files go in a folder of its own that a `Drop` removes. Read only, and left as they are: the installed fonts, the
+display devices, a GPU device (two tests of `apps/localpdf`), the certificate store (`crates/sign`) and the list of
+printers (`crates/automation` and `craft-print`).
+
+## Opening the window (`apps/localpdf/src/main.rs`)
+- **The first statement of `main` answers the OpenGL probe**, and nothing may come before it: the copy of the app that
+  tries the driver runs `main` down to there. `main_answers_the_opengl_probe_first` checks the source, and
+  `tests/opengl_probe_copy.rs` runs the copy (only once the source has passed). An option the app does not know ends it
+  with code 2 before anything with an effect (`OPTIONS` in `crates/ui-egui/src/lib.rs` is the list).
+- **Windows, wgpu:** `craft_platform::graphics::Launch` chooses the backends (DirectX 12 with the system's own shader
+  compiler; OpenGL only where DirectX 12 has no usable GPU and the driver loads in a copy; `WGPU_BACKEND` decides alone), starts a
+  second time when the first finds no graphics, tells the person in the language of the preferences (`language.rs`; on
+  stderr with `--control`) and writes `graphics.log` in the data folder.
+- **What stays the app's own** (`configure_gpu`): which GPU draws, among those listed: the one the Wayland compositor uses,
+  or the one with the primary display, or the integrated one (`pick_adapter`); the real texture limit; no check of
+  indirect draws; DirectComposition on Windows. `Launch` keeps an app's selector, so its own order of adapters is not used.
+- **Not through `Launch`:** `PDFCRAFT_RENDERER=gl`, and every start off Windows (wgpu, then eframe's glow renderer), as the
+  lib has no last start with glow. On Windows glow is therefore only a choice, no longer what comes after a failure.
+
+## Closing the app (`crates/ui-egui/src/closing.rs`)
+- **An update** closes through the normal path, whose question covers documents alone, so it waits while
+  `holds_open_work` says so: an unsaved document or something typed on its pages; the question about saving; a password typed; images
+  being imported; a file dialog; a dialog with something typed or chosen (`holds` is an exhaustive match: a new dialog has
+  to be placed); the AI's connections; files in Combine; the button of the mouse down; a comment, a reply, a polygon or a bookmark's name being
+  written in the document in front; a request to the AI; printing, exporting, OCR, optimizing, an action, a copy of the whole text.
+  Everything there ends by itself or is on the screen. Background work that says nothing new for 10 minutes stops counting.
+- **The app's question about saving** goes through `ask_to_save`, which puts the update's offer away: it is drawn over all.
+  If the document changes after an update was accepted, that question comes up as in any close, and the update waits for the
+  window to close; its helper gives up after 30 minutes.
+- **The end of the Windows session** asks nothing: `on_session_end` writes the changed documents to the recovery folder, at
+  each phase and only what changed, and the next start offers them. A snapshot the disk refused is tried at the next phase or
+  the next autosave. It has no time limit of its own: Windows gives about 5 seconds, which a very large document on a slow disk can exceed (the
+  previous snapshot then stays whole).
+- **What a close still loses.** An update: a question typed and not sent to the AI, and the conversation; a comment or reply
+  typed in a tab or panel that is not showing; work stopped for more than 10 minutes. The end of the session: that, and
+  text being typed that is not yet part of the document (a field, a text box, a comment), any dialog, and work in the background. A power
+  cut or a crash: also up to 60 seconds of changes, the autosave's interval.
+
 ## Agent-native (MCP)
 The app can be driven by an agent in two ways: `localpdf-cli mcp` (headless, the ~141 tools of
 `crates/automation`) and `localpdf-cli mcp --connect CONTROL_FILE` (live: the app opened with
