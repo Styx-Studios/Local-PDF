@@ -337,7 +337,8 @@ fn the_update_card_of_the_frame_refuses_over_an_unsaved_document() {
 /// The offer is drawn over everything: it goes before the app asks whether to save, whichever command closes.
 #[test]
 fn the_offer_of_an_update_leaves_before_the_question_about_saving() {
-    let ways: [(&str, fn(&mut LocalPDFApp)); 3] = [
+    type Way = (&'static str, fn(&mut LocalPDFApp));
+    let ways: [Way; 3] = [
         ("Quit", |app| assert!(!app.request_quit(&egui::Context::default()))),
         ("Close tab", |app| app.request_close_tab(0)),
         ("Close all", LocalPDFApp::close_all),
