@@ -101,8 +101,10 @@ const REACHES: [(&str, &[&str]); 47] = [
 ];
 
 /// The programs that any file, test or not, may start.
-const STARTS: [&str; 17] = [
+const STARTS: [&str; 18] = [
     SYSTEM,
+    // Itself again, for one test.
+    "crates/ui-egui/src/closing_tests.rs",
     "apps/localpdf/src/reopen.rs",
     "apps/localpdf/src/text_scale.rs",
     "apps/localpdf/tests/help.rs",

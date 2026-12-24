@@ -1799,6 +1799,14 @@ fn random_token() -> std::io::Result<String> {
 
 #[cfg(test)]
 mod transport_tests {
+    /// `TcpStream::try_clone` makes a handle that, on Windows, every program the app starts inherits: the connection of a
+    /// client then stays open after the app is gone.
+    #[test]
+    fn a_connection_is_never_cloned_into_a_second_handle() {
+        let code = include_str!("control.rs").split("\n#[cfg(test)]\n").next().unwrap();
+        assert!(code.contains("fn serve_with") && !code.contains("try_clone"));
+    }
+
     /// A failed accept is followed by a wait before the next one, so a listener that keeps
     /// failing does not spin, and the connections around the failures still come through.
     #[test]

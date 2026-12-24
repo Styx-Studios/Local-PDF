@@ -1349,8 +1349,12 @@ dependencies = [
  "async-channel",
  "async-io",
  "async-process",
+ "eframe",
  "egui",
  "futures-lite",
+ "log",
+ "rfd",
+ "winapi-util",
  "zbus",
 ]
 
@@ -3659,6 +3663,8 @@ version = "0.15.13"
 dependencies = [
  "chrono",
  "craft-desktop-theme",
+ "craft-mcp",
+ "craft-platform",
  "craft-update",
  "eframe",
  "egui",
@@ -3668,6 +3674,7 @@ dependencies = [
  "log",
  "pollster 1.0.1",
  "raw-window-handle",
+ "ron",
  "serde_json",
  "uds_windows",
  "wayland-client",

@@ -803,6 +803,32 @@ fn pick_adapter(adapters: &[(u32, u32, eframe::wgpu::DeviceType)], displays: &[D
 
 #[cfg(test)]
 mod tests {
+    /// The copy of the app that tries the OpenGL driver runs `main` down to this line, so nothing may come before it:
+    /// not the update helper, a log, a look at the arguments or the hand-over to a running window.
+    #[test]
+    fn main_answers_the_opengl_probe_first() {
+        assert_eq!(craft_platform::graphics::main_answers_first(include_str!("main.rs")), Ok(()));
+    }
+
+    /// The message of a window that never opens exists in every language of the interface, with its holes.
+    #[test]
+    fn the_message_of_a_window_that_never_opens_is_translated() {
+        use localpdf_ui_egui::i18n::{self, Lang};
+        let missing = std::cell::RefCell::new(Vec::new());
+        for lang in Lang::all().filter(|lang| *lang != Lang::EN) {
+            let _ = craft_platform::graphics::FailureText::default().translated(|source| {
+                let said = i18n::tr(lang, source);
+                let holes = |text: &str| ["{app}", "{backends}", "WGPU_BACKEND"].map(|hole| text.contains(hole));
+                if !i18n::has(lang, source) || said == source || holes(said) != holes(source) {
+                    missing.borrow_mut().push(format!("{}: {source}", lang.code()));
+                }
+                String::new()
+            });
+        }
+        let missing = missing.into_inner();
+        assert!(missing.is_empty(), "{missing:#?}");
+    }
+
     /// The lockfile package block for `name`, or a panic naming the missing package.
     fn locked_package(root: &std::path::Path, name: &str) -> String {
         let lock = std::fs::read_to_string(root.join("Cargo.lock")).expect("Cargo.lock");

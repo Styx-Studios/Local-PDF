@@ -37,6 +37,8 @@ craft-desktop-theme = { path = "libs/craft-libs/crates/desktop-theme/" }
 # Shared MCP plumbing of the suite (stdio server skeleton, script/batch steps and the automation
 # root flags); source of truth in local-libs, vendored here and replicated by its sync.ps1.
 craft-mcp = { path = "libs/craft-libs/crates/mcp/" }
+# How the window opens: the graphics it may use, a second start on others, and what is said when none works.
+craft-platform = { path = "libs/craft-libs/crates/platform/" }
 # internal
 localpdf-geom = { path = "crates/geom" }
 localpdf-filters = { path = "crates/filters" }

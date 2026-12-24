@@ -1,7 +1,7 @@
 //! Help ▸ Check for updates and the check at start, through `craft_update`: the flow itself is its
 //! `Updater`; this module supplies the suite, the quit path and the status dialog.
 
-use craft_update::updater::{Action, CheckSource, Status, Updater};
+use craft_update::updater::{CheckSource, Status, Updater};
 use egui::{Align, Layout};
 
 use crate::{LocalPDFApp, theme, widgets};
@@ -19,12 +19,18 @@ pub fn check_at_start_enabled(app: &LocalPDFApp) -> bool {
 }
 
 pub(crate) struct Updates {
-    updater: Updater,
+    pub(crate) updater: Updater,
     /// The Updates dialog is showing.
     pub(crate) open: bool,
     /// Ask for a newer release at start; the desktop app turns it on, so tests never reach the network.
     startup_check: bool,
     check_requested: bool,
+}
+
+/// An updater with the folders of `root`, for a test of the real card.
+#[cfg(test)]
+pub(crate) fn updater_in(root: &std::path::Path) -> Updater {
+    Updater::new(&craft_update::suite::LOCALPDF, env!("CARGO_PKG_VERSION")).with_paths(craft_update::Paths::under(root))
 }
 
 /// An updater that asks `source` in the place of the network, and touches no folder.
@@ -89,15 +95,8 @@ impl LocalPDFApp {
 /// The startup prompt, and the Updates dialog that answers Help ▸ Check for updates.
 pub(crate) fn dialog(app: &mut LocalPDFApp, ctx: &egui::Context) {
     {
-        // The restart helper is scheduled before the app closes, so no update starts over unsaved work.
-        let clean = app.first_dirty().is_none();
-        match app.updates.updater.show_if(ctx, clean) {
-            Action::None => {}
-            Action::OpenUrl(url) => app.open_url(&url),
-            Action::Close => {
-                app.request_quit(ctx);
-            }
-        }
+        // The restart helper is scheduled before the app closes, so no update starts over open work.
+        app.update_step(ctx, Updater::show_if);
         // A requested check that found a release is answered by the prompt, not by this dialog.
         if app.updates.open && !app.updates.check_requested && matches!(app.updates.updater.status(), Status::Idle) {
             app.updates.open = false;

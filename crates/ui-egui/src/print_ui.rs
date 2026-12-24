@@ -279,6 +279,16 @@ pub(crate) struct PrintTasks {
     options: Vec<(String, std::sync::mpsc::Receiver<Vec<spool::PrinterOption>>)>,
 }
 
+impl PrintTasks {
+    /// A job being spooled, which lasts while the sender does.
+    #[cfg(test)]
+    pub(crate) fn a_job(&mut self) -> std::sync::mpsc::Sender<JobNews> {
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.jobs.push(PrintJob { printer: "Office".into(), sheets: None, news: rx });
+        tx
+    }
+}
+
 /// The first list is still being read and the user hasn't chosen yet (#160): no printer is
 /// selected only because none is known yet, so the dialog says it is looking rather than
 /// offering Save as PDF, and its button waits. Printing then would have saved a PDF.
@@ -298,7 +308,7 @@ struct PrintJob {
     news: std::sync::mpsc::Receiver<JobNews>,
 }
 
-enum JobNews {
+pub(crate) enum JobNews {
     /// `(sent, sheets)`: the spooler has this many of the job's sheets.
     Sent(usize, usize),
     /// The spooler's answer.

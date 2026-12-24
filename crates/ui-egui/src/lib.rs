@@ -40,6 +40,7 @@ mod appearance;
 mod calc_order_ui;
 pub mod canvas;
 mod chrome;
+mod closing;
 mod combine_grid;
 mod image_pick;
 mod tags_ui;
