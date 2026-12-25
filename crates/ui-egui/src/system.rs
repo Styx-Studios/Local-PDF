@@ -8,7 +8,9 @@
 use std::path::{Path, PathBuf};
 
 use localpdf_engine::print::spool;
-use localpdf_engine::sign::{self, DigitalId};
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+use localpdf_engine::sign;
+use localpdf_engine::sign::DigitalId;
 
 use crate::LocalPDFApp;
 use crate::create_ui::Clip;
