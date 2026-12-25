@@ -110,9 +110,18 @@ softness is expected.
 ## Renderer fallback
 
 On Windows, `craft_platform::graphics::Launch` opens the window: DirectX 12, OpenGL through wgpu only where DirectX 12 has
-no usable GPU (its driver is tried in a copy of the app first), and one more start on what is left when the first finds
-no graphics. If none opens, a message says so, and `graphics.log` in the data folder has the details of the last start.
-The rest of this section is about the other systems, and about the errors that make a second start possible on any of them.
+no usable GPU (its driver is tried in a copy of the app first), and the CPU (WARP) where there is neither. When the first
+start fails there is one more:
+
+- after a GPU that DirectX 12 lists, OpenGL through wgpu, and only if its driver passes the trial. The CPU is not tried:
+  the app picks the adapter itself (`configure_gpu`) and could pick the same one again;
+- after OpenGL, DirectX 12;
+- after `WGPU_BACKEND`, nothing.
+
+If that fails too, or there is none, a message says so, no window opens, and `graphics.log` in the data folder has the
+details of the last start. Glow is not tried by itself: `PDFCRAFT_RENDERER=gl` is the way left. `PDFCRAFT_RENDERER=wgpu`
+changes nothing here. The rest of this section is about the other systems, and about the errors that make a second start
+possible on any of them.
 
 Local PDF draws with wgpu, and starts again with eframe's own OpenGL renderer (glow) when wgpu fails
 before the app is created: no adapter, no device, or a window surface the device can't configure.
@@ -128,7 +137,7 @@ OpenGL can't start either, Local PDF exits with both errors in the log. The fall
 `error`, with the wgpu error. Renderer resource creation now uses the same scopes and returns
 `WgpuError::CreateRenderer` before the app is created, so a rejected `egui_pipeline` can also
 reach this retry instead of the uncaptured-error panic handler. This does not fix the failing
-driver's shader compilation, and explicit `PDFCRAFT_RENDERER=wgpu` still disables the retry.
+driver's shader compilation, and explicit `PDFCRAFT_RENDERER=wgpu` disables the retry (not on Windows).
 `PDFCRAFT_RENDERER=gl` chooses glow from the start, on Windows too.
 
 ## Preferences
@@ -155,7 +164,7 @@ copies retain their current preferences locations.
 | `WGPU_BACKEND` | Graphics backend; unset, Windows uses Direct3D 12, or OpenGL where that has no usable GPU; set, nothing else is tried |
 | `WGPU_DX12_PRESENTATION_SYSTEM` | Windows, Direct3D 12: `hwnd` presents through a swap chain on the window itself, which Windows stretches while the window is resized (#2738); unset or `visual`, Local PDF presents through a DirectComposition visual |
 | `WGPU_VALIDATION_INDIRECT_CALL` | `1` turns wgpu's check of indirect draw arguments back on. Local PDF draws nothing indirectly and turns it off, since the compute shader the check needs fails to compile on some drivers (Metal on an Intel Iris Pro), which lost the device at start-up |
-| `PDFCRAFT_RENDERER` | `gl` starts with OpenGL (glow) and never loads wgpu; `wgpu` reports a wgpu failure instead of retrying with OpenGL; unset, wgpu is retried with OpenGL when it can't start, except on Windows (see [Renderer fallback](#renderer-fallback)) |
+| `PDFCRAFT_RENDERER` | `gl` starts with OpenGL (glow) and never loads wgpu; off Windows, `wgpu` reports a wgpu failure instead of retrying with OpenGL; unset, wgpu is retried with OpenGL when it can't start, except on Windows (see [Renderer fallback](#renderer-fallback)) |
 | `PDFCRAFT_TITLEBAR` | Linux: `app` draws Local PDF's own title bar (window buttons in the tab strip, in the order of GNOME's `button-layout`, and resize edges); `system` keeps the frame winit or the desktop draws; unset, Local PDF draws its own when the Wayland compositor draws no frames (GNOME), and leaves it to the desktop otherwise (KDE, Sway, Hyprland, X11). Where Local PDF draws it, Preferences ▸ Use system title bar switches back to winit's frame without a restart; `system` also hides that option |
 | `PDFCRAFT_BUILD_LABEL` | Build time: a label for a local or patched build (letters, digits, inner dots), shown after the version in `--version`, About and the log (`0.7.1 (titlebar)`). `packaging/linux/package.sh` also puts it in the file names and the .rpm/.deb release (`1.titlebar`), which upgrades over the release of the same version |
 | `CRAFT_FONTS_DIR` | Build time: a [craft-fonts](https://github.com/storytold/craft-fonts) checkout to embed (Japanese fonts) |

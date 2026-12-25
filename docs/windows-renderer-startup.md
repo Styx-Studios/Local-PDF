@@ -2,7 +2,8 @@
 
 This is the record of a failure fixed upstream. Since then the start on Windows goes through
 `craft_platform::graphics::Launch` ([development.md](development.md#renderer-fallback)): where it says that the app starts
-again with Glow, it now starts again with OpenGL through wgpu, or on the CPU.
+again with Glow, it starts again with OpenGL through wgpu, and with nothing else. If that fails too, a message says so
+and no window opens; `PDFCRAFT_RENDERER=gl`, which starts with Glow, is the way left.
 
 ## Reproduced failure
 

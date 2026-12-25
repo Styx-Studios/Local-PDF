@@ -48,7 +48,9 @@ Narrator or Orca: if something reads wrong or cannot be reached, please open an 
 ## Download
 
 Windows 10 version 1709 or later, 64-bit: `.msi` installer or portable `.zip`. Without DirectX 12 and
-without OpenGL 3.3, the window is drawn by the CPU. Linux (x86_64): `.AppImage`, `.deb`,
+without OpenGL 3.3, the window is drawn by the CPU. If the computer has DirectX 12 but its driver fails, the
+app tries OpenGL and, if that fails too, says so and does not open: start it with the environment variable
+`PDFCRAFT_RENDERER=gl`, which uses OpenGL another way. Linux (x86_64): `.AppImage`, `.deb`,
 `.rpm`, Arch `.pkg.tar.zst` or `.tar.gz`. All in
 [Releases](https://github.com/Styx-Studios/Local-PDF/releases/latest). macOS is not published.
 
