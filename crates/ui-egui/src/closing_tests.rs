@@ -297,8 +297,10 @@ fn an_update_does_not_wait_for_what_nobody_sees() {
     assert!(can_close(&mut app));
     // The points of a measurement are drawn only while its tool is the one chosen.
     measure(&mut app, crate::measure_ui::Tool::Area);
-    app.quick_tool = crate::QuickTool::Select;
-    assert!(can_close(&mut app));
+    for another in [crate::QuickTool::Select, crate::QuickTool::Measure(crate::measure_ui::Tool::Distance)] {
+        app.quick_tool = another;
+        assert!(can_close(&mut app), "{another:?}");
+    }
 }
 
 fn a_release() -> craft_update::Release {
@@ -351,10 +353,19 @@ fn the_update_card_of_the_frame_refuses_over_an_unsaved_document() {
 #[test]
 fn the_offer_of_an_update_leaves_before_the_question_about_saving() {
     type Way = (&'static str, fn(&mut LocalPDFApp));
-    let ways: [Way; 3] = [
+    let ways: [Way; 4] = [
         ("Quit", |app| assert!(!app.request_quit(&egui::Context::default()))),
         ("Close tab", |app| app.request_close_tab(0)),
         ("Close all", LocalPDFApp::close_all),
+        // By itself, without the card's turn: the card goes on its own when it is drawn in the pass that closes.
+        ("The window", |app| {
+            let mut input = egui::RawInput::default();
+            input.viewports.entry(egui::ViewportId::ROOT).or_default().events.push(egui::ViewportEvent::Close);
+            let mut output = egui::Context::default().run_ui(input, |ui| app.guard_quit(ui.ctx()));
+            output.textures_delta.clear();
+            let commands = &output.viewport_output[&egui::ViewportId::ROOT].commands;
+            assert!(commands.contains(&egui::ViewportCommand::CancelClose), "the window goes with the changes");
+        }),
     ];
     for (way, close) in ways {
         let mut app = app();
