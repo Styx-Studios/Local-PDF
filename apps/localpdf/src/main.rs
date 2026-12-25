@@ -354,8 +354,10 @@ fn main() -> ExitCode {
 
 /// How the window opens on Windows with wgpu (`craft_platform::graphics`): never Vulkan, OpenGL only where DirectX 12 has
 /// no usable GPU and its driver loads in a copy of the app, and a second start when the first finds no graphics. As the app
-/// picks the adapter itself, what follows a GPU that fails with DirectX 12 is OpenGL alone, not the CPU. When nothing opens, a message says so in the current language, unless a program drives the app (`automated`). The record of
-/// the start goes to `graphics.log` in `data`.
+/// picks the adapter itself, what follows a GPU that fails with DirectX 12 is OpenGL alone, not the CPU.
+///
+/// When nothing opens, a message says so in the current language, unless a program drives the app (`automated`). The
+/// record of the start goes to `graphics.log` in `data`.
 fn graphics(opengl: OpenGlProbe, automated: bool, data: Option<&std::path::Path>) -> Launch {
     // A relative folder (no profile in the environment) would leave the file wherever the app was started from.
     let record = data.filter(|dir| dir.is_absolute()).map(|dir| dir.join("graphics.log"));
