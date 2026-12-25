@@ -48,6 +48,14 @@ fn files_in(s: &RecoveryStore) -> usize {
         .unwrap_or(0)
 }
 
+/// That no snapshot is left: now, or, when the disk kept one that another program had open, after the next autosave.
+fn nothing_left(app: &mut LocalPDFApp, s: &RecoveryStore, when: &str) {
+    if files_in(s) != 0 {
+        app.autosave_now();
+    }
+    assert_eq!(files_in(s), 0, "{when}: nothing to recover");
+}
+
 /// A session that edits a document, autosaves, and then "crashes" (is dropped).
 fn crashed_session(s: &RecoveryStore, bytes: Vec<u8>, password: Option<&str>, path: Option<&str>) {
     let mut app = LocalPDFApp::new();
@@ -121,13 +129,13 @@ fn saving_or_closing_clears_the_entry_and_nothing_is_written_for_clean_documents
     let out = crate::temp::temp_dir().join(format!("localpdf-recovery-saved-{}.pdf", std::process::id()));
     app.save_override = Some(out.to_string_lossy().into_owned());
     assert!(app.save_active(localpdf_ui_egui::SaveTarget::InPlace));
-    assert_eq!(files_in(&s), 0, "saved: nothing to recover");
+    nothing_left(&mut app, &s, "saved");
     // Edit again, autosave, then close and discard.
     app.apply_edit(Edit::RotatePages { pages: vec![0], degrees: 90 });
     app.autosave_now();
     assert_eq!(s.list().len(), 1);
     app.close_tab(0);
-    assert_eq!(files_in(&s), 0, "closed: nothing to recover");
+    nothing_left(&mut app, &s, "closed");
     let _ = std::fs::remove_file(out);
 }
 

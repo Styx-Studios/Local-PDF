@@ -196,9 +196,15 @@ impl RecoveryStore {
         crate::editing::write_atomically(&self.dir.join(format!("{}.json", meta.key)).to_string_lossy(), &json)
     }
 
-    pub fn remove(&self, key: &str) {
-        let _ = (self.delete)(&self.dir.join(format!("{key}.json")));
-        let _ = (self.delete)(&self.dir.join(format!("{key}.pdf")));
+    /// Deletes the snapshot of `key` and its metadata; what is already gone is no error. The metadata goes last: a
+    /// snapshot that the disk keeps is still known by the name of its document.
+    pub fn remove(&self, key: &str) -> std::io::Result<()> {
+        let delete = |extension: &str| match (self.delete)(&self.dir.join(format!("{key}.{extension}"))) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+            _ => Ok(()),
+        };
+        delete("pdf")?;
+        delete("json")
     }
 
     /// Snapshots, newest first, leaving out what another running instance is autosaving.
@@ -262,7 +268,9 @@ impl RecoveryStore {
     /// Remove every entry (clean quit, or "Discard all"), and metadata left without a snapshot.
     pub fn clear(&self) {
         for m in self.list() {
-            self.remove(&m.key);
+            if let Err(e) = self.remove(&m.key) {
+                log::warn!("recovery snapshot {} was not deleted: {e}", m.key);
+            }
         }
         let Ok(dir) = std::fs::read_dir(&self.dir) else { return };
         for entry in dir.flatten() {
@@ -293,11 +301,30 @@ impl LocalPDFApp {
         self.recovery = Some(store);
     }
 
+    /// Delete the snapshot of `key`. One that the disk keeps (another program has it open) would be offered at the next
+    /// start, of a document already saved or thrown away: it is tried again at each autosave and on the way out.
+    fn remove_snapshot(&mut self, store: &RecoveryStore, key: String) {
+        if let Err(e) = store.remove(&key) {
+            log::warn!("recovery snapshot {key} was not deleted, and will be tried again: {e}");
+            self.recovery_leftovers.push(key);
+        }
+    }
+
+    /// Try once more each snapshot that was not deleted.
+    fn remove_leftovers(&mut self, store: &RecoveryStore) {
+        for key in std::mem::take(&mut self.recovery_leftovers) {
+            self.remove_snapshot(store, key);
+        }
+    }
+
     /// Write snapshots of documents changed since the last autosave (called periodically).
     pub fn autosave_now(&mut self) {
         let Some(store) = self.recovery.clone() else { return };
+        self.remove_leftovers(&store);
         for snap in self.session.autosave_snapshots() {
             let key = self.recovery_keys.entry(snap.doc).or_insert_with(|| format!("{}-{}-{}", now_secs(), std::process::id(), snap.doc.0)).clone();
+            // A key names the second it was made in: the document saved and changed again within it takes the same one.
+            self.recovery_leftovers.retain(|left| *left != key);
             let meta =
                 RecoveryMeta { key, name: snap.name, path: snap.path, saved_at: now_secs(), encrypted: snap.encrypted, instance: store.instance() };
             if let Err(e) = store.write(&meta, &snap.bytes) {
@@ -309,8 +336,8 @@ impl LocalPDFApp {
 
     /// Drop a document's recovery entry (it was saved, discarded or closed).
     pub(crate) fn forget_recovery(&mut self, doc: localpdf_engine::DocId) {
-        if let (Some(store), Some(key)) = (&self.recovery, self.recovery_keys.remove(&doc)) {
-            store.remove(&key);
+        if let (Some(store), Some(key)) = (self.recovery.clone(), self.recovery_keys.remove(&doc)) {
+            self.remove_snapshot(&store, key);
         }
     }
 
@@ -326,7 +353,7 @@ impl LocalPDFApp {
         // immediately just because no deadline had been recorded yet.
         let Some(last) = self.last_autosave else {
             self.last_autosave = Some(now);
-            if self.session.has_pending_autosave() {
+            if self.autosave_has_work() {
                 ctx.request_repaint_after(std::time::Duration::from_secs_f64(AUTOSAVE_SECS));
             }
             return;
@@ -337,10 +364,15 @@ impl LocalPDFApp {
         }
         // An idle native window has no input-driven frames. Wake it at the existing
         // autosave deadline, without keeping clean or already-snapshotted documents awake.
-        if self.session.has_pending_autosave() {
+        if self.autosave_has_work() {
             let next = self.last_autosave.unwrap_or(now) + std::time::Duration::from_secs_f64(AUTOSAVE_SECS);
             ctx.request_repaint_after(next.saturating_duration_since(now));
         }
+    }
+
+    /// Whether the next autosave has something to write, or to delete.
+    fn autosave_has_work(&self) -> bool {
+        self.session.has_pending_autosave() || !self.recovery_leftovers.is_empty()
     }
 
     /// Reopen recovered documents (`keys`), as unsaved changes at their original paths.
@@ -407,9 +439,9 @@ impl LocalPDFApp {
 
     /// Delete recovery entries the user chose not to recover.
     pub fn discard_recovered(&mut self, keys: &[String]) {
-        if let Some(store) = &self.recovery {
+        if let Some(store) = self.recovery.clone() {
             for k in keys {
-                store.remove(k);
+                self.remove_snapshot(&store, k.clone());
             }
         }
         self.recoverable.retain(|m| !keys.contains(&m.key));
@@ -417,13 +449,12 @@ impl LocalPDFApp {
 
     /// Clean shutdown: documents were saved or discarded, so nothing needs recovering.
     pub fn shutdown_recovery(&mut self) {
-        if self.first_dirty().is_none()
-            && let Some(store) = &self.recovery
-        {
-            for key in self.recovery_keys.values() {
-                store.remove(key);
+        let Some(store) = self.recovery.clone() else { return };
+        self.remove_leftovers(&store);
+        if self.first_dirty().is_none() {
+            for (_, key) in std::mem::take(&mut self.recovery_keys) {
+                self.remove_snapshot(&store, key);
             }
-            self.recovery_keys.clear();
         }
     }
 }

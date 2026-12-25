@@ -3,6 +3,9 @@
 //!
 //! Said of the text of the sources, so nothing of the system is touched to prove it: a test that called the real thing
 //! to see it refuse would erase what the person had copied on the day the refusal is gone.
+//!
+//! Known limits: only `apps` and `crates` are read, not `libs/` or `xtask/`; what a macro puts together is not seen; and a
+//! test that calls a function of the app which itself reaches the system passes, unless `NOT_IN_TESTS` names it.
 
 use std::path::{Path, PathBuf};
 
@@ -124,7 +127,7 @@ const STARTS: [&str; 18] = [
 ];
 
 /// What no test may say, whatever would stop it further down.
-const NOT_IN_TESTS: [&str; 8] = [
+const NOT_IN_TESTS: [&str; 9] = [
     "use_system(",
     "use_user_store(",
     "Store::User",
@@ -132,6 +135,7 @@ const NOT_IN_TESTS: [&str; 8] = [
     "single_instance::claim(",
     "migrate_legacy_folders(",
     "settings_dir(",
+    "data_dir(",
     "RecoveryStore::default_dir(",
 ];
 
@@ -270,24 +274,22 @@ pub(crate) fn tests_of<'a>(name: &str, text: &'a str) -> &'a str {
 
 /// What `text`, the source of `name`, reaches that it may not.
 fn reached(name: &str, text: &str) -> Vec<String> {
-    let code = |text: &str| -> Vec<String> { text.lines().filter(|l| !l.trim_start().starts_with("//")).map(str::to_string).collect() };
-    let all = code(text);
+    let code: String = text.lines().filter(|l| !l.trim_start().starts_with("//")).flat_map(|line| [line, "\n"]).collect();
+    let all = squeezed(text);
     let mut found: Vec<String> = Vec::new();
     // The files that may do the thing may also name it their way.
     if !REACHES.iter().any(|(_, by)| by.contains(&name)) || name == MAIN {
-        found.extend(renamed(&all.join("\n")).iter().map(|names| format!("{name}: another name, {names}")));
+        found.extend(renamed(&code).iter().map(|names| format!("{name}: another name, {names}")));
     }
-    for line in &all {
-        found.extend(REACHES.iter().filter(|(what, by)| says(line, what) && !by.contains(&name)).map(|(what, _)| format!("{name}: {what}")));
-        // A command line's own tests run the command line, never the app with the window.
-        let own = name.starts_with("apps/localpdf-cli/tests/");
-        if says(line, "Command::new") && !own && !STARTS.contains(&name) {
-            found.push(format!("{name}: starts a program"));
-        }
+    let may_not = REACHES.iter().filter(|(what, by)| !by.contains(&name) && says(&all, &squeezed(what)));
+    found.extend(may_not.map(|(what, _)| format!("{name}: {what}")));
+    // A command line's own tests run the command line, never the app with the window.
+    let own = name.starts_with("apps/localpdf-cli/tests/");
+    if says(&all, "Command::new") && !own && !STARTS.contains(&name) {
+        found.push(format!("{name}: starts a program"));
     }
-    for line in code(tests_of(name, text)) {
-        found.extend(NOT_IN_TESTS.iter().filter(|what| line.contains(**what)).map(|what| format!("the tests of {name}: {what}")));
-    }
+    let tests = squeezed(tests_of(name, text));
+    found.extend(NOT_IN_TESTS.iter().filter(|what| tests.contains(**what)).map(|what| format!("the tests of {name}: {what}")));
     found
 }
 
@@ -345,7 +347,7 @@ fn only_the_start_of_the_desktop_app_turns_the_system_on() {
     let body =
         system.split_once("pub fn use_system(&mut self) {\n").map_or("", |(_, body)| body.split_once("\n    }\n").map_or("", |(body, _)| body));
     assert!(body.contains("Some(System(()))"), "made outside `use_system`");
-    let callers: Vec<_> = sources().into_iter().filter(|name| name != SYSTEM && source(name).contains(".use_system()")).collect();
+    let callers: Vec<_> = sources().into_iter().filter(|name| name != SYSTEM && squeezed(&source(name)).contains(".use_system()")).collect();
     assert_eq!(callers, [MAIN]);
 }
 
@@ -370,7 +372,7 @@ fn only_main_asks_for_the_real_folders() {
 fn every_updater_but_the_desktop_apps_has_its_own_source_or_folders() {
     let mut real = Vec::new();
     for name in sources() {
-        let text = source(&name);
+        let text = squeezed(&source(&name));
         for (at, _) in text.match_indices("Updater::new(") {
             let statement = text[at..].split([';', '}']).next().unwrap_or_default();
             if !statement.contains(".with_source(") && !statement.contains(".with_paths(") {

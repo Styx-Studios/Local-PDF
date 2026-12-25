@@ -85,9 +85,10 @@ fn print_and_exit(text: &str) -> ExitCode {
 }
 
 /// The view option that `flag` sets, with the argument after it as its value; `None` when the app has no such option.
+/// Dashes alone (`--`) name none: they and the argument after them set nothing, which the log says once the app is open.
 fn view_option(flag: &str, args: &mut impl Iterator<Item = String>) -> Option<(String, String)> {
     let name = flag.trim_start_matches("--");
-    localpdf_ui_egui::OPTIONS.contains(&name).then(|| (name.to_string(), args.next().unwrap_or_default()))
+    (name.is_empty() || localpdf_ui_egui::OPTIONS.contains(&name)).then(|| (name.to_string(), args.next().unwrap_or_default()))
 }
 
 /// Turn down an option the app doesn't know, before anything with an effect: taken for a view option, it would swallow
@@ -304,7 +305,9 @@ fn main() -> ExitCode {
     // Set once the app is created, which is after the renderer has started.
     let started = Rc::new(Cell::new(false));
     let first = if choice == RendererChoice::Gl { eframe::Renderer::Glow } else { eframe::Renderer::Wgpu };
-    let options = native_options(request.integrated, request.window_controls.is_some(), first);
+    // Asked for here alone: off Windows it can make the folder and copy the settings there, which no test may do.
+    let settings = settings_dir();
+    let options = native_options(settings.as_deref(), request.integrated, request.window_controls.is_some(), first);
     let creator = app_creator(
         request.clone(),
         Rc::clone(&started),
@@ -314,7 +317,7 @@ fn main() -> ExitCode {
     );
     if cfg!(windows) && first == eframe::Renderer::Wgpu {
         // Said before there is an app to say it: in its language.
-        localpdf_ui_egui::i18n::set_current(language::before_the_window(settings_dir().as_deref(), &request.options));
+        localpdf_ui_egui::i18n::set_current(language::before_the_window(settings.as_deref(), &request.options));
         return graphics(opengl, request.control_file.is_some(), data_dir().as_deref()).run_to_exit_code(options, creator);
     }
     let result = eframe::run_native("Local PDF", options, creator);
@@ -327,7 +330,7 @@ fn main() -> ExitCode {
             log::error!("the GPU renderer (wgpu) didn't start: {e}. Starting with OpenGL instead; set PDFCRAFT_RENDERER=gl to skip wgpu.");
             eframe::run_native(
                 "Local PDF",
-                native_options(request.integrated, request.window_controls.is_some(), eframe::Renderer::Glow),
+                native_options(settings.as_deref(), request.integrated, request.window_controls.is_some(), eframe::Renderer::Glow),
                 app_creator(
                     request,
                     started,
@@ -350,8 +353,8 @@ fn main() -> ExitCode {
 }
 
 /// How the window opens on Windows with wgpu (`craft_platform::graphics`): never Vulkan, OpenGL only where DirectX 12 has
-/// no usable GPU and its driver loads in a copy of the app, and a second start when the first finds no graphics. When
-/// nothing opens, a message says so in the current language, unless a program drives the app (`automated`). The record of
+/// no usable GPU and its driver loads in a copy of the app, and a second start when the first finds no graphics. As the app
+/// picks the adapter itself, what follows a GPU that fails with DirectX 12 is OpenGL alone, not the CPU. When nothing opens, a message says so in the current language, unless a program drives the app (`automated`). The record of
 /// the start goes to `graphics.log` in `data`.
 fn graphics(opengl: OpenGlProbe, automated: bool, data: Option<&std::path::Path>) -> Launch {
     // A relative folder (no profile in the environment) would leave the file wherever the app was started from.
@@ -366,7 +369,8 @@ enum RendererChoice {
     /// wgpu (unset, or anything unrecognised). If it can't start: on Windows, what [`graphics`] tries; elsewhere,
     /// eframe's own OpenGL renderer.
     Auto,
-    /// wgpu only (`wgpu`): a failure is reported, not worked around.
+    /// wgpu only (`wgpu`). Off Windows a failure is reported, not worked around; on Windows it is the same as unset, with
+    /// the second start of [`graphics`].
     Wgpu,
     /// eframe's own OpenGL renderer only (`gl`, `opengl` or `glow`): for drivers where wgpu starts but misbehaves.
     Gl,
@@ -380,15 +384,15 @@ fn renderer_choice(value: Option<&str>) -> RendererChoice {
     }
 }
 
-/// Whether a failed run should be retried with OpenGL (not on Windows, where [`graphics`] has a second
-/// start of its own): only when wgpu was tried first by choice of
-/// nobody, and it failed before the app was created (so while starting the renderer, not later).
+/// Whether a failed run should be retried with OpenGL (not on Windows, where [`graphics`] has a second start of its own):
+/// only when wgpu was tried first by choice of nobody, and it failed before the app was created (so while starting the
+/// renderer, not later).
 fn retry_with_gl(choice: RendererChoice, app_started: bool) -> bool {
     choice == RendererChoice::Auto && !app_started
 }
 
-/// The window and renderer settings for one run.
-fn native_options(integrated: bool, app_frame: bool, renderer: eframe::Renderer) -> eframe::NativeOptions {
+/// The window and renderer settings for one run, with the preferences kept in the folder `settings`.
+fn native_options(settings: Option<&std::path::Path>, integrated: bool, app_frame: bool, renderer: eframe::Renderer) -> eframe::NativeOptions {
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("Local PDF")
         .with_inner_size([1440.0, 920.0])
@@ -408,7 +412,7 @@ fn native_options(integrated: bool, app_frame: bool, renderer: eframe::Renderer)
         // The tab strip is the title bar (localpdf_ui_egui::window_controls).
         viewport = viewport.with_decorations(false);
     }
-    let persistence_path = settings_dir().map(|d| d.join("app.ron"));
+    let persistence_path = settings.map(|d| d.join("app.ron"));
     // Set explicitly, so the renderer never depends on which one eframe defaults to.
     let mut native = eframe::NativeOptions { viewport, persistence_path, renderer, ..Default::default() };
     // LocalPDF installs its own last-resort system face (`PDFCRAFT_SYSTEM_FONTS`); eframe's
@@ -1021,15 +1025,15 @@ mod tests {
         assert!(!retry_with_gl(RendererChoice::Wgpu, false));
         assert!(!retry_with_gl(RendererChoice::Gl, false));
         // Each run states its renderer rather than relying on eframe's default.
-        assert_eq!(native_options(false, false, eframe::Renderer::Wgpu).renderer, eframe::Renderer::Wgpu);
-        assert_eq!(native_options(false, false, eframe::Renderer::Glow).renderer, eframe::Renderer::Glow);
+        assert_eq!(native_options(None, false, false, eframe::Renderer::Wgpu).renderer, eframe::Renderer::Wgpu);
+        assert_eq!(native_options(None, false, false, eframe::Renderer::Glow).renderer, eframe::Renderer::Glow);
     }
 
     #[test]
     fn the_desktop_frame_is_turned_off_only_when_the_app_draws_one() {
         use super::native_options;
-        assert_eq!(native_options(false, false, eframe::Renderer::Glow).viewport.decorations, None);
-        assert_eq!(native_options(false, true, eframe::Renderer::Glow).viewport.decorations, Some(false));
+        assert_eq!(native_options(None, false, false, eframe::Renderer::Glow).viewport.decorations, None);
+        assert_eq!(native_options(None, false, true, eframe::Renderer::Glow).viewport.decorations, Some(false));
     }
 
     #[test]
@@ -1067,7 +1071,7 @@ mod tests {
 
     /// The options of the window as it opens: the app's, with the backends `graphics` leaves in them.
     fn window_options() -> eframe::NativeOptions {
-        let mut native = super::native_options(false, false, eframe::Renderer::Wgpu);
+        let mut native = super::native_options(None, false, false, eframe::Renderer::Wgpu);
         let choice = craft_platform::graphics::configure(&mut native);
         assert_eq!(choice.is_some(), cfg!(target_os = "windows"));
         native

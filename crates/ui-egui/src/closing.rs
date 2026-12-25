@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use craft_update::updater::{Action, Updater};
 
 use crate::comments::Gesture;
-use crate::{Dialog, LocalPDFApp, RightPanel};
+use crate::{Dialog, LocalPDFApp, QuickTool, RightPanel};
 
 /// How long background work that reports nothing new still holds an update. It should end by itself; a printer driver or a
 /// network folder that never answers must not hold every update from then on.
@@ -69,7 +69,15 @@ impl LocalPDFApp {
         // The AI's requests have their own time limits; background work gets one here.
         let says = self.background_work();
         let working = self.closing_progress.moving(says, now) || self.ai.working();
-        documents || questions || dialogs || combining || dragging || working || self.typing_a_comment() || self.typing_a_bookmark()
+        documents
+            || questions
+            || dialogs
+            || combining
+            || dragging
+            || working
+            || self.typing_a_comment()
+            || self.typing_a_bookmark()
+            || self.measuring()
     }
 
     /// A comment being written or drawn where the person sees it: the document in front.
@@ -81,6 +89,12 @@ impl LocalPDFApp {
         // The points clicked so far of a polygon or connected lines: no button is down between them.
         let drawing = matches!(&comments.gesture, Some(Gesture::Draw { tool, .. }) if tool.clicks_points());
         panel || drawing || comments.composer.as_ref().is_some_and(|c| typed(&c.text))
+    }
+
+    /// Whether the document in front has points of a measurement on the screen: they are drawn while its tool is chosen.
+    fn measuring(&self) -> bool {
+        let QuickTool::Measure(tool) = self.quick_tool else { return false };
+        self.active.and_then(|i| self.views.get(i)).is_some_and(|view| view.measure.tool == Some(tool) && !view.measure.points.is_empty())
     }
 
     fn typing_a_bookmark(&self) -> bool {

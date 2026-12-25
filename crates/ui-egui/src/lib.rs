@@ -888,6 +888,8 @@ pub struct LocalPDFApp {
     /// Entries left by a previous session, offered in the Recovery dialog.
     pub recoverable: Vec<RecoveryMeta>,
     recovery_keys: std::collections::HashMap<DocId, String>,
+    /// The snapshots of documents saved or closed that the disk did not let go of yet, by key.
+    recovery_leftovers: Vec<String>,
     last_autosave: Option<web_time::Instant>,
     allow_quit: bool,
     /// Shortcuts pressed while a text field had the keyboard, run on the next frame (see
@@ -1212,6 +1214,7 @@ impl LocalPDFApp {
             recovery: None,
             recoverable: Vec::new(),
             recovery_keys: Default::default(),
+            recovery_leftovers: Vec::new(),
             last_autosave: None,
             allow_quit: false,
             deferred_commands: Vec::new(),
