@@ -52,6 +52,8 @@ pub struct RecoveryStore {
     /// one instance). Unset until [`claim`](Self::claim); `Some(None)` when claiming failed
     /// (the folder can't be written, or the platform has no file locks).
     lock: Arc<OnceLock<Option<InstanceLock>>>,
+    /// [`std::fs::remove_file`], or what a test puts in its place.
+    delete: fn(&Path) -> std::io::Result<()>,
 }
 
 /// An open, exclusively locked `instance-<pid>-<n>.lock` in the folder, released and removed
@@ -75,7 +77,7 @@ static CLAIMS: AtomicU64 = AtomicU64::new(0);
 
 impl RecoveryStore {
     pub fn new(dir: impl Into<PathBuf>) -> Self {
-        Self { dir: dir.into(), lock: Arc::default() }
+        Self { dir: dir.into(), lock: Arc::default(), delete: |path| std::fs::remove_file(path) }
     }
 
     /// Create the folder if it is missing. On Unix only the owner may open it: snapshots are
@@ -195,8 +197,8 @@ impl RecoveryStore {
     }
 
     pub fn remove(&self, key: &str) {
-        let _ = std::fs::remove_file(self.dir.join(format!("{key}.json")));
-        let _ = std::fs::remove_file(self.dir.join(format!("{key}.pdf")));
+        let _ = (self.delete)(&self.dir.join(format!("{key}.json")));
+        let _ = (self.delete)(&self.dir.join(format!("{key}.pdf")));
     }
 
     /// Snapshots, newest first, leaving out what another running instance is autosaving.
@@ -477,6 +479,107 @@ mod idle_tests {
         });
         let distinct: std::collections::HashSet<&PathBuf> = dirs.iter().collect();
         assert_eq!(distinct.len(), 200);
+    }
+
+    thread_local! {
+        /// How many more times a snapshot is not deleted, and how many times it was tried.
+        static REFUSALS: std::cell::Cell<(usize, usize)> = const { std::cell::Cell::new((0, 0)) };
+    }
+
+    /// Deletes, but for the snapshots that [`REFUSALS`] keeps, as a file another program has open.
+    fn delete(path: &Path) -> std::io::Result<()> {
+        if path.extension().is_some_and(|x| x == "pdf") {
+            let (left, tried) = REFUSALS.get();
+            REFUSALS.set((left.saturating_sub(1), tried + 1));
+            if left > 0 {
+                return Err(std::io::ErrorKind::PermissionDenied.into());
+            }
+        }
+        std::fs::remove_file(path)
+    }
+
+    /// An app with a changed document and its snapshot, which the disk will keep the next `refusals` times.
+    fn kept(dir: &TestDir, refusals: usize) -> (LocalPDFApp, localpdf_engine::DocId, PathBuf) {
+        let store = RecoveryStore { delete, ..RecoveryStore::new(dir.path()) };
+        let mut app = LocalPDFApp::new();
+        app.enable_recovery(store);
+        let bytes = app.session.create_blank(200.0, 300.0, 1).unwrap();
+        let id = app.session.open_new("Untitled.pdf", bytes).unwrap();
+        app.autosave_now();
+        let snapshot = dir.path().join(format!("{}.pdf", app.recovery_keys[&id]));
+        assert!(snapshot.is_file());
+        REFUSALS.set((refusals, 0));
+        (app, id, snapshot)
+    }
+
+    /// A snapshot that could not be deleted would be offered at the next start, of a document already saved or thrown away:
+    /// the timer tries again, without input, once each time.
+    #[test]
+    fn a_snapshot_that_was_not_deleted_is_tried_again_by_the_timer() {
+        let dir = TestDir::new();
+        let (mut app, id, snapshot) = kept(&dir, 2);
+        app.forget_recovery(id);
+        assert!(snapshot.exists() && REFUSALS.get().1 == 1);
+        let ctx = egui::Context::default();
+        let base = web_time::Instant::now();
+        let at = |secs| base + Duration::from_secs(secs);
+        frame(&mut app, &ctx, base);
+        let mut delay = Duration::ZERO;
+        for _ in 0..4 {
+            delay = frame(&mut app, &ctx, at(15));
+        }
+        assert!(delay <= Duration::from_secs(45), "nothing wakes the window: {delay:?}");
+        frame(&mut app, &ctx, at(60));
+        assert!(snapshot.exists() && REFUSALS.get().1 == 2, "once each time");
+        frame(&mut app, &ctx, at(120));
+        assert!(!snapshot.exists());
+        for _ in 0..4 {
+            delay = frame(&mut app, &ctx, at(121));
+        }
+        assert!(delay == Duration::MAX && REFUSALS.get().1 == 3, "nothing left to do");
+    }
+
+    /// The way out tries again too: what was left before, and what it could not delete itself.
+    #[test]
+    fn a_snapshot_that_was_not_deleted_is_tried_again_on_the_way_out() {
+        for forgotten in [true, false] {
+            let dir = TestDir::new();
+            let (mut app, id, snapshot) = kept(&dir, 1);
+            if forgotten {
+                app.forget_recovery(id);
+            } else {
+                app.shutdown_recovery();
+            }
+            assert!(snapshot.exists());
+            app.shutdown_recovery();
+            assert!(!snapshot.exists(), "forgotten: {forgotten}");
+        }
+    }
+
+    /// The snapshots thrown away in the recovery dialog too.
+    #[test]
+    fn a_discarded_snapshot_that_was_not_deleted_is_tried_again() {
+        let dir = TestDir::new();
+        let (mut app, id, snapshot) = kept(&dir, 1);
+        let key = app.recovery_keys.remove(&id).unwrap();
+        app.discard_recovered(&[key]);
+        assert!(snapshot.exists());
+        app.autosave_now();
+        assert!(!snapshot.exists());
+    }
+
+    /// A key is the second, the process and the document: a new snapshot can take the name of one still to delete.
+    #[test]
+    fn a_new_snapshot_under_the_same_name_is_not_deleted_for_the_old_one() {
+        let dir = TestDir::new();
+        let (mut app, id, snapshot) = kept(&dir, 2);
+        let key = app.recovery_keys[&id].clone();
+        app.forget_recovery(id);
+        app.recovery_keys.insert(id, key);
+        app.session.autosave_failed(id);
+        app.autosave_now();
+        app.autosave_now();
+        assert!(snapshot.is_file(), "the only copy of the changes is gone");
     }
 
     fn frame(app: &mut LocalPDFApp, ctx: &egui::Context, now: web_time::Instant) -> Duration {

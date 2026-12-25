@@ -69,6 +69,14 @@ fn update_step(app: &mut LocalPDFApp, input: egui::RawInput, answer: Action) -> 
     (told.unwrap(), output.viewport_output.into_values().flat_map(|view| view.commands).filter(|c| !theirs(c)).collect())
 }
 
+/// A measurement with its first point, made with `tool`.
+fn measure(app: &mut LocalPDFApp, tool: crate::measure_ui::Tool) {
+    app.quick_tool = crate::QuickTool::Measure(tool);
+    app.views[0].measure.tool = Some(tool);
+    app.views[0].measure.page = Some(0);
+    app.views[0].measure.points = vec![[1.0, 1.0]];
+}
+
 fn can_close(app: &mut LocalPDFApp) -> bool {
     update_step(app, egui::RawInput::default(), Action::None).0
 }
@@ -98,7 +106,7 @@ fn the_close_of_an_update_still_asks_about_an_unsaved_document() {
 #[test]
 fn an_update_waits_for_what_a_close_would_lose() {
     type Open = fn(&mut LocalPDFApp);
-    let cases: [(&str, Open); 21] = [
+    let cases: [(&str, Open); 22] = [
         ("an unsaved document", change),
         ("a document behind another", |app| {
             change(app);
@@ -135,6 +143,7 @@ fn an_update_waits_for_what_a_close_would_lose() {
         ("a polygon half drawn", |app| {
             app.views[0].comments.gesture = Some(Gesture::Draw { page: 0, tool: CommentTool::Polygon, points: vec![[1.0, 1.0]] });
         }),
+        ("a measurement begun", |app| measure(app, crate::measure_ui::Tool::Area)),
         ("a bookmark's name", |app| {
             app.right = Some(RightPanel::Bookmarks);
             app.bookmark_rename = Some((vec![0], "Typed".into()));
@@ -286,6 +295,10 @@ fn an_update_does_not_wait_for_what_nobody_sees() {
     assert!(can_close(&mut app));
     app.right = None;
     assert!(can_close(&mut app));
+    // The points of a measurement are drawn only while its tool is the one chosen.
+    measure(&mut app, crate::measure_ui::Tool::Area);
+    app.quick_tool = crate::QuickTool::Select;
+    assert!(can_close(&mut app));
 }
 
 fn a_release() -> craft_update::Release {
@@ -353,13 +366,57 @@ fn the_offer_of_an_update_leaves_before_the_question_about_saving() {
     }
 }
 
+/// The same for the window's own close button, through the frame that hears of it.
+#[test]
+fn the_offer_of_an_update_leaves_when_the_window_is_asked_to_close() {
+    let mut app = app();
+    change(&mut app);
+    let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1200.0, 900.0)).build_eframe(move |_cc| app);
+    h.run_steps(2);
+    h.state_mut().updates.updater.offer(a_release());
+    h.run_steps(2);
+    assert!(h.state().updates.updater.prompt_open() && h.state().close_request.is_none());
+    h.input_mut().viewports.entry(egui::ViewportId::ROOT).or_default().events.push(egui::ViewportEvent::Close);
+    h.step();
+    assert_eq!(h.state().close_request, Some(CloseRequest::Quit));
+    assert!(!h.state().updates.updater.prompt_open(), "the offer covers the question");
+}
+
+/// What `code` does to the question about saving besides reading it, taking it away or declaring it.
+fn asks_to_save(code: &str) -> Vec<String> {
+    const READS: [&str; 10] = [".is_some()", ".is_none()", ".take()", "==", "=None;", ":None,", ":Option<", " else{", ",", ")"];
+    let code = crate::system_tests::squeezed(code);
+    let uses = code.match_indices("close_request").filter(|(at, name)| {
+        let whole = !code[..*at].ends_with(|c: char| c.is_alphanumeric() || c == '_');
+        let after = &code[at + name.len()..];
+        let owner = code[..*at].trim_end_matches(|c: char| c.is_alphanumeric() || c == '_' || c == '.');
+        whole && !after.starts_with(['e', '(']) && (owner.ends_with("&mut ") || !READS.iter().any(|read| after.starts_with(read)))
+    });
+    uses.map(|(at, _)| code[at..].chars().take(50).collect()).collect()
+}
+
 /// Every question about saving is asked through the one way that puts the offer away.
 #[test]
 fn nothing_else_opens_the_question_about_saving() {
-    for (name, text) in [("editing.rs", include_str!("editing.rs")), ("canvas.rs", include_str!("canvas.rs"))] {
-        let code = text.split("\n#[cfg(test)]\nmod ").next().unwrap();
-        assert!(!code.contains("close_request = Some("), "{name} asks by itself");
+    for way in [
+        "self.close_request = Some(r);",
+        "self.close_request\n    .replace(r);",
+        "app.close_request.insert(r);",
+        "app.close_request.get_or_insert(r);",
+        "app.close_request.get_or_insert_with(|| r);",
+        "app.close_request = request;",
+        "std::mem::replace(&mut self.close_request, r);",
+    ] {
+        assert!(!asks_to_save(way).is_empty(), "not seen: {way}");
     }
+    let mut asking = Vec::new();
+    for name in crate::system_tests::sources().iter().filter(|name| name.starts_with("crates/ui-egui/src/")) {
+        let text = crate::system_tests::source(name);
+        let code = text.strip_suffix(crate::system_tests::tests_of(name, &text)).unwrap();
+        asking.extend(asks_to_save(code).into_iter().map(|what| format!("{name}: {what}")));
+    }
+    let ours = "crates/ui-egui/src/closing.rs: close_request=Some(request);";
+    assert!(asking.len() == 1 && asking[0].starts_with(ours), "asks by itself: {asking:#?}");
 }
 
 // ── The end of the Windows session ───────────────────────────────────────────────────────────────────────────

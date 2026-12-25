@@ -142,7 +142,7 @@ fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-fn source(name: &str) -> String {
+pub(crate) fn source(name: &str) -> String {
     std::fs::read_to_string(root().join(name)).unwrap_or_default().replace('\r', "")
 }
 
@@ -158,12 +158,26 @@ fn rs_files(dir: &Path, out: &mut Vec<PathBuf>) {
 }
 
 /// Every Rust file of the app and of its own crates, by its path from the root of the repository.
-fn sources() -> Vec<String> {
+pub(crate) fn sources() -> Vec<String> {
     let mut files = Vec::new();
     for folder in ["apps", "crates"] {
         rs_files(&root().join(folder), &mut files);
     }
     files.iter().map(|path| path.strip_prefix(root()).unwrap().to_string_lossy().replace('\\', "/")).filter(|name| name != THIS).collect()
+}
+
+/// `code` without its lines of comments, and with no space but between two words: a call broken over lines reads the same.
+pub(crate) fn squeezed(code: &str) -> String {
+    let code: String = code.lines().filter(|l| !l.trim_start().starts_with("//")).flat_map(|line| [line, "\n"]).collect();
+    let word = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '_');
+    let mut out = String::with_capacity(code.len());
+    for part in code.split_whitespace() {
+        if word(out.chars().next_back()) && word(part.chars().next()) {
+            out.push(' ');
+        }
+        out.push_str(part);
+    }
+    out
 }
 
 /// Whether `line` says `what` in whole words.
@@ -241,7 +255,7 @@ fn renamed(code: &str) -> Vec<String> {
 
 /// The part of `text`, the source of `name`, that is tests: all of a file of tests, and what follows the first test
 /// module of the others.
-fn tests_of<'a>(name: &str, text: &'a str) -> &'a str {
+pub(crate) fn tests_of<'a>(name: &str, text: &'a str) -> &'a str {
     let file = name.rsplit('/').next().unwrap_or(name);
     if name.contains("/tests/") || file == "tests.rs" || file.ends_with("_tests.rs") {
         return text;
@@ -307,6 +321,11 @@ fn the_scan_sees_other_names_and_every_test_file() {
         ("apps/localpdf/tests/any.rs", "Command::new(env!(\"CARGO_BIN_EXE_localpdf\"))"),
         ("apps/localpdf/src/main.rs", "#[cfg(test)]\nmod tests {\n    let dir = settings_dir();"),
         ("apps/localpdf-cli/tests/it/any.rs", "eframe::storage_dir(\"LocalPDF\")"),
+        ("crates/ui-egui/src/view.rs", "let pick = dialog\n    .pick_file\n    ();"),
+        ("crates/ui-egui/src/view.rs", "let list = spool ::\n    printers();"),
+        ("crates/ui-egui/src/view.rs", "std::process::Command::\n    // The browser.\n    new(\"explorer.exe\")"),
+        ("crates/ui-egui/tests/it/any.rs", "app.use_system\n    ();"),
+        ("apps/localpdf/src/main.rs", "#[cfg(test)]\nmod tests {\n    let dir = data_dir();"),
     ]
     .into_iter()
     .filter(|(name, text)| reached(name, text).is_empty())
@@ -328,6 +347,21 @@ fn only_the_start_of_the_desktop_app_turns_the_system_on() {
     assert!(body.contains("Some(System(()))"), "made outside `use_system`");
     let callers: Vec<_> = sources().into_iter().filter(|name| name != SYSTEM && source(name).contains(".use_system()")).collect();
     assert_eq!(callers, [MAIN]);
+}
+
+/// Off Windows, asking for the folder of the settings can make it and copy the person's settings there: `main` asks, and
+/// hands the answer to what a test may call.
+#[test]
+fn only_main_asks_for_the_real_folders() {
+    let text = source(MAIN);
+    let (before, main) = text.split_once("\nfn main() -> ExitCode {\n").unwrap();
+    let (main, after) = main.split_once("\n}\n").unwrap();
+    assert!(squeezed(main).contains("settings_dir()") && squeezed(main).contains("data_dir()"));
+    for asks in ["settings_dir(", "data_dir("] {
+        let rest = squeezed(&format!("{before}\n{after}")).replace("portable::data_dir(", "");
+        let elsewhere: Vec<_> = rest.match_indices(asks).filter(|(at, _)| !rest[..*at].ends_with("fn ")).collect();
+        assert!(elsewhere.is_empty(), "{asks} is called outside `main`: {elsewhere:?}");
+    }
 }
 
 /// An updater with neither a stand-in for the network nor its own folders takes the person's `window.lock`, and calls

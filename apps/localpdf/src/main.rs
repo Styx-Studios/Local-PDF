@@ -84,6 +84,12 @@ fn print_and_exit(text: &str) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+/// The view option that `flag` sets, with the argument after it as its value; `None` when the app has no such option.
+fn view_option(flag: &str, args: &mut impl Iterator<Item = String>) -> Option<(String, String)> {
+    let name = flag.trim_start_matches("--");
+    localpdf_ui_egui::OPTIONS.contains(&name).then(|| (name.to_string(), args.next().unwrap_or_default()))
+}
+
 /// Turn down an option the app doesn't know, before anything with an effect: taken for a view option, it would swallow
 /// the argument after it and open a window. Only its name is said, never what is stuck to it (`--opton=secret`).
 fn refuse_option(flag: &str) -> ExitCode {
@@ -255,11 +261,8 @@ fn main() -> ExitCode {
             "--create-images" => create_images = true,
             "--new-window" => new_window = true,
             flag if flag.starts_with("--") => {
-                if !localpdf_ui_egui::OPTIONS.contains(&flag.trim_start_matches("--")) {
-                    return refuse_option(flag);
-                }
-                let value = args.next().unwrap_or_default();
-                options.push((flag.trim_start_matches("--").to_string(), value));
+                let Some(option) = view_option(flag, &mut args) else { return refuse_option(flag) };
+                options.push(option);
             }
             _ => files.push(path_from_arg(a)),
         }
@@ -852,6 +855,22 @@ fn pick_adapter(adapters: &[(u32, u32, eframe::wgpu::DeviceType)], displays: &[D
 
 #[cfg(test)]
 mod tests {
+    /// Dashes alone name no option: as ever, they and the argument after them set nothing, and the window opens.
+    #[test]
+    fn only_a_name_the_app_does_not_know_is_refused() {
+        let read = |flag: &str| {
+            let mut args = ["3".to_string(), "a.pdf".to_string()].into_iter();
+            (super::view_option(flag, &mut args), args.next())
+        };
+        let set = |name: &str| (Some((name.to_string(), "3".to_string())), Some("a.pdf".to_string()));
+        assert_eq!(read("--page"), set("page"));
+        assert_eq!(read("--"), set(""));
+        // Refused before the argument after it is taken.
+        for unknown in ["--pgae", "--page=2", "--probe-opengl-driver"] {
+            assert_eq!(read(unknown), (None, Some("3".to_string())), "{unknown}");
+        }
+    }
+
     /// The copy of the app that tries the OpenGL driver runs `main` down to this line, so nothing may come before it:
     /// not the update helper, a log, a look at the arguments or the hand-over to a running window.
     #[test]
