@@ -114,6 +114,7 @@ mod pageboxes;
 mod palette;
 mod panels;
 mod pickers;
+mod prefs_save;
 pub mod prepare;
 mod print_ui;
 mod signature_drag;
@@ -907,6 +908,7 @@ pub struct LocalPDFApp {
     dialog_epoch: u64,
     /// The egui context, for commands that change window or theme state.
     ctx: Option<egui::Context>,
+    prefs_save: prefs_save::PrefsSave,
     /// The window's size and place kept across a minimized close (desktop).
     pub window_state: window_state::WindowState,
     styled: bool,
@@ -1225,6 +1227,7 @@ impl LocalPDFApp {
             dialog_seen: None,
             dialog_epoch: 0,
             ctx: None,
+            prefs_save: Default::default(),
             window_state: Default::default(),
             styled: false,
             fonts_ready: false,
@@ -3454,7 +3457,7 @@ impl eframe::App for LocalPDFApp {
             let minimized = self.ctx.as_ref().is_some_and(|c| c.input(|i| i.viewport().minimized == Some(true)));
             self.window_state.keep(storage, minimized);
         }
-        storage.set_string("localpdf", self.persist());
+        storage.set_string(prefs_save::KEY, self.persist());
     }
 
     /// The Windows session is ending (`closing.rs`); eframe saves the preferences by itself after this.
@@ -3467,7 +3470,7 @@ impl eframe::App for LocalPDFApp {
 
     /// Each frame's work before drawing: opens, operating-system and control-channel requests,
     /// the quit guard, shortcuts, and the background jobs' results.
-    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         self.ctx = Some(ctx.clone());
         // Before anything reads the keyboard: a key still held from an answer, or from a system dialog, is no press.
         let after_dialog = self.pickers.gave_the_keyboard_back(ctx);
@@ -3623,6 +3626,7 @@ impl eframe::App for LocalPDFApp {
         // Last, after everything that can open or answer the "save changes?" question.
         self.attend_save_prompt(ctx);
         self.sync_native_menu(ctx);
+        self.save_changed_preferences(ctx, frame.storage_mut());
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
