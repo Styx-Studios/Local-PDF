@@ -318,7 +318,15 @@ fn main() -> ExitCode {
     if cfg!(windows) && first == eframe::Renderer::Wgpu {
         // Said before there is an app to say it: in its language.
         localpdf_ui_egui::i18n::set_current(language::before_the_window(settings.as_deref(), &request.options));
-        return graphics(opengl, request.control_file.is_some(), data_dir().as_deref()).run_to_exit_code(options, creator);
+        return graphics(opengl, request.control_file.is_some(), data_dir().as_deref())
+            .last_start("OpenGL without wgpu", |last| {
+                glow_comes_last(choice, last.opengl_refused).then(|| {
+                    log::error!("wgpu found nothing to draw with: {}. Starting with eframe's OpenGL instead.", last.error);
+                    let window = (request.integrated, request.window_controls.is_some());
+                    eframe::run_native("Local PDF", native_options(settings.as_deref(), window.0, window.1, eframe::Renderer::Glow), last.creator)
+                })
+            })
+            .run_to_exit_code(options, creator);
     }
     let result = eframe::run_native("Local PDF", options, creator);
     let result = match result {
@@ -353,8 +361,9 @@ fn main() -> ExitCode {
 }
 
 /// How the window opens on Windows with wgpu (`craft_platform::graphics`): never Vulkan, OpenGL only where DirectX 12 has
-/// no usable GPU and its driver loads in a copy of the app, and a second start when the first finds no graphics. As the app
-/// picks the adapter itself, what follows a GPU that fails with DirectX 12 is OpenGL alone, not the CPU.
+/// no usable GPU and its driver loads in a copy of the app, and a second start when the first finds no graphics: after a GPU
+/// that fails with DirectX 12, what else there is (OpenGL, another GPU, the CPU), without the adapter that failed, in the
+/// order of [`pick_adapter`]. After both, eframe's own OpenGL renderer ([`glow_comes_last`]).
 ///
 /// When nothing opens, a message says so in the current language, unless a program drives the app (`automated`). The
 /// record of the start goes to `graphics.log` in `data`.
@@ -371,8 +380,8 @@ enum RendererChoice {
     /// wgpu (unset, or anything unrecognised). If it can't start: on Windows, what [`graphics`] tries; elsewhere,
     /// eframe's own OpenGL renderer.
     Auto,
-    /// wgpu only (`wgpu`). Off Windows a failure is reported, not worked around; on Windows it is the same as unset, with
-    /// the second start of [`graphics`].
+    /// wgpu only (`wgpu`). Off Windows a failure is reported, not worked around; on Windows there is still the second start
+    /// of [`graphics`], which is wgpu's too, but not eframe's OpenGL after it.
     Wgpu,
     /// eframe's own OpenGL renderer only (`gl`, `opengl` or `glow`): for drivers where wgpu starts but misbehaves.
     Gl,
@@ -391,6 +400,14 @@ fn renderer_choice(value: Option<&str>) -> RendererChoice {
 /// renderer, not later).
 fn retry_with_gl(choice: RendererChoice, app_started: bool) -> bool {
     choice == RendererChoice::Auto && !app_started
+}
+
+/// Whether eframe's own OpenGL renderer is tried on Windows when no start of [`graphics`] opened the window: old GPUs and
+/// drivers that give wgpu no device often still draw that way (#519, #461, #435, #392). Not for who asked for wgpu, and
+/// never with a driver that ended the copy of the app that tried it (`opengl_refused`): it would end this one too.
+/// (`WGPU_BACKEND` rules it out before this: `Launch` then makes no other start.)
+fn glow_comes_last(choice: RendererChoice, opengl_refused: bool) -> bool {
+    choice == RendererChoice::Auto && !opengl_refused
 }
 
 /// The window and renderer settings for one run, with the preferences kept in the folder `settings`.
@@ -638,7 +655,9 @@ fn write_control_file(path: &str, port: u16, token: &str) -> std::io::Result<()>
 ///   Linux (a hybrid laptop, issue #8), the primary display on Windows. Without either (a Linux
 ///   desktop with a monitor on each GPU, issue #445) the discrete one wins, as the integrated one
 ///   may fail to present there. Where the system doesn't say which GPU drives a display (macOS,
-///   containers, remote sessions) the power preference alone decides.
+///   containers, remote sessions) the power preference alone decides. On Windows a DirectX 12 GPU
+///   without a monitor, where another has one, comes after everything else, OpenGL and the CPU
+///   included: it is what is left to pick when the GPU of the monitors has just failed.
 /// - Under Wayland, the GPU the compositor draws with comes before all of that: the compositor
 ///   says which one it is ([`compositor_gpu::compositor_gpu`]), and frames from another GPU may
 ///   never reach the screen, even from the GPU behind the built-in panel when the compositor runs
@@ -675,11 +694,15 @@ fn configure_gpu(native: &mut eframe::NativeOptions) {
         if !displays.is_empty() || compositor.is_some() {
             setup.native_adapter_selector = Some(std::sync::Arc::new(move |adapters, surface| {
                 let usable: Vec<&eframe::wgpu::Adapter> = adapters.iter().filter(|a| surface.is_none_or(|s| a.is_surface_supported(s))).collect();
-                let infos: Vec<(u32, u32, eframe::wgpu::DeviceType)> = usable
+                let infos: Vec<Listed> = usable
                     .iter()
                     .map(|a| {
                         let info = a.get_info();
-                        (info.vendor, info.device, kind_of(&info.name, info.device_type))
+                        Listed {
+                            pci: (info.vendor, info.device),
+                            kind: kind_of(&info.name, info.device_type),
+                            dx12: info.backend == eframe::wgpu::Backend::Dx12,
+                        }
                     })
                     .collect();
                 let picked = pick_adapter(&infos, &displays, compositor).and_then(|i| usable.get(i)).map(|a| (*a).clone());
@@ -828,20 +851,32 @@ fn kind_of(name: &str, said: eframe::wgpu::DeviceType) -> eframe::wgpu::DeviceTy
     if software { eframe::wgpu::DeviceType::Cpu } else { said }
 }
 
+/// What [`pick_adapter`] looks at in an adapter.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Listed {
+    /// PCI `(vendor, device)` ids. OpenGL knows no device.
+    pci: (u32, u32),
+    kind: eframe::wgpu::DeviceType,
+    dx12: bool,
+}
+
 /// Index of the adapter to draw with: the GPU the Wayland compositor draws with (`compositor`, by
 /// PCI ids) first, then one that drives a display. Among several of those, the one driving the
 /// primary display (a hybrid laptop's panel, #8; the primary display on Windows, #378), or else,
 /// with no primary display known (a Linux desktop with a monitor on each GPU, #445), the discrete
 /// one. Otherwise the most frugal kind: integrated, discrete, other, virtual, software.
-fn pick_adapter(adapters: &[(u32, u32, eframe::wgpu::DeviceType)], displays: &[DisplayGpu], compositor: Option<(u32, u32)>) -> Option<usize> {
+///
+/// After all of them, a DirectX 12 GPU that drives no display while another does: drawing on it took the display driver
+/// down (#378), and it is what the second start of [`graphics`] would find first once the GPU of the monitors failed.
+fn pick_adapter(adapters: &[Listed], displays: &[DisplayGpu], compositor: Option<(u32, u32)>) -> Option<usize> {
     use eframe::wgpu::DeviceType;
     let display = |pci: (u32, u32)| displays.iter().find(|g| g.pci == pci);
     let multi_gpu_desktop = displays.len() > 1 && !displays.iter().any(|g| g.primary);
     adapters
         .iter()
         .enumerate()
-        .min_by_key(|(_, (vendor, device, kind))| {
-            let shown = display((*vendor, *device));
+        .min_by_key(|(_, Listed { pci, kind, dx12 })| {
+            let shown = display(*pci);
             let drives_display = shown.is_some();
             let drives_primary = shown.is_some_and(|g| g.primary);
             let rank = match kind {
@@ -854,7 +889,8 @@ fn pick_adapter(adapters: &[(u32, u32, eframe::wgpu::DeviceType)], displays: &[D
                 DeviceType::VirtualGpu => 4,
                 DeviceType::Cpu => 5,
             };
-            (compositor != Some((*vendor, *device)), !drives_display, !drives_primary, rank)
+            let stranded = *dx12 && *kind != DeviceType::Cpu && !drives_display && !displays.is_empty();
+            (compositor != Some(*pci), stranded, !drives_display, !drives_primary, rank)
         })
         .map(|(i, _)| i)
 }
@@ -1026,6 +1062,11 @@ mod tests {
         assert!(!retry_with_gl(RendererChoice::Auto, true));
         assert!(!retry_with_gl(RendererChoice::Wgpu, false));
         assert!(!retry_with_gl(RendererChoice::Gl, false));
+        // On Windows, after every start of wgpu: by choice of nobody, and never a driver that ended the copy that tried it.
+        use super::glow_comes_last;
+        assert!(glow_comes_last(RendererChoice::Auto, false));
+        assert!(!glow_comes_last(RendererChoice::Auto, true));
+        assert!(!glow_comes_last(RendererChoice::Wgpu, false));
         // Each run states its renderer rather than relying on eframe's default.
         assert_eq!(native_options(None, false, false, eframe::Renderer::Wgpu).renderer, eframe::Renderer::Wgpu);
         assert_eq!(native_options(None, false, false, eframe::Renderer::Glow).renderer, eframe::Renderer::Glow);
@@ -1084,11 +1125,11 @@ mod tests {
     #[test]
     fn pick_adapter_takes_opengl_when_there_is_nothing_else() {
         use eframe::wgpu::DeviceType;
-        let opengl = (0x10de, 0, DeviceType::Other);
+        let opengl = listed((0x10de, 0), DeviceType::Other);
         assert_eq!(super::pick_adapter(&[opengl], &[panel(NVIDIA)], None), Some(0));
         assert_eq!(super::pick_adapter(&[opengl], &[], None), Some(0));
         // Beside WARP, DirectX 12 on the processor, a real driver draws; not Windows' own OpenGL, which is no GPU.
-        let warp = (0x1414, 0x8c, DeviceType::Cpu);
+        let warp = super::Listed { dx12: true, ..listed((0x1414, 0x8c), DeviceType::Cpu) };
         assert_eq!(super::pick_adapter(&[warp, opengl], &[panel(NVIDIA)], None), Some(1));
         assert_eq!(super::kind_of("GDI Generic", DeviceType::Other), DeviceType::Cpu);
         assert_eq!(super::kind_of("Microsoft Basic Render Driver", DeviceType::Other), DeviceType::Cpu);
@@ -1403,9 +1444,32 @@ mod tests {
     const NVIDIA_3090: (u32, u32) = (0x10de, 0x2204);
     const AMD_IGPU: (u32, u32) = (0x1002, 0x164e);
 
-    fn adapters() -> Vec<(u32, u32, eframe::wgpu::DeviceType)> {
+    fn listed(pci: (u32, u32), kind: eframe::wgpu::DeviceType) -> super::Listed {
+        super::Listed { pci, kind, dx12: false }
+    }
+
+    fn adapters() -> Vec<super::Listed> {
         use eframe::wgpu::DeviceType;
-        vec![(NVIDIA.0, NVIDIA.1, DeviceType::DiscreteGpu), (AMD_IGPU.0, AMD_IGPU.1, DeviceType::IntegratedGpu), (0, 0, DeviceType::Cpu)]
+        vec![listed(NVIDIA, DeviceType::DiscreteGpu), listed(AMD_IGPU, DeviceType::IntegratedGpu), listed((0, 0), DeviceType::Cpu)]
+    }
+
+    /// Issue #378 again, by the second start: the GPU of the monitors failed with DirectX 12 and is not listed any more.
+    #[test]
+    fn pick_adapter_leaves_a_dx12_gpu_without_a_monitor_for_last() {
+        use eframe::wgpu::DeviceType;
+        let dx12 = |pci, kind| super::Listed { dx12: true, ..listed(pci, kind) };
+        let integrated = dx12(AMD_IGPU, DeviceType::IntegratedGpu);
+        let warp = dx12((0x1414, 0x8c), DeviceType::Cpu);
+        let opengl = listed((0x10de, 0), DeviceType::Other);
+        let pick = |adapters: &[super::Listed], displays: &[super::DisplayGpu]| super::pick_adapter(adapters, displays, None);
+        assert_eq!(pick(&[integrated, warp, opengl], &[panel(NVIDIA)]), Some(2), "OpenGL first");
+        assert_eq!(pick(&[integrated, warp], &[panel(NVIDIA)]), Some(1), "then the processor");
+        assert_eq!(pick(&[integrated], &[panel(NVIDIA)]), Some(0), "alone, it is better than no window");
+        // With a monitor of its own, or where nobody says who has one, it stays first.
+        assert_eq!(pick(&[integrated, warp, opengl], &[panel(NVIDIA), monitor(AMD_IGPU)]), Some(0));
+        assert_eq!(pick(&[integrated, warp, opengl], &[]), Some(0));
+        let nvidia = dx12(NVIDIA, DeviceType::DiscreteGpu);
+        assert_eq!(pick(&[integrated, warp, nvidia], &[panel(NVIDIA)]), Some(2));
     }
 
     const INTEL_IGPU: (u32, u32) = (0x8086, 0xa780);
@@ -1474,7 +1538,7 @@ mod tests {
         // Issue #445: one monitor on the Intel iGPU, one on the NVIDIA card, no built-in panel.
         use eframe::wgpu::DeviceType;
         let desktop =
-            [(INTEL_IGPU.0, INTEL_IGPU.1, DeviceType::IntegratedGpu), (NVIDIA.0, NVIDIA.1, DeviceType::DiscreteGpu), (0, 0, DeviceType::Cpu)];
+            [listed(INTEL_IGPU, DeviceType::IntegratedGpu), listed(NVIDIA, DeviceType::DiscreteGpu), listed((0, 0), DeviceType::Cpu)];
         assert_eq!(super::pick_adapter(&desktop, &[monitor(INTEL_IGPU), monitor(NVIDIA)], None), Some(1));
         assert_eq!(super::pick_adapter(&desktop, &[monitor(NVIDIA), monitor(INTEL_IGPU)], None), Some(1));
         // A GPU driving no display still loses to one that does.
