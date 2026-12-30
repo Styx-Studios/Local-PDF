@@ -262,7 +262,8 @@ pub(crate) fn page_input(
     let pointer = ptr.pos;
     let prep = &mut view.prepare;
 
-    if prep.marquee_before.is_some() && !crate::doc_keys::kept(ui.ctx()) && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
+    if prep.marquee_before.is_some() && !crate::doc_keys::kept(ui.ctx()) && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
+    {
         cancel_marquee(prep);
         out.consumed = true;
         return out;

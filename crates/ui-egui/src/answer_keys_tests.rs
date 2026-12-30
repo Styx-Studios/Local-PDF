@@ -48,7 +48,8 @@ fn let_go(h: &mut App, modifiers: Modifiers, key: Key) {
     h.run_steps(2);
 }
 
-const ANSWERS: [(Modifiers, Key); 4] = [(Modifiers::NONE, Key::Enter), (Modifiers::NONE, Key::Space), (Modifiers::ALT, Key::D), (Modifiers::ALT, Key::N)];
+const ANSWERS: [(Modifiers, Key); 4] =
+    [(Modifiers::NONE, Key::Enter), (Modifiers::NONE, Key::Space), (Modifiers::ALT, Key::D), (Modifiers::ALT, Key::N)];
 
 #[test]
 fn a_key_already_down_does_not_answer_the_question_about_saving() {

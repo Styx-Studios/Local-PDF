@@ -424,7 +424,8 @@ fn text_being_typed_as_the_update_card_comes_up_survives_the_next_backspace() {
     }
     let app = h.state();
     let added = app.session.get(app.views[0].id).unwrap().added();
-    let texts: Vec<_> = added.iter().filter_map(|a| if let localpdf_engine::AddedContent::Text(t) = &a.content { Some(t.text.as_str()) } else { None }).collect();
+    let texts: Vec<_> =
+        added.iter().filter_map(|a| if let localpdf_engine::AddedContent::Text(t) = &a.content { Some(t.text.as_str()) } else { None }).collect();
     assert_eq!(texts, ["Typed"]);
 }
 
@@ -474,7 +475,7 @@ fn the_offer_of_an_update_leaves_when_the_window_is_asked_to_close() {
 
 /// What `code` does to the question about saving besides reading it, taking it away or declaring it.
 fn asks_to_save(code: &str) -> Vec<String> {
-    const READS: [&str; 10] = [".is_some()", ".is_none()", ".take()", "==", "=None;", ":None,", ":Option<", " else{", ",", ")"];
+    const READS: [&str; 11] = [".is_some()", ".is_none()", ".take()", "==", "=None;", ":None,", ":Option<", " else{", "{", ",", ")"];
     let code = crate::system_tests::squeezed(code);
     let uses = code.match_indices("close_request").filter(|(at, name)| {
         let whole = !code[..*at].ends_with(|c: char| c.is_alphanumeric() || c == '_');

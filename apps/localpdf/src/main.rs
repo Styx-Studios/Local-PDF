@@ -1537,8 +1537,7 @@ mod tests {
     fn pick_adapter_prefers_the_discrete_gpu_on_desktops_with_a_monitor_on_each() {
         // Issue #445: one monitor on the Intel iGPU, one on the NVIDIA card, no built-in panel.
         use eframe::wgpu::DeviceType;
-        let desktop =
-            [listed(INTEL_IGPU, DeviceType::IntegratedGpu), listed(NVIDIA, DeviceType::DiscreteGpu), listed((0, 0), DeviceType::Cpu)];
+        let desktop = [listed(INTEL_IGPU, DeviceType::IntegratedGpu), listed(NVIDIA, DeviceType::DiscreteGpu), listed((0, 0), DeviceType::Cpu)];
         assert_eq!(super::pick_adapter(&desktop, &[monitor(INTEL_IGPU), monitor(NVIDIA)], None), Some(1));
         assert_eq!(super::pick_adapter(&desktop, &[monitor(NVIDIA), monitor(INTEL_IGPU)], None), Some(1));
         // A GPU driving no display still loses to one that does.

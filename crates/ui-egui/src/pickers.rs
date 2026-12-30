@@ -366,7 +366,8 @@ mod tests {
         let mut pickers = Pickers::default();
         assert!(!told(&mut pickers, back()), "back from another program");
         let (answer, wait) = std::sync::mpsc::channel::<()>();
-        let worker = pickers.spawn_worker(None, None, async move { wait.recv().map(|()| Vec::new()).unwrap_or_default() }, Box::new(|_, _| {})).unwrap();
+        let worker =
+            pickers.spawn_worker(None, None, async move { wait.recv().map(|()| Vec::new()).unwrap_or_default() }, Box::new(|_, _| {})).unwrap();
         assert!(!told(&mut pickers, Vec::new()), "the panel is still up");
         assert!(told(&mut pickers, back()));
         answer.send(()).unwrap();
