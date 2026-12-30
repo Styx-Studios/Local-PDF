@@ -59,6 +59,7 @@ mod create_multiple_ui;
 mod create_ui;
 mod credits;
 mod crop;
+mod doc_keys;
 mod drag_pointer;
 mod export_ui;
 mod js_ui;
@@ -3164,16 +3165,14 @@ impl LocalPDFApp {
         if !craft_menu::bar::is_open(ctx) && !craft_menu::bar::is_focused(ctx) {
             self.registry_shortcuts(ctx);
         }
-        // (Esc closes a Combine file shown large first.)
-        if self.full_screen && self.combine_tab.preview.is_none() && ctx.input(|i| i.key_pressed(Key::Escape)) {
+        // (Esc closes a menu, or a Combine file shown large, first.)
+        if self.full_screen && !doc_keys::kept(ctx) && ctx.input(|i| i.key_pressed(Key::Escape)) {
             self.set_full_screen(ctx, false);
         }
         if let Some(i) = self.active {
             // Select all belongs to the document or page grid, unless a text field or
             // overlay owns the keyboard. Other canvas shortcuts keep their own handling.
-            if self.dialog.is_none()
-                && !self.palette_open
-                && !ctx.egui_wants_keyboard_input()
+            if doc_keys::free(ctx)
                 && ctx.input_mut(|input| input.consume_shortcut(&egui::KeyboardShortcut::new(egui::Modifiers::COMMAND, Key::A)))
             {
                 if self.is_preparing() {
@@ -3292,7 +3291,7 @@ impl LocalPDFApp {
     /// palette has the keyboard.
     fn tool_keys(&mut self, i: usize, ctx: &egui::Context) {
         use egui::Key;
-        let free = self.dialog.is_none() && !self.palette_open && !ctx.egui_wants_keyboard_input() && self.views[i].forms.focus.is_none();
+        let free = doc_keys::free(ctx) && self.views[i].forms.focus.is_none();
         let (plain, space) = ctx.input(|input| (input.modifiers.is_none(), input.key_down(Key::Space)));
         if let Some(previous) = self.space_hand
             && !space
@@ -3470,6 +3469,7 @@ impl eframe::App for LocalPDFApp {
         // Before anything reads the keyboard: a key still held from an answer, or from a system dialog, is no press.
         let after_dialog = self.pickers.gave_the_keyboard_back(ctx);
         answer_keys::begin_pass(ctx, after_dialog);
+        doc_keys::begin_pass(self, ctx);
         self.window_state.repair(ctx);
         self.dialog_epoch();
         // Notices raised outside `ui` (opened files, OS events, the control channel) translate too.

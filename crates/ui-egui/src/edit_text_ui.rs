@@ -636,7 +636,7 @@ fn crop_input(
         ui.ctx().set_cursor_icon(icon);
     }
     let clicked = |r: Rect| allow_interaction && resp.clicked() && hover_pos.is_some_and(|p| r.contains(p));
-    let keys = |key: egui::Key| allow_interaction && ui.input(|inp| inp.key_pressed(key)) && !ui.ctx().egui_wants_keyboard_input();
+    let keys = |key: egui::Key| allow_interaction && ui.input(|inp| inp.key_pressed(key)) && crate::doc_keys::free(ui.ctx());
     if clicked(done) || keys(egui::Key::Enter) {
         let keep = mode.keep;
         if let Some(s) = view.image_selection.as_mut() {
@@ -1043,7 +1043,7 @@ pub(crate) fn image_input(
         }
         if allow_interaction
             && ui.input(|inp| inp.key_pressed(egui::Key::Delete) || inp.key_pressed(egui::Key::Backspace))
-            && !ui.ctx().egui_wants_keyboard_input()
+            && crate::doc_keys::free(ui.ctx())
         {
             view.image_selection = None;
             view.pending_edit = Some(Edit::EditPageImage { page, index: i, change: localpdf_engine::ImageEdit::Delete });

@@ -514,7 +514,7 @@ pub(crate) fn paint_page(
 
 /// Delete removes the selected item; Escape clears the selection.
 pub(crate) fn keys(ctx: &egui::Context, view: &mut DocView) {
-    if view.content.selected.is_none() || view.content.draft.is_some() || ctx.egui_wants_keyboard_input() {
+    if view.content.selected.is_none() || view.content.draft.is_some() || !crate::doc_keys::free(ctx) {
         return;
     }
     let (del, esc) = ctx.input(|i| (i.key_pressed(egui::Key::Delete) || i.key_pressed(egui::Key::Backspace), i.key_pressed(egui::Key::Escape)));
@@ -884,7 +884,7 @@ impl crate::LocalPDFApp {
     /// browser) places it on the current page, as Add Image does.
     /// Organize Pages keeps ⌘V for pages, Prepare Form for fields, and text fields for text.
     pub(crate) fn paste_image_key(&mut self, i: usize, ctx: &egui::Context, pasted: bool) {
-        let free = self.dialog.is_none() && !self.palette_open && !ctx.egui_wants_keyboard_input();
+        let free = crate::doc_keys::free(ctx);
         let Some(view) = self.views.get(i) else { return };
         if !pasted || !free || view.organize || view.forms.focus.is_some() || self.is_preparing() {
             return;

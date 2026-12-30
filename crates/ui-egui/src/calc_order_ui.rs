@@ -541,8 +541,7 @@ pub(crate) fn panel(app: &mut LocalPDFApp, ui: &mut egui::Ui, t: &Tokens) {
     if editable
         && let Some(k) = place
         && !ctx.text_edit_focused()
-        && !egui::Popup::is_any_open(&ctx)
-        && ctx.memory(|m| m.top_modal_layer().is_none())
+        && !crate::doc_keys::kept(&ctx)
     {
         let (up, down) =
             ctx.input_mut(|i| (i.consume_key(egui::Modifiers::ALT, egui::Key::ArrowUp), i.consume_key(egui::Modifiers::ALT, egui::Key::ArrowDown)));

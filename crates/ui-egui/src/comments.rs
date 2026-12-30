@@ -818,7 +818,7 @@ pub(crate) fn page_input(ui: &egui::Ui, resp: &egui::Response, cx: &PageCx<'_>, 
     let draw_grab = draw_grabs(cx, view);
     let caret_text = if cx.tool == QuickTool::Comment(CommentTool::Caret) { view.page_text(cx.page) } else { None };
     let cv = &mut view.comments;
-    if cv.gesture.is_some() && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
+    if cv.gesture.is_some() && !crate::doc_keys::kept(ui.ctx()) && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
         cv.gesture = None;
         cv.cancelled_drag = true;
         return true;
@@ -902,11 +902,11 @@ pub(crate) fn page_input(ui: &egui::Ui, resp: &egui::Response, cx: &PageCx<'_>, 
             if over_page {
                 ui.ctx().set_cursor_icon(egui::CursorIcon::Crosshair);
             }
-            let finish = resp.double_clicked() || ui.input(|i| i.key_pressed(egui::Key::Enter));
+            let finish = resp.double_clicked() || !crate::doc_keys::kept(ui.ctx()) && ui.input(|i| i.key_pressed(egui::Key::Enter));
             // Backspace (or Delete) takes back the last point, e.g. after a wrong click; Undo does too.
             // Only while a drawing is in progress: otherwise Delete belongs to the selected comment.
             if matches!(cv.gesture, Some(Gesture::Draw { page, .. }) if page == cx.page)
-                && !ui.ctx().egui_wants_keyboard_input()
+                && crate::doc_keys::free(ui.ctx())
                 && ui.input_mut(|i| {
                     i.consume_key(egui::Modifiers::NONE, egui::Key::Backspace) || i.consume_key(egui::Modifiers::NONE, egui::Key::Delete)
                 })
@@ -1849,12 +1849,12 @@ pub(crate) fn page_rotation(info: &DocInfo, page: usize) -> i64 {
     info.pages.get(page).map_or(0, |p| i64::from(p.rotation))
 }
 
-/// Delete / Escape handling for comments (only while no text field has focus).
+/// Delete / Escape handling for comments.
 pub(crate) fn keys(ctx: &egui::Context, view: &mut DocView, tool: &mut QuickTool, allowed: bool) {
     if !ctx.input(|i| i.pointer.any_down()) {
         view.comments.cancelled_drag = false;
     }
-    if ctx.egui_wants_keyboard_input() {
+    if !crate::doc_keys::free(ctx) {
         return;
     }
     let cv = &mut view.comments;
@@ -1879,7 +1879,7 @@ pub(crate) fn keys(ctx: &egui::Context, view: &mut DocView, tool: &mut QuickTool
 /// the view scrolls or turns the page with them. Each press is one undo step. Text markup stays
 /// with its text, and a locked comment where it is.
 pub(crate) fn nudge_keys(ctx: &egui::Context, view: &mut DocView, info: &DocInfo) {
-    if ctx.egui_wants_keyboard_input() || view.pending_edit.is_some() {
+    if !crate::doc_keys::free(ctx) || view.pending_edit.is_some() {
         return;
     }
     let cv = &view.comments;

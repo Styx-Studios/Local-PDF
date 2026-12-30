@@ -981,6 +981,7 @@ fn unlock_prompt(app: &mut LocalPDFApp, ctx: &egui::Context) {
     let id = egui::Id::unique("combine-unlock");
     let question = egui::Id::unique(("combine-unlock", &prompt.rows));
     let turn = crate::answer_keys::asking(ctx, egui::LayerId::new(egui::Order::Foreground, id), id, question);
+    crate::doc_keys::menu(ctx);
     let area = egui::Area::new(id).order(egui::Order::Foreground).fixed_pos(prompt.at).show(ctx, |ui| {
         egui::Frame::popup(ui.style()).inner_margin(egui::Margin::same(14)).show(ui, |ui| {
             ui.set_width(340.0);
@@ -1105,7 +1106,7 @@ pub(crate) fn keyboard(ui: &egui::Ui, n: usize, any_selected: bool, grid_columns
     // A focused card or button still leaves the arrows to the list; a text field, an open menu
     // or a dialog doesn't.
     let ctx = ui.ctx();
-    if n == 0 || ctx.text_edit_focused() || egui::Popup::is_any_open(ctx) || ctx.memory(|m| m.top_modal_layer().is_some()) {
+    if n == 0 || ctx.text_edit_focused() || crate::doc_keys::kept(ctx) {
         return None;
     }
     use egui::Key;
@@ -1154,7 +1155,7 @@ fn zoom_keys(ui: &egui::Ui, zoom: f32) -> Option<f32> {
     use crate::combine_grid::zoom_step;
     use egui::{Key, KeyboardShortcut};
     let ctx = ui.ctx();
-    if ctx.text_edit_focused() || egui::Popup::is_any_open(ctx) || ctx.memory(|m| m.top_modal_layer().is_some()) {
+    if ctx.text_edit_focused() || crate::doc_keys::kept(ctx) {
         return None;
     }
     // All of them are taken (several can arrive in one slow frame), so none is left for egui to

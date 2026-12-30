@@ -137,7 +137,7 @@ pub(crate) fn paint(painter: &egui::Painter, xf: &PageXform, page: usize, info: 
 
 /// Delete removes the selected link; Escape clears the selection.
 pub(crate) fn keys(ctx: &egui::Context, view: &mut DocView) {
-    if view.links.selected.is_none() || ctx.egui_wants_keyboard_input() {
+    if view.links.selected.is_none() || !crate::doc_keys::free(ctx) {
         return;
     }
     let (del, esc) = ctx.input(|i| (i.key_pressed(egui::Key::Delete) || i.key_pressed(egui::Key::Backspace), i.key_pressed(egui::Key::Escape)));

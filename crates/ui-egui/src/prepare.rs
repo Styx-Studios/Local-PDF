@@ -262,7 +262,7 @@ pub(crate) fn page_input(
     let pointer = ptr.pos;
     let prep = &mut view.prepare;
 
-    if prep.marquee_before.is_some() && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
+    if prep.marquee_before.is_some() && !crate::doc_keys::kept(ui.ctx()) && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
         cancel_marquee(prep);
         out.consumed = true;
         return out;
@@ -625,7 +625,7 @@ pub(crate) fn delete_selected(view: &mut DocView) -> Option<Edit> {
 /// are consumed before the view turns the page with them; one press is one undo step.
 pub(crate) fn nudge_keys(ctx: &egui::Context, view: &mut DocView, doc: &Document) {
     // `consume_key` lets an extra Alt through, and Alt+↑/↓ belongs to Calculation order's move.
-    if ctx.egui_wants_keyboard_input() || view.prepare.grab.is_some() || ctx.input(|i| i.modifiers.alt) {
+    if !crate::doc_keys::free(ctx) || view.prepare.grab.is_some() || ctx.input(|i| i.modifiers.alt) {
         return;
     }
     let Some((name, wi)) = view.prepare.selected.clone() else { return };
@@ -686,7 +686,7 @@ fn cancel_marquee(prep: &mut PrepareView) {
 }
 
 pub(crate) fn keys(ctx: &egui::Context, view: &mut DocView) {
-    if ctx.egui_wants_keyboard_input() {
+    if !crate::doc_keys::free(ctx) {
         return;
     }
     if view.prepare.marquee_before.is_some() && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {

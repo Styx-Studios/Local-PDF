@@ -156,7 +156,7 @@ impl LocalPDFApp {
     /// ⌘C / Ctrl+C copies the selected picture in its original format; Escape deselects it.
     pub(crate) fn image_pick_keys(&mut self, i: usize, ctx: &egui::Context) {
         let Some(picked) = self.views.get(i).and_then(|v| v.picked_image) else { return };
-        if ctx.egui_wants_keyboard_input() {
+        if !crate::doc_keys::free(ctx) {
             return;
         }
         if ctx.input(|inp| inp.key_pressed(egui::Key::Escape)) {

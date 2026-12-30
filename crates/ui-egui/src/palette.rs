@@ -155,6 +155,7 @@ pub fn show(app: &mut LocalPDFApp, ctx: &egui::Context) {
         return;
     }
     let mut chosen: Option<(Option<&'static str>, Option<&'static str>)> = None;
+    crate::doc_keys::menu(ctx);
     let area_response = egui::Area::new(egui::Id::unique("palette"))
         .order(egui::Order::Foreground)
         .pivot(Align2::CENTER_TOP)

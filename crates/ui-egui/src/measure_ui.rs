@@ -187,8 +187,8 @@ pub(crate) fn page_input(
         state.cancel();
         state.tool = Some(tool);
     }
-    // Keys belong to a focused text field (the label, unit or viewport name) when there is one.
-    let typing = ui.ctx().egui_wants_keyboard_input();
+    // Keys belong to a focused text field (the label, unit or viewport name) when there is one, or to an open menu.
+    let typing = !crate::doc_keys::free(ui.ctx());
     if !typing && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
         state.cancel();
     }

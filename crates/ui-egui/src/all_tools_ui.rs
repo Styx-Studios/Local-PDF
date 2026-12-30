@@ -45,7 +45,7 @@ fn matches(query: &str, group: &ToolGroup) -> Option<Vec<&'static str>> {
 pub fn show(app: &mut LocalPDFApp, ui: &mut egui::Ui) {
     let t = Tokens::get(ui.ctx());
     // A dialog, prompt or the command palette over the view owns Escape.
-    if !app.modal_open() && !app.palette_open && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+    if !crate::doc_keys::kept(ui.ctx()) && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
         app.all_tools_full = false;
         return;
     }
