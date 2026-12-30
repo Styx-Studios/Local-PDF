@@ -526,16 +526,16 @@ fn the_palette_opens_in_full_screen_and_escape_still_leaves_it() {
     assert!(!h.state().full_screen, "Escape leaves full screen");
 }
 
-/// The settings of the AI hold the keyboard as a dialog: in full screen they are drawn like the others.
+/// The palette opens the settings of the AI, which are drawn in full screen like the dialogs.
 #[test]
 fn the_settings_of_the_ai_show_in_full_screen() {
     let mut h = harness();
     h.key_press_modifiers(Modifiers::COMMAND, Key::L);
     h.run_steps(2);
-    assert!(h.ctx.memory(|m| m.top_modal_layer().is_none()));
+    assert!(h.query_by_label("Base URL").is_none());
     h.state_mut().ai.settings_open = true;
     h.run_steps(3);
-    assert!(h.state().full_screen && h.ctx.memory(|m| m.top_modal_layer().is_some()));
+    assert!(h.state().full_screen && h.query_all_by_label("Base URL").next().is_some());
 }
 
 #[test]

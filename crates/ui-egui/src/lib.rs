@@ -2168,7 +2168,8 @@ impl LocalPDFApp {
 
     /// A dialog or prompt is open over the window: the keyboard is its own, and nothing may act
     /// on the document underneath it. The update's card and the other modals no state here tells
-    /// of are seen as egui last drew them.
+    /// of are seen as egui last drew them; the rest are gone as soon as their state is, or what waits
+    /// for them (a file being opened) would wait for another frame, which nothing asks for.
     pub(crate) fn modal_open(&self) -> bool {
         self.dialog.is_some()
             || self.close_request.is_some()
@@ -2178,7 +2179,10 @@ impl LocalPDFApp {
             || self.pending_remote_link.is_some()
             || self.pending_full_screen.is_some()
             || self.updates.open
-            || self.ctx.as_ref().is_some_and(|ctx| ctx.memory(|m| m.top_modal_layer().is_some()))
+            || self.ctx.as_ref().is_some_and(|ctx| {
+                let drawn = ctx.memory(|m| m.top_modal_layer());
+                drawn.is_some_and(|layer| !widgets::is_question(ctx, layer))
+            })
     }
 
     /// Enable the UI control channel on `ctx` (opt-in; see [`control`]). Returns a client that
@@ -3681,7 +3685,7 @@ impl eframe::App for LocalPDFApp {
                     }
                 }
             });
-            // What holds the keyboard has to be on the screen: the palette, and the settings of the AI.
+            // The palette holds the keyboard, so it has to be on the screen, and so does what it can open.
             palette::show(self, &ctx);
             ai_ui::show(self, &ctx);
             dialogs::show(self, &ctx);

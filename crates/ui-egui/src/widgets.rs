@@ -52,6 +52,11 @@ pub fn show_question<R>(ctx: &egui::Context, id: &str, question: egui::Id, conte
     })
 }
 
+/// Whether [`show_question`] draws the modal at `layer`: the app has a state for each of those (`modal_open`).
+pub(crate) fn is_question(ctx: &egui::Context, layer: egui::LayerId) -> bool {
+    ctx.data(|d| d.get_temp::<egui::Rect>(layer.id.with("card"))).is_some()
+}
+
 /// Enter in a one-line field of the open [`crate::Dialog`] that has just lost the focus to it, as the dialog's OK.
 pub(crate) fn dialog_enter(ctx: &egui::Context) -> bool {
     crate::answer_keys::enter(ctx, crate::answer_keys::turn_of(ctx, egui::Id::unique("dialog")))

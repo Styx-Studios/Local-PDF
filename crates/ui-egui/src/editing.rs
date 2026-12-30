@@ -1005,6 +1005,8 @@ impl LocalPDFApp {
         if !self.allow_quit && self.first_dirty().is_some() {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             self.ask_to_save(CloseRequest::Quit);
+            // Asked for again, even if the question was seen before: the window may have been minimized with it.
+            self.save_prompt_seen = false;
         } else {
             // A clean quit: nothing is left to recover.
             self.shutdown_recovery();
@@ -1556,7 +1558,9 @@ mod tests {
         let id = app.views[0].id;
         let added = app.session.get(id).unwrap().added();
         assert_eq!(added.len(), 1, "the open text box was committed before the save");
-        assert!(app.views[0].content.draft.is_none());
+        // It stays open for whoever goes on typing, over the item it is now, and holds nothing more to save.
+        assert_eq!(app.views[0].content.draft.as_ref().map(|d| d.index), Some(Some(0)));
+        assert!(!app.has_unsaved_work(0));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -1867,6 +1871,7 @@ mod attention_tests {
                 assert_eq!(sent.contains(&command), unsaved, "{command:?}");
             }
             assert!(!hidden(&mut app, false).contains(&Minimized(false)), "minimized again by the person, it stays");
+            assert_eq!(hidden(&mut app, true).contains(&Minimized(false)), unsaved, "until the next Close");
         }
     }
 

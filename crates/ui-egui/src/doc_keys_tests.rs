@@ -19,7 +19,9 @@ const SELECTED: [&str; 6] = ["comment", "added text", "link", "field", "object",
 fn selected(kind: &str) -> (App, Arc<AtomicBool>) {
     let mut app = LocalPDFApp::new();
     app.set_option("language", "en").unwrap();
-    app.open_bytes("form.pdf", None, include_bytes!("../tests/data/form.pdf").to_vec()).unwrap();
+    // The text of the page is an object only where the page has text.
+    let file = if kind == "object" { crate::pickers::tests::text_pdf("Already there") } else { include_bytes!("../tests/data/form.pdf").to_vec() };
+    app.open_bytes("form.pdf", None, file).unwrap();
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |_cc| app);
     h.run_steps(4);
     let app = h.state_mut();

@@ -1280,11 +1280,11 @@ fn the_window_buttons_work_over_a_dialog() {
     });
     h.run_steps(3);
     let asked = |h: &mut Harness<'static, LocalPDFApp>, label: &str| {
-        let at = h.get_by_label(label).rect().center();
-        h.drag_at(at);
-        h.drop_at(at);
+        let pos = h.get_by_label(label).rect().center();
         let mut commands = Vec::new();
-        for _ in 0..4 {
+        // An event to a step: of the steps of one call only the last output is kept.
+        for pressed in [true, false] {
+            h.event(egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE });
             h.step();
             commands.extend(h.output().viewport_output.values().flat_map(|v| v.commands.iter().cloned()));
         }

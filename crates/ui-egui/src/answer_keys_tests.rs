@@ -165,7 +165,8 @@ fn enter_held_does_not_apply_the_redactions_it_asked_about() {
     h.key_down(Key::Enter);
     h.run_steps(1);
     assert!(h.state_mut().execute("redact.apply"));
-    h.run_steps(1);
+    // egui measures a new modal in its first pass, and shows it in the next one.
+    h.run_steps(2);
     assert_eq!(h.state().dialog, Some(Dialog::RedactApply));
     h.get_by_label("Apply").focus();
     hold(&mut h, Modifiers::NONE, Key::Enter);

@@ -294,7 +294,7 @@ impl LocalPDFApp {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     fn record(into: &Arc<Mutex<Vec<PathBuf>>>) -> Then {
@@ -486,7 +486,7 @@ mod tests {
 
     /// A one-page document showing `text`, with an unencoded content stream long enough that
     /// Reduce File Size makes a smaller copy (it saves none otherwise).
-    fn text_pdf(text: &str) -> Vec<u8> {
+    pub(crate) fn text_pdf(text: &str) -> Vec<u8> {
         let content = format!("BT /F1 12 Tf 20 250 Td ({text}) Tj ET\n{}", "q Q\n".repeat(500));
         let objs = [
             "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
