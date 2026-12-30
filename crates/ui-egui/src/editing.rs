@@ -1022,9 +1022,16 @@ impl LocalPDFApp {
     /// asks nothing, and neither does leaving it open: the user has seen it. Each document asked
     /// about when quitting is a new question, so one that opens in the background asks even after
     /// a question the user saw; a request that still stands carries over to it.
+    ///
+    /// A minimized window (closed from the taskbar) comes back: nothing is drawn in it, and the close would seem to do
+    /// nothing until somebody restored it.
     pub(crate) fn attend_save_prompt(&mut self, ctx: &egui::Context) {
         let open = self.close_request.is_some();
         let focused = ctx.input(|i| i.focused);
+        if open && !self.save_prompt_seen && ctx.input(|i| i.viewport().minimized) == Some(true) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+            ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+        }
         if self.save_prompt_attention {
             if focused || !open {
                 ctx.send_viewport_cmd(egui::ViewportCommand::RequestUserAttention(egui::UserAttentionType::Reset));
@@ -1828,6 +1835,39 @@ mod attention_tests {
             .flat_map(|v| v.commands.iter())
             .filter_map(|c| if let egui::ViewportCommand::RequestUserAttention(a) = c { Some(*a) } else { None })
             .collect()
+    }
+
+    /// Close on the taskbar button of a minimized window: the app runs without drawing, so the question about an unsaved
+    /// document brings the window back, once. With nothing to ask it closes as it is.
+    #[test]
+    fn the_close_of_a_minimized_window_brings_its_question_to_the_screen() {
+        use egui::ViewportCommand::{CancelClose, Focus, Minimized};
+        for unsaved in [true, false] {
+            let ctx = egui::Context::default();
+            let mut app = LocalPDFApp::new();
+            let bytes = app.session.create_blank(200.0, 300.0, 1).unwrap();
+            app.open_bytes("a.pdf", None, bytes.as_ref().clone()).unwrap();
+            if unsaved {
+                assert!(app.apply_edit(localpdf_engine::Edit::RotatePages { pages: vec![0], degrees: 90 }));
+            }
+            let mut hidden = |app: &mut LocalPDFApp, close: bool| {
+                let mut input = egui::RawInput { focused: false, ..Default::default() };
+                let window = input.viewports.entry(egui::ViewportId::ROOT).or_default();
+                window.minimized = Some(true);
+                window.events = if close { vec![egui::ViewportEvent::Close] } else { Vec::new() };
+                let mut output = ctx.run_logic(&input, |ctx| {
+                    app.guard_quit(ctx);
+                    app.attend_save_prompt(ctx);
+                });
+                output.viewport_commands.remove(&egui::ViewportId::ROOT).unwrap_or_default()
+            };
+            let sent = hidden(&mut app, true);
+            assert_eq!(app.close_request.is_some(), unsaved);
+            for command in [CancelClose, Minimized(false), Focus] {
+                assert_eq!(sent.contains(&command), unsaved, "{command:?}");
+            }
+            assert!(!hidden(&mut app, false).contains(&Minimized(false)), "minimized again by the person, it stays");
+        }
     }
 
     /// A save that finishes after a newer "save changes?" question opened in front, and after the
