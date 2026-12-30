@@ -24,8 +24,15 @@ pub struct PendingOverwrite {
     pub id: localpdf_engine::DocId,
     pub dest: String,
     target: SaveTarget,
-    /// What was to run once the document is written (close its tab, quit).
+    then: Then,
+}
+
+/// What a save goes on to.
+struct Then {
+    /// Runs once the document is written (closes its tab, quits).
     after: Box<dyn FnOnce(&mut LocalPDFApp) + Send>,
+    /// The close it is part of, which asks again when the document can't be written.
+    closing: Option<CloseRequest>,
 }
 
 /// Where Save writes.
@@ -673,6 +680,10 @@ impl LocalPDFApp {
     /// [`Self::save_view`], then `after` once the document is written: now, or on a later frame
     /// when the user had to choose where. `after` never runs when the save fails or is cancelled.
     pub(crate) fn save_then(&mut self, index: usize, target: SaveTarget, after: impl FnOnce(&mut Self) + Send + 'static) -> bool {
+        self.save_and(index, target, Then { after: Box::new(after), closing: None })
+    }
+
+    fn save_and(&mut self, index: usize, target: SaveTarget, then: Then) -> bool {
         // What's typed in a field is part of what's saved (#166).
         if let Some(id) = self.views.get(index).map(|v| v.id)
             && !self.commit_typing_to_save(id)
@@ -695,12 +706,12 @@ impl LocalPDFApp {
                     let dialog = in_document_folder(dialog, doc_path.as_deref());
                     // The bytes are taken once the user has chosen, so edits made meanwhile are saved too.
                     self.ask_one(crate::pickers::Ask::Save(dialog), None, move |app, dest| {
-                        app.save_doc_to_then(id, &dest.to_string_lossy(), target, Box::new(after));
+                        app.save_doc_to_then(id, &dest.to_string_lossy(), target, then);
                     });
                     return false;
                 }
             };
-            self.save_doc_to_then(id, &destination, target, Box::new(after))
+            self.save_doc_to_then(id, &destination, target, then)
         }
     }
 
@@ -709,33 +720,53 @@ impl LocalPDFApp {
     /// since the open or the last save, #2166), it asks first: the save waits in
     /// `pending_overwrite` behind [`Dialog::OverwriteChanged`](crate::Dialog::OverwriteChanged).
     /// Returns `true` if written now.
-    fn save_doc_to_then(&mut self, id: localpdf_engine::DocId, dest: &str, target: SaveTarget, after: Box<dyn FnOnce(&mut Self) + Send>) -> bool {
+    fn save_doc_to_then(&mut self, id: localpdf_engine::DocId, dest: &str, target: SaveTarget, then: Then) -> bool {
         let own = self.session.get(id).and_then(|d| d.path.as_deref()).is_some_and(|p| crate::same_file(p, dest));
         if own && self.watch.disk_differs(id, dest, self.session.get(id).map(|d| d.saved_bytes())) {
-            self.pending_overwrite = Some(PendingOverwrite { id, dest: dest.to_string(), target, after });
+            self.pending_overwrite = Some(PendingOverwrite { id, dest: dest.to_string(), target, then });
             self.dialog = Some(crate::Dialog::OverwriteChanged);
+            return false;
+        }
+        self.save_doc_to_and(id, dest, target, then)
+    }
+
+    /// [`Self::save_doc_to`], then what `then` says.
+    fn save_doc_to_and(&mut self, id: localpdf_engine::DocId, dest: &str, target: SaveTarget, then: Then) -> bool {
+        // A field that refuses what was typed is on the screen with it, to be put right there: no question over it.
+        if !self.commit_typing_to_save(id) {
             return false;
         }
         let saved = self.save_doc_to(id, dest, target);
         if saved {
-            after(self);
+            (then.after)(self);
+        } else if let Some(request) = then.closing {
+            self.ask_again(id, request);
         }
         saved
+    }
+
+    /// The Save of a close did not keep document `id`: nothing closed, and the question comes back with the reason, which
+    /// was just shown as a notice.
+    fn ask_again(&mut self, id: localpdf_engine::DocId, request: CloseRequest) {
+        if self.asked_about(request).and_then(|i| self.views.get(i)).is_none_or(|view| view.id != id) {
+            return;
+        }
+        self.close_failures += 1;
+        self.close_failed = self.toast.take().map(|(why, _)| (id, why));
+        self.ask_to_save(request);
     }
 
     /// The dialog's Save anyway: write over the changed file.
     pub(crate) fn overwrite_changed_file(&mut self) {
         let Some(p) = self.pending_overwrite.take() else { return };
-        if self.save_doc_to(p.id, &p.dest, p.target) {
-            (p.after)(self);
-        }
+        self.save_doc_to_and(p.id, &p.dest, p.target, p.then);
     }
 
     /// The dialog's Save as…: leave the file on disk as it is and ask where to put this version.
     pub(crate) fn save_changed_file_elsewhere(&mut self) {
         let Some(p) = self.pending_overwrite.take() else { return };
         if let Some(index) = self.views.iter().position(|v| v.id == p.id) {
-            self.save_then(index, SaveTarget::As, p.after);
+            self.save_and(index, SaveTarget::As, p.then);
         }
     }
 
@@ -860,6 +891,7 @@ impl LocalPDFApp {
         let Some(req) = self.close_request.take() else { return };
         // The next question (another dirty document) starts on Save again.
         self.save_prompt_button = Default::default();
+        self.close_failed = None;
         let index = match req {
             CloseRequest::Tab(id) => match self.views.iter().position(|v| v.id == id) {
                 Some(i) => i,
@@ -891,19 +923,21 @@ impl LocalPDFApp {
                 // Bring the document forward: what's typed in its form is committed and saved
                 // with it, and a field that rejects the value is shown where the user can fix it.
                 self.active = Some(index);
-                // What the question was also about; the reason for what can't be kept is on the screen, and nothing closes.
+                // What the question was also about.
                 if !self.commit_drafts() {
+                    self.ask_again(id, req);
                     return;
                 }
                 // Close only once the save has actually been written, which may be on a later
-                // frame when the user has to choose where. A failed or cancelled save keeps the
-                // document open.
+                // frame when the user has to choose where. A cancelled save keeps the document
+                // open, and one that fails asks again.
                 let ctx = ctx.clone();
-                self.save_then(index, SaveTarget::InPlace, move |app| {
+                let after = move |app: &mut Self| {
                     if let Some(i) = app.views.iter().position(|v| v.id == id) {
                         app.close_and_continue(&ctx, i, req);
                     }
-                });
+                };
+                self.save_and(index, SaveTarget::InPlace, Then { after: Box::new(after), closing: Some(req) });
             }
         }
     }

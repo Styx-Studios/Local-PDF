@@ -1718,10 +1718,10 @@ impl PromptButton {
 ///
 /// Only a key that goes down after the prompt about `document` was on the screen, with nothing over it, answers
 /// (`answer_keys.rs`): not the one still held from the question before, nor the one that asked to close.
-pub(crate) fn save_prompt_key(ctx: &egui::Context, document: localpdf_engine::DocId, chosen: &mut PromptButton) -> Option<Option<bool>> {
+pub(crate) fn save_prompt_key(ctx: &egui::Context, question: egui::Id, chosen: &mut PromptButton) -> Option<Option<bool>> {
     use crate::answer_keys::{Turn, take_press, turn_ahead};
     use egui::{Key, Modifiers};
-    if turn_ahead(ctx, egui::Id::unique(SAVE_PROMPT), save_question(document)) != Turn::Ours {
+    if turn_ahead(ctx, egui::Id::unique(SAVE_PROMPT), question) != Turn::Ours {
         return None;
     }
     if take_press(ctx, Modifiers::NONE, Key::Enter) || take_press(ctx, Modifiers::NONE, Key::Space) {
@@ -1751,9 +1751,9 @@ pub(crate) fn save_prompt_key(ctx: &egui::Context, document: localpdf_engine::Do
 
 const SAVE_PROMPT: &str = "save_prompt";
 
-/// "Save changes?" about `document`: about the next one it is another question.
-fn save_question(document: localpdf_engine::DocId) -> egui::Id {
-    egui::Id::unique((SAVE_PROMPT, document))
+/// "Save changes?" about `document`: about the next one it is another question, and so it is after a Save that failed.
+pub(crate) fn save_question(document: localpdf_engine::DocId, failures: u64) -> egui::Id {
+    egui::Id::unique((SAVE_PROMPT, document, failures))
 }
 
 /// "Save changes?" when closing a tab or quitting with unsaved edits.
@@ -1770,7 +1770,7 @@ fn save_prompt(app: &mut LocalPDFApp, ctx: &egui::Context) {
     // the prompt taller than the window (#236); 80 characters wrap to a few lines.
     let shown = shorten_middle(&name, 80);
     let mut choice: Option<Option<bool>> = None;
-    let modal = widgets::show_question(ctx, SAVE_PROMPT, save_question(document), |ui| {
+    let modal = widgets::show_question(ctx, SAVE_PROMPT, save_question(document, app.close_failures), |ui| {
         ui.set_width(420.0);
         ui.horizontal(|ui| {
             ui.add(crate::icons::image("save", 22.0, t.accent));
@@ -1786,6 +1786,10 @@ fn save_prompt(app: &mut LocalPDFApp, ctx: &egui::Context) {
             }
         });
         ui.add_space(6.0);
+        if let Some((_, why)) = app.close_failed.as_ref().filter(|(failed, _)| *failed == document) {
+            ui.add(egui::Label::new(egui::RichText::new(shorten_middle(why, 400)).color(crate::content_ui::UNDRAWABLE)).wrap());
+            ui.add_space(6.0);
+        }
         ui.label(egui::RichText::new(tl!("Your changes will be lost if you don't save them.")).color(t.text_muted));
         ui.add_space(14.0);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {

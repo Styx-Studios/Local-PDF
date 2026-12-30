@@ -97,8 +97,11 @@ printers (`crates/automation` and `craft-print`).
   written, or a measurement begun, in the document in front; a request to the AI; printing, exporting, OCR, optimizing, an action, a copy of the whole text.
   Everything there ends by itself or is on the screen. Background work that says nothing new for 10 minutes stops counting.
 - **What was begun counts as a change of the document** in every close (`drafts.rs`, `has_unsaved_work`): a comment typed, on
-  the page or in the open panel, and a measurement with the points it needs. Save makes the edits before it writes; when the
-  document refuses one, it stays as it was, the reason shows and nothing closes. A save in the middle of the work leaves it alone.
+  the page or in the open panel, and a measurement with the points it needs. Save makes the edits before it writes, as one step to
+  undo; when the document refuses them, all stays as it was. A save in the middle of the work leaves it alone, and the text
+  being typed on the page open with its cursor.
+- **A Save that fails while closing** asks again with the reason (`ask_again`), as a new question: the key that answered the
+  last one doesn't answer it. A field that refuses what was typed is shown instead, to be put right there.
 - **The app's question about saving** goes through `ask_to_save`, which puts away what would cover it or take its keys: the
   update's offer, open menus and lists, the palette.
   If the document changes after an update was accepted, that question comes up as in any close, and the update waits for the
@@ -118,6 +121,9 @@ printers (`crates/automation` and `craft-print`).
 - **One question per key press** (`answer_keys.rs`): Enter, Space, Esc and the letters answer a question only when pressed
   after it came up. A key held from the question before, from the button that opened it or from a dialog of the system
   answers nothing. A new `Modal` goes through `widgets::show_modal` or `show_question`; a test counts them.
+- **A shortcut held down runs once** (`registry_shortcuts`), but for undo, redo and the steps through tabs and views
+  (`REPEATED`). A plain key that deletes and leaves something else to delete in its place uses `answer_keys::take_press`.
+- **What holds the keyboard is drawn in full screen too:** that branch of `ui` has its own list of what it draws.
 - **The document hears plain keys through `doc_keys.rs` alone** (`free`, `kept`): never with a dialog or a menu open, even
   with nothing focused. A new `egui::Area` has to be placed in its lists, and one that is a menu calls `doc_keys::menu`.
 - **`Esc` ends an edit on the page and keeps the text**, as a click outside does; undo gives it up. A form field is the

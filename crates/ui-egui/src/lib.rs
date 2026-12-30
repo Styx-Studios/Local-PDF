@@ -764,6 +764,10 @@ pub struct LocalPDFApp {
     pub close_request: Option<CloseRequest>,
     /// The button of the "save changes?" question the keyboard has chosen; Save when it opens.
     pub(crate) save_prompt_button: dialogs::PromptButton,
+    /// Why the Save of that question did not keep the document it names: the question is back, with the reason.
+    pub(crate) close_failed: Option<(DocId, String)>,
+    /// How many times it came back, each time as another question: the key that answered the last one doesn't answer it.
+    pub(crate) close_failures: u64,
     /// `attend_save_prompt` has seen the pending "save changes?" question. It is false again once
     /// the question is answered, so the next document's question is told apart from it.
     save_prompt_seen: bool,
@@ -1153,6 +1157,8 @@ impl LocalPDFApp {
             os_events: None,
             close_request: None,
             save_prompt_button: Default::default(),
+            close_failed: None,
+            close_failures: 0,
             save_prompt_seen: false,
             save_prompt_attention: false,
             pending_overwrite: None,
@@ -3154,7 +3160,8 @@ impl LocalPDFApp {
             let document = self.asked_about(request).and_then(|i| self.views.get(i)).map(|view| view.id);
             if !covered
                 && let Some(document) = document
-                && let Some(choice) = dialogs::save_prompt_key(ctx, document, &mut self.save_prompt_button)
+                && let Some(choice) =
+                    dialogs::save_prompt_key(ctx, dialogs::save_question(document, self.close_failures), &mut self.save_prompt_button)
             {
                 self.resolve_close(ctx, choice);
             }

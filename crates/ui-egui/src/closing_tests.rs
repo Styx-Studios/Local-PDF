@@ -583,6 +583,63 @@ fn a_close_asks_about_what_was_begun_and_save_keeps_it() {
     }
 }
 
+/// A Save that can't write the file loses nothing and leaves nobody guessing: the question is back with the reason, the key
+/// that answered it doesn't answer again, and once the file can be written the same answer closes the tab.
+#[test]
+fn a_save_that_fails_while_closing_asks_again_with_the_reason() {
+    use egui::{Key, Modifiers};
+    for quit in [false, true] {
+        let folder = Folder::new();
+        let mut app = on_the_disk(&folder);
+        change(&mut app);
+        app.save_override = Some(folder.0.join("not there").join("begun.pdf").to_string_lossy().into_owned());
+        let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1200.0, 900.0)).build_eframe(move |_cc| app);
+        h.run_steps(3);
+        if quit {
+            assert!(!quits(h.state_mut()));
+        } else {
+            h.state_mut().request_close_tab(0);
+        }
+        h.run_steps(3);
+        assert!(h.query_by_label_contains("Couldn't save").is_none());
+        let asked = h.state().close_request;
+        for _ in 0..5 {
+            h.key_down(Key::Enter);
+            h.run_steps(1);
+        }
+        assert_eq!((h.state().close_request, h.state().close_failures), (asked, 1), "one press, one try");
+        assert!(h.state().first_dirty().is_some() && h.state().toast.is_none());
+        h.get_by_label_contains("Couldn't save");
+        h.key_up(Key::Enter);
+        h.run_steps(2);
+        h.state_mut().save_override = None;
+        h.key_press_modifiers(Modifiers::NONE, Key::Enter);
+        h.run_steps(3);
+        assert!(h.state().close_request.is_none() && h.state().views.is_empty(), "written this time");
+    }
+}
+
+/// Cancelled, the question leaves with its reason. A save of its own that fails asks nothing.
+#[test]
+fn the_reason_of_a_failed_close_goes_with_its_question() {
+    let folder = Folder::new();
+    let mut app = on_the_disk(&folder);
+    change(&mut app);
+    app.save_override = Some(folder.0.join("not there").join("begun.pdf").to_string_lossy().into_owned());
+    assert!(!app.save_active(SaveTarget::InPlace));
+    assert!(app.close_request.is_none() && app.toast.is_some());
+    app.request_close_tab(0);
+    app.resolve_close(&egui::Context::default(), Some(true));
+    assert!(app.close_request.is_some() && app.close_failed.is_some());
+    app.resolve_close(&egui::Context::default(), None);
+    assert!(app.close_request.is_none() && app.close_failed.is_none() && app.views.len() == 1);
+    // What was begun and the document refuses: the question again, and it stays begun.
+    app.views[0].comments.composer = Some(Composer { page: 99, ..note("Typed") });
+    app.request_close_tab(0);
+    app.resolve_close(&egui::Context::default(), Some(true));
+    assert!(app.close_request.is_some() && app.close_failed.is_some() && app.views[0].comments.composer.is_some());
+}
+
 /// One Save, one step to undo, whatever it kept; a comment opened and left as it was is no part of it.
 #[test]
 fn what_a_save_keeps_of_the_work_begun_is_one_step_to_undo() {
