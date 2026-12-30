@@ -255,6 +255,83 @@ fn a_release_the_window_only_reports_as_it_loses_the_keyboard_is_none() {
     assert!(!loses_the_keyboard(&[]) && !loses_the_keyboard(&[up, key(Key::Enter, true), AWAY]));
 }
 
+/// A pass with the questions `questions` drawn, the last one on top: the turn of the first, and whether Enter answered it.
+fn asked(ctx: &Context, events: Vec<Event>, questions: &[&str]) -> (Turn, bool) {
+    let mut heard = (Turn::New, false);
+    let input = egui::RawInput { events, ..Default::default() };
+    let mut output = ctx.run_ui(input, |ui| {
+        begin_pass(ui.ctx(), false);
+        for (at, question) in questions.iter().enumerate() {
+            let place = Id::unique(("a modal", at));
+            let turn = asking_modal(ui.ctx(), place, Id::unique(question));
+            if at == 0 {
+                heard = (turn, enter(ui.ctx(), turn));
+            }
+            let _ = egui::Modal::new(place).show(ui.ctx(), |ui| ui.label("x"));
+        }
+    });
+    output.textures_delta.clear();
+    heard
+}
+
+fn again() -> Vec<Event> {
+    vec![key(Key::Enter, false), key(Key::Enter, true)]
+}
+
+/// A press of its own, but in the very pass that shows the question: whoever pressed had not read it.
+#[test]
+fn the_press_that_brings_a_question_up_does_not_answer_it() {
+    let ctx = Context::default();
+    assert_eq!(asked(&ctx, vec![key(Key::Enter, true)], &["one"]), (Turn::New, false));
+    assert_eq!(asked(&ctx, again(), &["one"]), (Turn::Ours, true));
+    assert_eq!(asked(&ctx, again(), &["another in its place"]), (Turn::New, false));
+    assert_eq!(asked(&ctx, again(), &["another in its place"]), (Turn::Ours, true));
+}
+
+#[test]
+fn a_question_under_another_hears_no_key() {
+    let ctx = Context::default();
+    for _ in 0..3 {
+        asked(&ctx, Vec::new(), &["under", "over"]);
+    }
+    assert_eq!(asked(&ctx, again(), &["under", "over"]), (Turn::Covered, false));
+    for _ in 0..2 {
+        asked(&ctx, Vec::new(), &["under"]);
+    }
+    assert_eq!(asked(&ctx, again(), &["under"]), (Turn::Ours, true));
+}
+
+/// The question is gone and Enter still down: what was behind it doesn't get the repeats.
+#[test]
+fn the_key_that_answered_means_nothing_else_until_it_goes_up() {
+    let ctx = Context::default();
+    asked(&ctx, Vec::new(), &["one"]);
+    assert_eq!(asked(&ctx, vec![key(Key::Enter, true)], &["one"]), (Turn::Ours, true));
+    for time in [1.0, 1.1, 1.2] {
+        assert_eq!(pass(&ctx, time, vec![key(Key::Enter, true)], false), 0, "at {time}");
+    }
+    assert_eq!(pass(&ctx, 1.3, again(), false), 1, "it went up");
+}
+
+/// Two dialogs of the system in a row, closed by one Enter: the keyboard passes by the window between them.
+#[test]
+fn an_enter_reported_up_between_two_system_dialogs_is_still_down() {
+    let ctx = Context::default();
+    assert_eq!(pass(&ctx, 1.0, vec![BACK, key(Key::Enter, false), AWAY, BACK], true), 0);
+    assert_eq!(pass(&ctx, 1.1, vec![key(Key::Enter, true)], false), 0);
+}
+
+/// "Save changes?" about another document, or once more after a Save that failed, is another question.
+#[test]
+fn the_question_about_saving_is_one_for_each_document_and_each_time() {
+    use crate::dialogs::save_question;
+    let (h, _files) = changed(2);
+    let ids: Vec<_> = h.state().views.iter().map(|view| view.id).collect();
+    assert_eq!(save_question(ids[0], 0), save_question(ids[0], 0));
+    assert_ne!(save_question(ids[0], 0), save_question(ids[1], 0));
+    assert_ne!(save_question(ids[0], 0), save_question(ids[0], 1));
+}
+
 /// Whatever is drawn as a modal goes through the rule: one drawn by itself would hear the key that opened it.
 #[test]
 fn every_modal_of_the_app_asks() {

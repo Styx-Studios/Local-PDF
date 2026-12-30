@@ -372,6 +372,11 @@ pub(crate) mod tests {
         assert!(told(&mut pickers, back()));
         answer.send(()).unwrap();
         assert!(worker.join().is_ok());
+        // The answer reached the app in the last pass, the keyboard maybe before it: told once.
+        let mut app = LocalPDFApp::new();
+        app.pickers = pickers;
+        app.process_picked();
+        assert!(told(&mut app.pickers, Vec::new()) && !told(&mut app.pickers, back()));
     }
 
     #[test]
