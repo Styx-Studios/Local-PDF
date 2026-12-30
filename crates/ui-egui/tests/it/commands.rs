@@ -507,6 +507,37 @@ fn full_screen_toggles_by_shortcut_and_command_and_escape_leaves() {
     assert!(!h.state().full_screen, "the command toggles back");
 }
 
+/// The palette comes up over the page in full screen too, and gives the keyboard back: Escape closes it, the next one
+/// leaves full screen.
+#[test]
+fn the_palette_opens_in_full_screen_and_escape_still_leaves_it() {
+    let mut h = harness();
+    h.key_press_modifiers(Modifiers::COMMAND, Key::L);
+    h.run_steps(2);
+    h.key_press_modifiers(Modifiers::COMMAND, Key::K);
+    h.run_steps(3);
+    assert!(h.state().full_screen && h.state().palette_open);
+    h.get_by_label("Search tools and commands");
+    h.key_press(Key::Escape);
+    h.run_steps(2);
+    assert!(h.state().full_screen && !h.state().palette_open, "the first Escape is the palette's");
+    h.key_press(Key::Escape);
+    h.run_steps(2);
+    assert!(!h.state().full_screen, "Escape leaves full screen");
+}
+
+/// The settings of the AI hold the keyboard as a dialog: in full screen they are drawn like the others.
+#[test]
+fn the_settings_of_the_ai_show_in_full_screen() {
+    let mut h = harness();
+    h.key_press_modifiers(Modifiers::COMMAND, Key::L);
+    h.run_steps(2);
+    assert!(h.ctx.memory(|m| m.top_modal_layer().is_none()));
+    h.state_mut().ai.settings_open = true;
+    h.run_steps(3);
+    assert!(h.state().full_screen && h.ctx.memory(|m| m.top_modal_layer().is_some()));
+}
+
 #[test]
 fn the_about_dialog_shows_the_running_version() {
     let mut h = harness();

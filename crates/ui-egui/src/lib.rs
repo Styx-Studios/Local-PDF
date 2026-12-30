@@ -3674,6 +3674,9 @@ impl eframe::App for LocalPDFApp {
                     }
                 }
             });
+            // What holds the keyboard has to be on the screen: the palette, and the settings of the AI.
+            palette::show(self, &ctx);
+            ai_ui::show(self, &ctx);
             dialogs::show(self, &ctx);
             // Notices too: a refused field value or a failed save must be seen in full screen.
             self.show_progress(&ctx);
