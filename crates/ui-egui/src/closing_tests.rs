@@ -510,6 +510,98 @@ fn nothing_else_opens_the_question_about_saving() {
     assert!(asking.len() == 1 && asking[0].starts_with(ours), "asks by itself: {asking:#?}");
 }
 
+// ── What was begun and is no edit yet ────────────────────────────────────────────────────────────────────────
+
+fn quits(app: &mut LocalPDFApp) -> bool {
+    app.request_quit(&egui::Context::default())
+}
+
+/// A document on the disk, so that Save writes without asking where.
+fn on_the_disk(folder: &Folder) -> LocalPDFApp {
+    let path = folder.0.join("begun.pdf");
+    let bytes = include_bytes!("../tests/data/form.pdf").to_vec();
+    std::fs::write(&path, &bytes).unwrap();
+    let mut app = LocalPDFApp::new();
+    app.set_option("language", "en").unwrap();
+    app.open_bytes("begun.pdf", Some(path.to_string_lossy().into_owned()), bytes).unwrap();
+    app
+}
+
+fn perimeter(app: &mut LocalPDFApp) {
+    measure(app, crate::measure_ui::Tool::Perimeter);
+    let doc = app.session.get(app.views[0].id).unwrap();
+    let scale = doc.measurement_scale_or(0, [1.0, 1.0], app.units.per_point(), app.units.label()).unwrap();
+    app.views[0].measure.scale = Some(scale);
+    app.views[0].measure.points = vec![[10.0, 10.0], [60.0, 10.0], [60.0, 40.0]];
+}
+
+fn note(text: &str) -> crate::comments::Composer {
+    crate::comments::Composer { page: 0, at: [50.0, 50.0], kind: crate::comments::ComposerKind::Note, text: text.into(), focus: false }
+}
+
+/// The X, `Ctrl+W` and the exit ask about a measurement or a comment that was begun, and Save puts it in the file.
+#[test]
+fn a_close_asks_about_what_was_begun_and_save_keeps_it() {
+    type Begin = fn(&mut LocalPDFApp);
+    let cases: [(&str, Begin); 4] = [
+        ("a perimeter", perimeter),
+        ("a comment", |app| app.views[0].comments.composer = Some(note("Typed"))),
+        ("the box of the panel", |app| {
+            app.right = Some(RightPanel::Comments);
+            app.views[0].comments.add_box = "Typed".into();
+        }),
+        ("a comment being changed", |app| {
+            app.views[0].comments.composer = Some(note("First"));
+            assert!(app.commit_drafts());
+            let index =
+                app.session.get(app.views[0].id).unwrap().info.annotations.iter().find(|a| a.contents.as_deref() == Some("First")).unwrap().index;
+            app.save_active(crate::editing::SaveTarget::InPlace);
+            assert!(app.first_dirty().is_none(), "saved");
+            app.right = Some(RightPanel::Comments);
+            app.views[0].comments.editing = Some((0, index, "Second".into()));
+        }),
+    ];
+    for (what, begin) in cases {
+        let folder = Folder::new();
+        let mut app = on_the_disk(&folder);
+        begin(&mut app);
+        let before = app.session.get(app.views[0].id).unwrap().info.annotations.len();
+        app.request_close_tab(0);
+        assert!(app.close_request.is_some() && app.views.len() == 1, "closed over {what}");
+        app.resolve_close(&egui::Context::default(), None);
+        assert!(!quits(&mut app), "quit over {what}");
+        app.resolve_close(&egui::Context::default(), Some(true));
+        assert!(app.views.is_empty(), "{what}: written and closed");
+        let mut again = LocalPDFApp::new();
+        again.open_bytes("begun.pdf", None, std::fs::read(folder.0.join("begun.pdf")).unwrap()).unwrap();
+        let kept = &again.session.get(again.views[0].id).unwrap().info.annotations;
+        if what == "a comment being changed" {
+            assert!(kept.iter().any(|a| a.contents.as_deref() == Some("Second")), "{what}");
+        } else {
+            assert_eq!(kept.len(), before + 1, "{what}");
+        }
+    }
+}
+
+/// What is no measurement yet, blank, or out of sight asks nothing; a save in the middle of the work does not end it.
+#[test]
+fn a_close_does_not_ask_about_nothing() {
+    let folder = Folder::new();
+    let mut app = on_the_disk(&folder);
+    measure(&mut app, crate::measure_ui::Tool::Perimeter);
+    assert!(app.first_dirty().is_none(), "one point");
+    perimeter(&mut app);
+    assert!(app.save_active(crate::editing::SaveTarget::InPlace));
+    assert_eq!(app.views[0].measure.points.len(), 3, "still being made");
+    app.quick_tool = crate::QuickTool::Select;
+    assert!(app.first_dirty().is_none(), "the tool was put away");
+    app.views[0].comments.composer = Some(note("  "));
+    app.views[0].comments.add_box = "Typed".into();
+    app.right = Some(RightPanel::Pages);
+    assert!(app.first_dirty().is_none());
+    assert!(quits(&mut app));
+}
+
 // ── The end of the Windows session ───────────────────────────────────────────────────────────────────────────
 
 fn session(app: &mut LocalPDFApp, phase: SessionEndPhase) {

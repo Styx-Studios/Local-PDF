@@ -91,6 +91,7 @@ mod autoscroll;
 mod bidi;
 pub mod bulk_fields;
 mod dialogs;
+mod drafts;
 mod edit_text_ui;
 pub mod field_table_ui;
 mod field_undo;

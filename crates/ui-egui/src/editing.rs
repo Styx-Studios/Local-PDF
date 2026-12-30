@@ -631,7 +631,7 @@ impl LocalPDFApp {
         true
     }
 
-    /// Whether tab `index` has work that isn't saved: edits, or form typing not committed yet.
+    /// Whether tab `index` has work that isn't saved: edits, typing not committed yet, or work begun on a page (`drafts.rs`).
     pub(crate) fn has_unsaved_work(&self, index: usize) -> bool {
         let Some(v) = self.views.get(index) else { return false };
         let Some(doc) = self.session.get(v.id) else { return false };
@@ -642,6 +642,7 @@ impl LocalPDFApp {
             || v.fill_text.as_ref().is_some_and(|t| !t.text.trim().is_empty())
             || new_text_typed(v)
             || v.line_editor.as_ref().is_some_and(|ed| ed.has_unsaved_text())
+            || self.drafted(index)
     }
 
     /// Save the active document. Returns `true` if it was written.
@@ -880,6 +881,10 @@ impl LocalPDFApp {
                 // Bring the document forward: what's typed in its form is committed and saved
                 // with it, and a field that rejects the value is shown where the user can fix it.
                 self.active = Some(index);
+                // What the question was also about; the reason for what can't be kept is on the screen, and nothing closes.
+                if !self.commit_drafts() {
+                    return;
+                }
                 // Close only once the save has actually been written, which may be on a later
                 // frame when the user has to choose where. A failed or cancelled save keeps the
                 // document open.

@@ -165,6 +165,24 @@ impl MeasureView {
         self.reading = None;
         self.scale = None;
     }
+
+    /// Whether the points clicked so far are a measurement already. Two points to calibrate with are none.
+    pub(crate) fn can_finish(&self) -> bool {
+        let enough = match self.tool {
+            Some(Tool::Area) => self.points.len() >= 3,
+            Some(Tool::Distance | Tool::Perimeter) => self.points.len() >= 2,
+            Some(Tool::Calibrate) | None => false,
+        };
+        enough && self.page.is_some() && self.scale.is_some()
+    }
+
+    /// The edit that puts the measurement being made in the document, as Enter does; `None` when it is none yet.
+    pub(crate) fn finished(&mut self, doc: &Document, author: &str, units: crate::units::Unit) -> Option<Edit> {
+        let (true, Some(tool), Some(page)) = (self.can_finish(), self.tool, self.page) else { return None };
+        let mut edit = None;
+        finish(self, &mut edit, doc, page, tool, author, units);
+        edit
+    }
 }
 pub(crate) fn page_input(
     ui: &egui::Ui,

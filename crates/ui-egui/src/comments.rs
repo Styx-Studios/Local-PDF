@@ -876,7 +876,7 @@ pub(crate) fn page_input(ui: &egui::Ui, resp: &egui::Response, cx: &PageCx<'_>, 
                 } else if let Some(shape) = drawn_shape(tool, &points) {
                     let now = ui.input(|i| i.time);
                     cv.settle(now, page, tool, &points);
-                    view.pending_edit = Some(new_comment(cx, tool, shape, String::new()));
+                    view.pending_edit = Some(new_comment(cx.page, cx.prefs, tool, shape, String::new()));
                 }
             }
             // A quick press/release does not start an egui drag, but Acrobat's Draw tool treats
@@ -891,7 +891,7 @@ pub(crate) fn page_input(ui: &egui::Ui, resp: &egui::Response, cx: &PageCx<'_>, 
                 cv.selected = None;
                 let now = ui.input(|i| i.time);
                 cv.settle(now, cx.page, tool, &[cx.to_user(p)]);
-                view.pending_edit = Some(new_comment(cx, tool, shape, String::new()));
+                view.pending_edit = Some(new_comment(cx.page, cx.prefs, tool, shape, String::new()));
             }
             true
         }
@@ -928,7 +928,7 @@ pub(crate) fn page_input(ui: &egui::Ui, resp: &egui::Response, cx: &PageCx<'_>, 
                             let pts = std::mem::take(points);
                             cv.gesture = None;
                             if let Some(shape) = drawn_shape(tool, &pts) {
-                                view.pending_edit = Some(new_comment(cx, tool, shape, String::new()));
+                                view.pending_edit = Some(new_comment(cx.page, cx.prefs, tool, shape, String::new()));
                             }
                             return true;
                         }
@@ -949,7 +949,7 @@ pub(crate) fn page_input(ui: &egui::Ui, resp: &egui::Response, cx: &PageCx<'_>, 
             {
                 cv.gesture = None;
                 if let Some(shape) = drawn_shape(tool, &points) {
-                    view.pending_edit = Some(new_comment(cx, tool, shape, String::new()));
+                    view.pending_edit = Some(new_comment(cx.page, cx.prefs, tool, shape, String::new()));
                 }
             }
             true
@@ -1317,7 +1317,7 @@ pub(crate) fn page_after_text(resp: &egui::Response, cx: &PageCx<'_>, view: &mut
         && let Some((page, quads)) = view.selection_quads(cx.info).filter(|(p, _)| *p == cx.page)
     {
         view.clear_selection();
-        view.pending_edit = Some(new_comment(cx, tool, Shape::TextMarkup { kind, quads }, String::new()));
+        view.pending_edit = Some(new_comment(cx.page, cx.prefs, tool, Shape::TextMarkup { kind, quads }, String::new()));
         let _ = page;
     }
 }
@@ -1572,8 +1572,8 @@ fn edited_in_view(cx: &PageCx<'_>, index: usize, viewport: Rect) -> bool {
     cx.info.annotations.iter().any(|a| a.page == cx.page && a.index == index && viewport.intersects(cx.screen_rect(a)))
 }
 
-fn new_comment(cx: &PageCx<'_>, tool: CommentTool, shape: Shape, contents: String) -> Edit {
-    Edit::AddAnnotation(NewAnnotation { page: cx.page, shape, style: cx.prefs.style(tool), contents, author: cx.prefs.author.clone() })
+fn new_comment(page: usize, prefs: &CommentPrefs, tool: CommentTool, shape: Shape, contents: String) -> Edit {
+    Edit::AddAnnotation(NewAnnotation { page, shape, style: prefs.style(tool), contents, author: prefs.author.clone() })
 }
 
 /// The floating composer card (new note, new text box, edit). Returns the edit to apply.
@@ -1689,25 +1689,29 @@ pub(crate) fn composer(ctx: &egui::Context, view: &mut DocView, info: &DocInfo, 
         return None;
     }
     let c = view.comments.composer.take()?;
+    posted(&mut view.comments, info, prefs, c)
+}
+
+/// The edit that posts what was written in `c`.
+pub(crate) fn posted(comments: &mut CommentView, info: &DocInfo, prefs: &CommentPrefs, c: Composer) -> Option<Edit> {
+    let page = c.page;
     let text = c.text.trim_end().to_string();
+    if !matches!(c.kind, ComposerKind::Edit(_)) {
+        comments.tool_done = true;
+    }
     match c.kind {
         ComposerKind::Edit(index) => Some(Edit::SetAnnotationContents { page, index, text }),
-        ComposerKind::Note => {
-            view.comments.tool_done = true;
-            Some(new_comment(&cx, CommentTool::Note, Shape::Note { at: c.at, icon: NoteIcon::Comment }, text))
-        }
+        ComposerKind::Note => Some(new_comment(page, prefs, CommentTool::Note, Shape::Note { at: c.at, icon: NoteIcon::Comment }, text)),
         ComposerKind::TextBox { size } => {
-            view.comments.tool_done = true;
             let rotation = page_rotation(info, page);
             let border = prefs.style(CommentTool::TextBox).width;
             let rect = match (size, info.pages.get(page)) {
                 (Some(size), Some(p)) => drawn_text_box_rect(p, c.at, size, &text, 12.0, border),
                 _ => text_box_rect(c.at, &text, 12.0, rotation),
             };
-            Some(new_comment(&cx, CommentTool::TextBox, Shape::TextBox { rect, font_size: 12.0 }, text))
+            Some(new_comment(page, prefs, CommentTool::TextBox, Shape::TextBox { rect, font_size: 12.0 }, text))
         }
         ComposerKind::Callout { point } => {
-            view.comments.tool_done = true;
             // A callout's leader and box stay in user-space axes (its appearance isn't turned).
             let rect = text_box_rect(c.at, &text, 10.0, 0);
             let side = if point[0] < rect[0] {
@@ -1718,11 +1722,16 @@ pub(crate) fn composer(ctx: &egui::Context, view: &mut DocView, info: &DocInfo, 
                 (rect[0] + rect[2]) / 2.0
             };
             let knee = [(point[0] + side) / 2.0, (rect[1] + rect[3]) / 2.0];
-            Some(new_comment(&cx, CommentTool::Callout, Shape::Callout { rect, knee, point, font_size: 10.0, ending: LineEnding::OpenArrow }, text))
+            Some(new_comment(
+                page,
+                prefs,
+                CommentTool::Callout,
+                Shape::Callout { rect, knee, point, font_size: 10.0, ending: LineEnding::OpenArrow },
+                text,
+            ))
         }
         ComposerKind::Replace => {
-            view.comments.tool_done = true;
-            let quads = view.comments.replace.take()?;
+            let quads = comments.replace.take()?;
             Some(Edit::ReplaceText {
                 page,
                 quads,
@@ -1733,10 +1742,9 @@ pub(crate) fn composer(ctx: &egui::Context, view: &mut DocView, info: &DocInfo, 
             })
         }
         ComposerKind::Caret { size } => {
-            view.comments.tool_done = true;
             let [x, y] = c.at;
             let half = size / 2.0;
-            Some(new_comment(&cx, CommentTool::Caret, Shape::Caret { rect: [x - half, y - size, x + half, y] }, text))
+            Some(new_comment(page, prefs, CommentTool::Caret, Shape::Caret { rect: [x - half, y - size, x + half, y] }, text))
         }
     }
 }
