@@ -265,3 +265,33 @@ fn removing_hidden_information_and_sanitizing() {
     let s = h.state();
     assert_eq!(s.session.get(s.views[0].id).unwrap().can_undo(), Some("Sanitize document"));
 }
+
+/// The first click on Redact all after Mark all asks at once: the search was still open over it, and took the click to close.
+#[test]
+fn redact_all_asks_on_the_first_click_after_mark_all() {
+    let memo = localpdf_engine::Session::new().create_from_text("memo", "Ada today\nAda again").unwrap().to_vec();
+    let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |_cc| {
+        let mut app = LocalPDFApp::new();
+        app.set_option("language", "en").unwrap();
+        app.open_bytes("memo.pdf", None, memo.clone()).unwrap();
+        app
+    });
+    h.run_steps(4);
+    assert!(h.state_mut().execute("redact.mark"));
+    h.run_steps(2);
+    assert!(h.state_mut().execute("redact.search"));
+    h.state_mut().redact_search.text = "nobody".into();
+    h.run_steps(3);
+    h.get_by_label("Mark all").click();
+    h.run_steps(3);
+    h.get_by_label("No matches.");
+    assert_eq!(h.state().dialog, Some(Dialog::RedactSearch), "to search for something else");
+    h.state_mut().redact_search.text = "Ada".into();
+    h.run_steps(2);
+    h.get_by_label("Mark all").click();
+    h.run_steps(3);
+    assert_eq!((marks(&h), h.state().dialog), (2, None));
+    h.get_by_label("Redact all").click();
+    h.run_steps(3);
+    assert_eq!(h.state().dialog, Some(Dialog::RedactApply));
+}

@@ -1487,6 +1487,11 @@ fn dialogs(app: &mut LocalPDFApp, ctx: &egui::Context) {
         Some(Dialog::RedactSearch) => {
             let n = app.redact_search();
             app.redact_search.found = Some(n);
+            // Marked: the page and the panel's Redact all come next, and a dialog left open swallowed the click on it.
+            if n > 0 {
+                close = true;
+                app.notify_fmt("{n} match(es) marked for redaction.", &[("n", &n.to_string())]);
+            }
         }
         Some(Dialog::RemoveHidden) => {
             let which: Vec<localpdf_engine::Hidden> = app.hidden_draft.found.iter().filter(|f| f.2 && f.1 > 0).map(|f| f.0).collect();

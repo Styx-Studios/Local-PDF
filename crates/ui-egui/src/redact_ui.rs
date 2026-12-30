@@ -421,15 +421,9 @@ pub(crate) fn search_body(ui: &mut egui::Ui, d: &mut SearchDraft, t: &Tokens) ->
     });
     ui.add_space(6.0);
     ui.label(egui::RichText::new(tl!("Text in images isn't found; recognise text (OCR) first.")).small().color(t.text_faint));
-    if let Some(n) = d.found {
-        ui.label(
-            egui::RichText::new(if n == 0 {
-                tl!("No matches.").to_string()
-            } else {
-                crate::i18n::fmt(tl!("{n} match(es) marked for redaction."), &[("n", &n.to_string())])
-            })
-            .color(t.text_muted),
-        );
+    // With something marked the dialog closes, and a notice says how many.
+    if d.found == Some(0) {
+        ui.label(egui::RichText::new(tl!("No matches.")).color(t.text_muted));
     }
     ui.add_space(12.0);
     let (go, cancel) = buttons(ui, "Mark all", true);
