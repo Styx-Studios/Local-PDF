@@ -366,6 +366,24 @@ fn only_main_asks_for_the_real_folders() {
     }
 }
 
+/// With `LOCALPDF_CONFIG_DIR` a window on test must find nothing of the person's: whatever names one of their folders
+/// asks first for the one folder of the app, and the move of the old name's folders does not run.
+#[test]
+fn whatever_names_a_folder_of_the_person_asks_first_for_the_one_of_the_variable() {
+    for (file, function, folders) in [
+        (MAIN, "fn settings_dir()", "Err(e)"),
+        (MAIN, "fn migrate_legacy_folders()", "storage_dir("),
+        (MAIN, "fn data_dir()", "storage_dir("),
+        (INSTANCE, "fn socket_path()", "\n}\n"),
+        ("crates/ui-egui/src/recovery.rs", "pub fn default_dir()", "\"LOCALAPPDATA\""),
+        ("crates/ui-egui/src/image_pick.rs", "fn clipboard_dir()", "\"LOCALAPPDATA\""),
+    ] {
+        let text = source(file);
+        let before = text.split_once(function).and_then(|(_, body)| body.split_once(folders)).map_or("", |(before, _)| before);
+        assert!(before.contains("portable::data_dir()") || before.contains("portable::current()"), "{file}: {function}");
+    }
+}
+
 /// An updater with neither a stand-in for the network nor its own folders takes the person's `window.lock`, and calls
 /// off an update that waits for their window.
 #[test]

@@ -6,7 +6,13 @@
 //!
 //! If that folder can't be written (read-only medium, Program Files), portable mode stays off, the
 //! per-user folders are used and the app says why.
+//!
+//! [`CONFIG_DIR_VAR`] comes before all of that (tests, agents, custom setups): everything goes in the
+//! folder it names, the marker is not even looked for, nothing is copied or moved there from any other
+//! folder, and the app is an instance of its own (`single_instance`). It never falls back to the
+//! folders of the person: a folder that can't be written just keeps nothing.
 
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
@@ -15,11 +21,17 @@ pub const MARKERS: [&str; 2] = ["portable.txt", "LocalPDF.portable"];
 /// The data folder created beside the executable in portable mode.
 pub const DATA_DIR: &str = "LocalPDFData";
 
-/// The outcome of looking for a portable marker.
+/// The environment variable that names the one folder for everything the app keeps. Empty counts as unset.
+pub const CONFIG_DIR_VAR: &str = "LOCALPDF_CONFIG_DIR";
+
+/// The one folder of the app, when it has one, and why.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Portable {
-    /// `<exe dir>/LocalPDFData` when portable mode is on, `None` otherwise.
+    /// The folder of [`CONFIG_DIR_VAR`], or `<exe dir>/LocalPDFData` when portable mode is on; `None` for the folders
+    /// of the person.
     pub dir: Option<PathBuf>,
+    /// The folder is the one of [`CONFIG_DIR_VAR`].
+    pub from_variable: bool,
     /// Set when a marker was found but its data folder can't be written.
     pub unwritable: Option<Unwritable>,
 }
@@ -45,14 +57,15 @@ impl std::fmt::Display for Unwritable {
     }
 }
 
-/// Portable mode for this process, resolved once (the check probes the disk).
+/// The folder of this process, resolved once (the check probes the disk).
 pub fn current() -> &'static Portable {
     static CURRENT: OnceLock<Portable> = OnceLock::new();
     CURRENT.get_or_init(|| {
         let exe = std::env::current_exe().ok();
-        let portable = resolve(exe.as_deref().and_then(Path::parent));
+        let portable = resolve_with(std::env::var_os(CONFIG_DIR_VAR), exe.as_deref().and_then(Path::parent));
         if let Some(dir) = &portable.dir {
-            log::info!("portable mode: settings are kept in {}", dir.display());
+            let why = if portable.from_variable { CONFIG_DIR_VAR } else { "portable mode" };
+            log::info!("{why}: settings are kept in {}", dir.display());
         }
         if let Some(unwritable) = &portable.unwritable {
             log::warn!("{unwritable}");
@@ -61,9 +74,18 @@ pub fn current() -> &'static Portable {
     })
 }
 
-/// The portable data folder, when portable mode is on.
+/// The folder of [`CONFIG_DIR_VAR`] or of portable mode; `None` for the folders of the person.
 pub fn data_dir() -> Option<&'static Path> {
     current().dir.as_deref()
+}
+
+/// The folder `variable` ([`CONFIG_DIR_VAR`]) names, or else what [`resolve`] finds.
+pub fn resolve_with(variable: Option<OsString>, exe_dir: Option<&Path>) -> Portable {
+    let Some(dir) = variable.filter(|dir| !dir.is_empty()).map(PathBuf::from) else { return resolve(exe_dir) };
+    // A relative one counts from where the app was started. Ignored, it would send whoever asked for a folder of their
+    // own to the folders of the person.
+    let dir = std::path::absolute(&dir).unwrap_or(dir);
+    Portable { dir: Some(dir), from_variable: true, unwritable: None }
 }
 
 /// Look for a marker in `exe_dir` and, when one is there, create its data folder beside it.
@@ -73,8 +95,8 @@ pub fn resolve(exe_dir: Option<&Path>) -> Portable {
     };
     let folder = exe_dir.join(DATA_DIR);
     match ensure_writable(&folder) {
-        Ok(()) => Portable { dir: Some(folder), unwritable: None },
-        Err(e) => Portable { dir: None, unwritable: Some(Unwritable { marker, folder, error: e.to_string() }) },
+        Ok(()) => Portable { dir: Some(folder), ..Portable::default() },
+        Err(e) => Portable { unwritable: Some(Unwritable { marker, folder, error: e.to_string() }), ..Portable::default() },
     }
 }
 
@@ -162,6 +184,27 @@ mod tests {
         let message = unwritable.to_string();
         assert!(message.contains("portable mode is off") && message.contains("can't be written"), "{message}");
         let _ = std::fs::remove_dir_all(&exe);
+    }
+
+    #[test]
+    fn the_variable_comes_before_a_marker_which_is_not_even_looked_for() {
+        let exe = temp("variable");
+        std::fs::write(exe.join("portable.txt"), b"").unwrap();
+        let asked = exe.join("a folder of a test");
+        let found = resolve_with(Some(asked.clone().into_os_string()), Some(&exe));
+        assert_eq!(found, Portable { dir: Some(asked.clone()), from_variable: true, unwritable: None });
+        assert!(!exe.join(DATA_DIR).exists() && !asked.exists(), "neither folder is made just to know");
+        // Unset, or set to nothing: the marker decides, as before.
+        for unset in [None, Some(OsString::new())] {
+            assert_eq!(resolve_with(unset, Some(&exe)), Portable { dir: Some(exe.join(DATA_DIR)), ..Portable::default() });
+        }
+        let _ = std::fs::remove_dir_all(&exe);
+    }
+
+    #[test]
+    fn a_variable_that_is_not_a_full_path_never_leads_to_the_folders_of_the_person() {
+        let found = resolve_with(Some("a test/of mine".into()), None);
+        assert!(found.from_variable && found.dir.is_some_and(|dir| dir.is_absolute() && dir.ends_with("a test/of mine")));
     }
 
     #[test]

@@ -158,8 +158,19 @@ fn socket_path() -> Option<std::path::PathBuf> {
     // user's file paths or send it files to open. A portable copy uses it too (#889), under its
     // own name so it never hands files to an installed copy (which keeps its settings elsewhere).
     // Never the portable folder itself: it may sit where other accounts can write (`C:\Tools`).
-    let name = if localpdf_ui_egui::portable::data_dir().is_some() { format!("portable-{name}") } else { name };
-    std::env::var_os("LOCALAPPDATA").filter(|v| !v.is_empty()).map(|d| std::path::PathBuf::from(d).join("LocalPDF").join(name))
+    let folder = std::env::var_os("LOCALAPPDATA").filter(|v| !v.is_empty()).map(|d| std::path::PathBuf::from(d).join("LocalPDF"));
+    socket_of(localpdf_ui_egui::portable::current(), folder, &name)
+}
+
+/// The socket `name` in `folder`, for an app with the folders of `portable`. None with `LOCALPDF_CONFIG_DIR`: that app
+/// is an instance of its own, which neither takes the files of the person's launches nor hands them its own.
+#[cfg_attr(not(any(windows, all(unix, not(target_os = "macos")))), allow(dead_code))]
+fn socket_of(portable: &localpdf_ui_egui::portable::Portable, folder: Option<std::path::PathBuf>, name: &str) -> Option<std::path::PathBuf> {
+    if portable.from_variable {
+        return None;
+    }
+    let name = if cfg!(windows) && portable.dir.is_some() { format!("portable-{name}") } else { name.to_string() };
+    folder.map(|folder| folder.join(name))
 }
 
 /// The socket in `$XDG_RUNTIME_DIR/localpdf`; none when `$XDG_RUNTIME_DIR` is unset. Never `/tmp`
@@ -170,7 +181,8 @@ fn socket_path() -> Option<std::path::PathBuf> {
     let name = display_socket_name(var("WAYLAND_DISPLAY").or_else(|| var("DISPLAY")).as_deref());
     // The XDG base directory spec makes it the user's own (mode 0700), so the folder inside it is
     // out of other accounts' reach whatever the umask.
-    var("XDG_RUNTIME_DIR").map(|d| std::path::PathBuf::from(d).join("localpdf").join(name))
+    let folder = var("XDG_RUNTIME_DIR").map(|d| std::path::PathBuf::from(d).join("localpdf"));
+    socket_of(localpdf_ui_egui::portable::current(), folder, &name)
 }
 
 /// The socket's file name for a display (`WAYLAND_DISPLAY`, else `DISPLAY`): a launch opens its
@@ -449,6 +461,17 @@ mod tests {
                 let _ = std::fs::remove_dir_all(dir);
             }
         }
+    }
+
+    #[test]
+    fn an_app_with_the_folder_of_the_variable_is_an_instance_of_its_own() {
+        use localpdf_ui_egui::portable::{Portable, resolve_with};
+        let folder = std::path::PathBuf::from("the folder of the person");
+        let path = |portable: &Portable| socket_of(portable, Some(folder.clone()), "instance.sock");
+        assert_eq!(path(&resolve_with(Some("a test".into()), None)), None);
+        assert_eq!(path(&Portable::default()), Some(folder.join("instance.sock")));
+        let beside = Portable { dir: Some("LocalPDFData".into()), ..Portable::default() };
+        assert_eq!(path(&beside), Some(folder.join(if cfg!(windows) { "portable-instance.sock" } else { "instance.sock" })));
     }
 
     #[cfg(any(windows, all(unix, not(target_os = "macos"))))]

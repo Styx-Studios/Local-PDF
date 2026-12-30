@@ -103,8 +103,8 @@ fn refuse_option(flag: &str) -> ExitCode {
 /// The app was called PrintCraft before; settings saved then are under this key.
 const LEGACY_STORAGE_KEY: &str = "printcraft";
 
-/// The preferences folder (`app.ron`, docs/development.md). In portable mode
-/// it is `LocalPDFData` beside the executable (#157). XDG desktops use the configuration base;
+/// The preferences folder (`app.ron`, docs/development.md). It is the folder of `LOCALPDF_CONFIG_DIR`
+/// when that is set, and in portable mode `LocalPDFData` beside the executable (#157). XDG desktops use the configuration base;
 /// other platforms retain eframe's LocalPDF folder. Logs and recovery stay in the data folder.
 fn settings_dir() -> Option<std::path::PathBuf> {
     let legacy = eframe::storage_dir("LocalPDF");
@@ -125,8 +125,8 @@ fn settings_dir() -> Option<std::path::PathBuf> {
 
 /// Move the settings and crash-recovery folders of the app's former name, PrintCraft, to the new
 /// name once, so an upgrade keeps recent files, preferences and unsaved work. Best effort: a
-/// folder is left alone when the new one already exists or the move fails. A portable copy leaves
-/// the per-user folders alone.
+/// folder is left alone when the new one already exists or the move fails. A portable copy, or one with
+/// `LOCALPDF_CONFIG_DIR`, leaves the per-user folders alone.
 fn migrate_legacy_folders() {
     if localpdf_ui_egui::portable::data_dir().is_some() {
         return;
