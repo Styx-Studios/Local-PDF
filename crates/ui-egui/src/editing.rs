@@ -836,6 +836,14 @@ impl LocalPDFApp {
         (0..self.views.len()).find(|&i| self.has_unsaved_work(i))
     }
 
+    /// The tab "Save changes?" is asking about, for `request`.
+    pub(crate) fn asked_about(&self, request: CloseRequest) -> Option<usize> {
+        match request {
+            CloseRequest::Tab(id) => self.views.iter().position(|v| v.id == id),
+            CloseRequest::Quit | CloseRequest::All => self.first_dirty(),
+        }
+    }
+
     /// Answer the save prompt: `Some(true)` save, `Some(false)` discard, `None` cancel.
     pub fn resolve_close(&mut self, ctx: &egui::Context, choice: Option<bool>) {
         let Some(req) = self.close_request.take() else { return };

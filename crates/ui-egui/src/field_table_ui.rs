@@ -158,8 +158,10 @@ pub(crate) fn show(app: &mut LocalPDFApp, ctx: &egui::Context) {
     let mut open = true;
     let mut choice = None;
     let mut laid = None;
+    let id = egui::Id::unique("field_table_window");
+    crate::answer_keys::asking(ctx, egui::LayerId::new(egui::Order::Foreground, id), id, id);
     egui::Window::new(tl!("Text Field Table"))
-        .id(egui::Id::unique("field_table_window"))
+        .id(id)
         .open(&mut open)
         .collapsible(false)
         .resizable(false)

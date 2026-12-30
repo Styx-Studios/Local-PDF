@@ -919,7 +919,9 @@ fn skip_prompt(app: &mut LocalPDFApp, ctx: &egui::Context) {
         left_out.push((f.name.as_str(), f.problem.as_deref().unwrap_or_default()));
     }
     let mut choice: Option<bool> = None;
-    let modal = egui::Modal::new(egui::Id::unique("combine-skip")).show(ctx, |ui| {
+    let id = egui::Id::unique("combine-skip");
+    crate::answer_keys::asking_modal(ctx, id, id);
+    let modal = egui::Modal::new(id).show(ctx, |ui| {
         ui.set_width(460.0);
         ui.horizontal(|ui| {
             ui.add(icons::image("triangle-alert", 22.0, ERROR));
@@ -976,7 +978,10 @@ fn unlock_prompt(app: &mut LocalPDFApp, ctx: &egui::Context) {
     };
     let batch = files.len() > 1;
     let (mut submit, mut cancel) = (false, false);
-    let area = egui::Area::new(egui::Id::unique("combine-unlock")).order(egui::Order::Foreground).fixed_pos(prompt.at).show(ctx, |ui| {
+    let id = egui::Id::unique("combine-unlock");
+    let question = egui::Id::unique(("combine-unlock", &prompt.rows));
+    let turn = crate::answer_keys::asking(ctx, egui::LayerId::new(egui::Order::Foreground, id), id, question);
+    let area = egui::Area::new(id).order(egui::Order::Foreground).fixed_pos(prompt.at).show(ctx, |ui| {
         egui::Frame::popup(ui.style()).inner_margin(egui::Margin::same(14)).show(ui, |ui| {
             ui.set_width(340.0);
             ui.horizontal(|ui| {
@@ -999,7 +1004,7 @@ fn unlock_prompt(app: &mut LocalPDFApp, ctx: &egui::Context) {
                 if field.changed() {
                     prompt.error = None;
                 }
-                if field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                if field.lost_focus() && crate::answer_keys::enter(ctx, turn) {
                     submit = true;
                 }
                 let (icon, tip) = if prompt.show { ("eye-off", tl!("Hide password")) } else { ("eye", tl!("Show password")) };
@@ -1023,7 +1028,7 @@ fn unlock_prompt(app: &mut LocalPDFApp, ctx: &egui::Context) {
             });
         });
     });
-    if ctx.input(|i| i.key_pressed(egui::Key::Escape)) || area.response.clicked_elsewhere() {
+    if crate::answer_keys::escape(ctx, turn) || area.response.clicked_elsewhere() {
         cancel = true;
     }
     if submit && !prompt.input.0.is_empty() {

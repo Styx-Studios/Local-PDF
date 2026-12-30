@@ -34,7 +34,14 @@ pub fn modal(ctx: &egui::Context, id: impl std::hash::Hash + std::fmt::Debug) ->
 
 /// Show [`modal`], outline its controls, and remember the card rect for layout checks.
 pub fn show_modal<R>(ctx: &egui::Context, id: &str, content: impl FnOnce(&mut egui::Ui) -> R) -> egui::ModalResponse<R> {
+    show_question(ctx, id, egui::Id::unique(id), content)
+}
+
+/// [`show_modal`] where one modal asks different things: another `question` in it is a new one, and the key still held
+/// from the one before doesn't answer it (`answer_keys.rs`).
+pub fn show_question<R>(ctx: &egui::Context, id: &str, question: egui::Id, content: impl FnOnce(&mut egui::Ui) -> R) -> egui::ModalResponse<R> {
     let stored = egui::Id::unique(id);
+    crate::answer_keys::asking_modal(ctx, stored, question);
     modal(ctx, id).show(ctx, |ui| {
         begin_dialog(ui);
         let inner = content(ui);
@@ -43,6 +50,11 @@ pub fn show_modal<R>(ctx: &egui::Context, id: &str, content: impl FnOnce(&mut eg
         ui.ctx().data_mut(|d| d.insert_temp(stored.with("card"), card));
         inner
     })
+}
+
+/// Enter in a one-line field of the open [`crate::Dialog`] that has just lost the focus to it, as the dialog's OK.
+pub(crate) fn dialog_enter(ctx: &egui::Context) -> bool {
+    crate::answer_keys::enter(ctx, crate::answer_keys::turn_of(ctx, egui::Id::unique("dialog")))
 }
 
 /// Draw a dialog body that scrolls when the window is shorter than the dialog

@@ -63,6 +63,8 @@ struct Picked {
     /// The chosen paths; empty when the picker was cancelled.
     paths: Vec<PathBuf>,
     then: Then,
+    /// A panel of the system was answered, which had the keyboard.
+    panel: bool,
 }
 
 impl std::fmt::Debug for Picked {
@@ -93,11 +95,16 @@ pub struct Pickers {
     /// until the pick's closure starts.
     showing: Arc<AtomicBool>,
     done: Arc<Mutex<Vec<Picked>>>,
+    /// A panel is on the screen, or its pick waits for the frame.
+    panel: Arc<AtomicBool>,
+    /// A panel was answered since the last frame began.
+    panel_closed: bool,
 }
 
 /// Clears `showing` if the worker ends without queueing a pick (it panicked).
 struct Showing {
     flag: Option<Arc<AtomicBool>>,
+    panel: Arc<AtomicBool>,
     ctx: Option<egui::Context>,
 }
 
@@ -112,6 +119,7 @@ impl Drop for Showing {
     fn drop(&mut self) {
         if let Some(flag) = &self.flag {
             flag.store(false, Ordering::SeqCst);
+            self.panel.store(false, Ordering::SeqCst);
             // No picked result will wake the frame to resume opens behind this picker.
             if let Some(ctx) = &self.ctx {
                 ctx.request_repaint();
@@ -124,6 +132,13 @@ impl Pickers {
     /// A picker is showing or its result is waiting for the frame.
     pub(crate) fn pending(&self) -> bool {
         self.showing.load(Ordering::SeqCst)
+    }
+
+    /// Whether a panel of the system closed since the last frame began, or is closing: the window has the keyboard back while
+    /// the answer is still on its way. The key that closed it may still be down (`answer_keys.rs`).
+    pub(crate) fn gave_the_keyboard_back(&mut self, ctx: &egui::Context) -> bool {
+        let back = || ctx.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::WindowFocused(true))));
+        std::mem::take(&mut self.panel_closed) || self.panel.load(Ordering::SeqCst) && back()
     }
 
     /// Wait for `pick` on a worker thread and queue its result for the next frame. On macOS
@@ -141,13 +156,14 @@ impl Pickers {
     where
         F: Future<Output = Vec<PathBuf>> + Send + 'static,
     {
-        let showing = Showing { flag: Some(self.showing.clone()), ctx: ctx.clone() };
+        self.panel.store(true, Ordering::SeqCst);
+        let showing = Showing { flag: Some(self.showing.clone()), panel: self.panel.clone(), ctx: ctx.clone() };
         let done = self.done.clone();
         std::thread::Builder::new()
             .name("file-picker".into())
             .spawn(move || {
                 let paths = pollster::block_on(pick);
-                done.lock().unwrap_or_else(PoisonError::into_inner).push(Picked { target, paths, then });
+                done.lock().unwrap_or_else(PoisonError::into_inner).push(Picked { target, paths, then, panel: true });
                 showing.hand_over();
                 if let Some(ctx) = ctx {
                     ctx.request_repaint();
@@ -159,7 +175,7 @@ impl Pickers {
     /// Queue a pick that is already known (tests and automation). Like a real pick, it keeps
     /// the flag until the frame uses it.
     fn deliver(&self, target: Option<PickTarget>, paths: Vec<PathBuf>, then: Then) {
-        self.done.lock().unwrap_or_else(PoisonError::into_inner).push(Picked { target, paths, then });
+        self.done.lock().unwrap_or_else(PoisonError::into_inner).push(Picked { target, paths, then, panel: false });
     }
 
     fn take(&self) -> Vec<Picked> {
@@ -241,7 +257,11 @@ impl LocalPDFApp {
 
     /// Use the picks that finished since the last frame. Called every frame.
     pub(crate) fn process_picked(&mut self) {
-        for Picked { target, paths, then } in self.pickers.take() {
+        for Picked { target, paths, then, panel } in self.pickers.take() {
+            if panel {
+                self.pickers.panel.store(false, Ordering::SeqCst);
+                self.pickers.panel_closed = true;
+            }
             // The pick is in hand: the next picker may show, including one `then` asks for.
             self.pickers.showing.store(false, Ordering::SeqCst);
             // Opens were polled before this pick was consumed. Wake their retained replies
@@ -294,6 +314,63 @@ mod tests {
         app.process_picked();
         assert!(!app.pickers.showing.load(Ordering::SeqCst));
         assert_eq!(*got.lock().unwrap(), vec![PathBuf::from("a.pdf")]);
+    }
+
+    /// Enter chooses the file in a system panel and is still down when the app asks the next thing.
+    #[test]
+    fn the_enter_that_closes_a_panel_does_not_answer_the_question_behind_it() {
+        use egui::{Event, Key};
+        let file = crate::test_temp::temp_dir().join("already-there.pdf");
+        let original = text_pdf("Already there");
+        std::fs::write(&file, &original).unwrap();
+        let mut app = LocalPDFApp::new();
+        app.set_option("language", "en").unwrap();
+        app.open_bytes("already-there.pdf", Some(file.to_string_lossy().into_owned()), original.clone()).unwrap();
+        assert!(app.apply_edit(localpdf_engine::Edit::RotatePages { pages: vec![0], degrees: 90 }));
+        let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1200.0, 900.0)).build_eframe(move |_cc| app);
+        h.run_steps(4);
+        h.event(Event::WindowFocused(false));
+        h.run_steps(1);
+        let pickers = &h.state().pickers;
+        pickers.showing.store(true, Ordering::SeqCst);
+        let asks: Then = Box::new(|app, _| app.request_close_tab(0));
+        let worker = pickers.spawn_worker(None, None, async { vec![PathBuf::from("chosen.pdf")] }, asks).expect("worker starts");
+        assert!(worker.join().is_ok());
+        h.event(Event::WindowFocused(true));
+        h.run_steps(1);
+        // For egui the first of them is a new press: it forgot the keys that were down when the panel took the keyboard.
+        for _ in 0..6 {
+            h.key_down(Key::Enter);
+            h.run_steps(1);
+        }
+        assert!(h.state().close_request.is_some(), "answered by the Enter of the panel");
+        assert_eq!(std::fs::read(&file).unwrap(), original, "saved over the file");
+        h.key_up(Key::Enter);
+        h.run_steps(1);
+        h.key_press(Key::Enter);
+        h.run_steps(3);
+        assert!(h.state().close_request.is_none() && h.state().views.is_empty(), "a press of its own saves");
+        assert_ne!(std::fs::read(&file).unwrap(), original);
+    }
+
+    #[test]
+    fn the_window_may_have_the_keyboard_back_before_the_answer_of_the_panel() {
+        let told = |pickers: &mut Pickers, events: Vec<egui::Event>| {
+            let mut told = false;
+            let input = egui::RawInput { events, ..Default::default() };
+            let mut output = egui::Context::default().run_ui(input, |ui| told |= pickers.gave_the_keyboard_back(ui.ctx()));
+            output.textures_delta.clear();
+            told
+        };
+        let back = || vec![egui::Event::WindowFocused(true)];
+        let mut pickers = Pickers::default();
+        assert!(!told(&mut pickers, back()), "back from another program");
+        let (answer, wait) = std::sync::mpsc::channel::<()>();
+        let worker = pickers.spawn_worker(None, None, async move { wait.recv().map(|()| Vec::new()).unwrap_or_default() }, Box::new(|_, _| {})).unwrap();
+        assert!(!told(&mut pickers, Vec::new()), "the panel is still up");
+        assert!(told(&mut pickers, back()));
+        answer.send(()).unwrap();
+        assert!(worker.join().is_ok());
     }
 
     #[test]

@@ -1059,7 +1059,7 @@ fn sign_as(ui: &mut egui::Ui, app: &mut LocalPDFApp, t: &Tokens) -> bool {
         } else {
             let l = ui.label(tl!("Digital ID password"));
             let r = ui.add(crate::widgets::line(&mut d.password).password(true).desired_width(200.0)).labelled_by(l.id);
-            if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+            if r.lost_focus() && widgets::dialog_enter(ui.ctx()) {
                 go = true;
             }
         }

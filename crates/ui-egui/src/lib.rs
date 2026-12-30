@@ -36,6 +36,7 @@ mod a11y_ui;
 mod actions_ui;
 pub mod ai_ui;
 mod all_tools_ui;
+mod answer_keys;
 mod appearance;
 mod calc_order_ui;
 pub mod canvas;
@@ -3129,7 +3130,7 @@ impl LocalPDFApp {
         // "Save changes?" is modal: its keys are its own (⌘D is Don't save there, not Document
         // properties; Escape cancels it rather than clearing a selection), and nothing may run
         // underneath it. They are read here, before the canvas can consume them.
-        if self.close_request.is_some() {
+        if let Some(request) = self.close_request {
             // These dialogs are drawn after the save prompt and own the keyboard while open.
             // Don't let Escape or Return resolve unsaved work underneath one.
             let covered = self.pending_link.is_some()
@@ -3138,7 +3139,11 @@ impl LocalPDFApp {
                 || self.updates.open
                 || self.dialog.is_some()
                 || self.unlock_prompt.is_some();
-            if !covered && let Some(choice) = dialogs::save_prompt_key(ctx, &mut self.save_prompt_button) {
+            let document = self.asked_about(request).and_then(|i| self.views.get(i)).map(|view| view.id);
+            if !covered
+                && let Some(document) = document
+                && let Some(choice) = dialogs::save_prompt_key(ctx, document, &mut self.save_prompt_button)
+            {
                 self.resolve_close(ctx, choice);
             }
             return;
@@ -3462,6 +3467,9 @@ impl eframe::App for LocalPDFApp {
     /// the quit guard, shortcuts, and the background jobs' results.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.ctx = Some(ctx.clone());
+        // Before anything reads the keyboard: a key still held from an answer, or from a system dialog, is no press.
+        let after_dialog = self.pickers.gave_the_keyboard_back(ctx);
+        answer_keys::begin_pass(ctx, after_dialog);
         self.window_state.repair(ctx);
         self.dialog_epoch();
         // Notices raised outside `ui` (opened files, OS events, the control channel) translate too.

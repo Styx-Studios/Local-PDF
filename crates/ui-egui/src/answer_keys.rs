@@ -1,0 +1,341 @@
+//! Which presses of a key answer a question: "Save changes?", a confirmation, a password, the OK of a dialog.
+//!
+//! Three things make a key answer what nobody has read yet:
+//! - egui clicks the focused widget on Enter and Space and leaves the key in the input, so the Enter that opened a
+//!   dialog could also press a button of it, drawn later in the same pass.
+//! - A key held down repeats, and `key_pressed`, `consume_key` and that click all take a repeat for a press: Enter held
+//!   on "Save changes?" saved over the file, and then over the next one, asked about in the same place.
+//! - A system file dialog that Enter closes gives the window back with the key still down. egui forgets the keys that are
+//!   down when the window loses the focus, so their next repeat arrives as a new press.
+//!
+//! So a question takes a key only from the pass after the one that first showed it ([`asking`]), only when it goes down
+//! ([`enter`], [`escape`], [`take_press`]), and never the one a file dialog left behind ([`begin_pass`]). A key that a
+//! question heard is spent until it goes up: what comes back when the question closes doesn't get its repeats.
+//!
+//! Every modal of the app asks through [`crate::widgets::show_modal`], which calls [`asking_modal`] for it.
+
+use std::collections::HashMap;
+
+use egui::{Context, Event, Id, Key, LayerId, Modifiers};
+
+/// How long after a system dialog a press can still be the key that closed it, when nothing said the key went up. The
+/// system waits up to a second before the first repeat of a key.
+///
+/// A key that is really pressed in that time is lost, and has to be pressed again: nothing tells it from the repeat. That
+/// costs a second press; taking the repeat for one would answer, unread, whatever is on the screen now.
+const LEFT_DOWN: f64 = 1.2;
+
+/// The keys that answer: the one a question heard means nothing else until it goes up. The letters are the ones of "Don't
+/// save" (Ctrl+D, Alt+D, Alt+N).
+const KEYS: [Key; 5] = [Key::Enter, Key::Space, Key::Escape, Key::D, Key::N];
+
+/// An Enter that may still be down from a system dialog.
+#[derive(Clone, Copy)]
+struct FromDialog {
+    /// The last sign that it is down: the dialog's end, the window having the keyboard back, then each press.
+    down_at: f64,
+    /// The keyboard has not come back from the dialog yet. Coming back from anywhere else says nothing of the key.
+    returning: bool,
+    /// The pass before this one is the one that was told: its clock can be the one from before the dialog closed.
+    just_told: bool,
+}
+
+#[derive(Clone, Copy, Default)]
+struct Held {
+    from_dialog: Option<FromDialog>,
+    /// By place in [`KEYS`]: a question heard it, and it has not gone up.
+    spent: [bool; KEYS.len()],
+}
+
+impl Held {
+    /// A pass starts at `now`: a dialog closed since the last one, or the one before may be long gone.
+    fn starts(&mut self, closed: bool, now: f64) {
+        if closed {
+            self.from_dialog = Some(FromDialog { down_at: now, returning: true, just_told: true });
+        } else if let Some(from) = &mut self.from_dialog {
+            if std::mem::take(&mut from.just_told) {
+                from.down_at = now;
+            } else if now - from.down_at >= LEFT_DOWN {
+                self.from_dialog = None;
+            }
+        }
+    }
+
+    /// The window lost the keyboard: to the dialog itself, if it is not back from there yet.
+    fn away(&mut self) {
+        self.from_dialog = self.from_dialog.filter(|from| from.returning);
+    }
+
+    /// The window has the keyboard back. `true`: from a system dialog.
+    fn back(&mut self, now: f64) -> bool {
+        let Some(from) = self.from_dialog.as_mut().filter(|from| from.returning) else { return false };
+        from.down_at = now;
+        true
+    }
+
+    /// Enter went down or up. `true`: it is the one that closed a system dialog.
+    fn enter(&mut self, pressed: bool, now: f64) -> bool {
+        match &mut self.from_dialog {
+            Some(from) if pressed && now - from.down_at < LEFT_DOWN => {
+                from.down_at = now;
+                true
+            }
+            _ => {
+                self.from_dialog = None;
+                false
+            }
+        }
+    }
+}
+
+/// Whether the window loses the keyboard right after a release, `events` being what follows it. The system reports then
+/// that every key went up, the ones still down too.
+fn loses_the_keyboard(events: &[Event]) -> bool {
+    let until = events.iter().take_while(|e| !matches!(e, Event::Key { pressed: true, .. } | Event::WindowFocused(true)));
+    until.into_iter().any(|e| matches!(e, Event::WindowFocused(false)))
+}
+
+fn held_id() -> Id {
+    Id::unique("localpdf.answer_keys.held")
+}
+
+fn place_of(key: Key) -> Option<usize> {
+    KEYS.iter().position(|k| *k == key)
+}
+
+/// Whether the key at `place` writes in a text field.
+fn writes(place: usize) -> bool {
+    KEYS.get(place) != Some(&Key::Escape)
+}
+
+/// Takes out the presses `gone` says, by their place in [`KEYS`] and whether they are repeats, and the space a press of
+/// Space also types.
+fn take_out(events: &mut Vec<Event>, mut gone: impl FnMut(usize, bool) -> bool) {
+    let mut space = false;
+    events.retain(|e| {
+        let Event::Key { key, pressed: true, repeat, .. } = e else { return true };
+        let Some(place) = place_of(*key) else { return true };
+        let gone = gone(place, *repeat);
+        space |= gone && *key == Key::Space;
+        !gone
+    });
+    if space {
+        events.retain(|e| !matches!(e, Event::Text(text) if text == " "));
+    }
+}
+
+/// Start of a pass, before anything reads the keyboard: takes out the Enter a system dialog left down (`after_dialog`: one
+/// closed since the last pass) and the repeats of a key that answered something.
+pub(crate) fn begin_pass(ctx: &Context, after_dialog: bool) {
+    let mut held = ctx.data(|d| d.get_temp::<Held>(held_id())).unwrap_or_default();
+    ctx.input_mut(|i| {
+        let now = i.time;
+        held.starts(after_dialog, now);
+        // Two dialogs in a row give the keyboard back twice in one pass, so it is over only at the end.
+        let mut back = false;
+        // A press and a release can share a pass, so they are read in order.
+        let mut gone = Vec::new();
+        for (at, event) in i.events.iter().enumerate() {
+            match event {
+                Event::WindowFocused(true) => back |= held.back(now),
+                Event::WindowFocused(false) => held.away(),
+                Event::Key { key, pressed, repeat, .. } => {
+                    let Some(place) = place_of(*key) else { continue };
+                    if !*pressed && i.events.get(at + 1..).is_some_and(loses_the_keyboard) {
+                        continue;
+                    }
+                    if *key == Key::Enter && held.enter(*pressed, now) {
+                        gone.push(at);
+                        continue;
+                    }
+                    let Some(spent) = held.spent.get_mut(place) else { continue };
+                    if *spent && *pressed && *repeat {
+                        gone.push(at);
+                    } else {
+                        *spent = false;
+                    }
+                }
+                _ => {}
+            }
+        }
+        if back && let Some(from) = &mut held.from_dialog {
+            from.returning = false;
+        }
+        let space = gone.iter().any(|at| matches!(i.events.get(*at), Some(Event::Key { key: Key::Space, .. })));
+        let mut at = 0;
+        i.events.retain(|e| {
+            let stays = !gone.contains(&at) && !(space && matches!(e, Event::Text(text) if text == " "));
+            at += 1;
+            stays
+        });
+    });
+    ctx.data_mut(|d| d.insert_temp(held_id(), held));
+}
+
+/// Whether a question hears the keyboard in this pass.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Turn {
+    /// Nobody has seen it yet.
+    New,
+    /// A modal is over it: every key is that one's.
+    Covered,
+    /// It is on the screen with nothing over it.
+    Ours,
+}
+
+#[derive(Clone, Copy)]
+struct Asked {
+    pass: u64,
+    question: Id,
+    turn: Turn,
+}
+
+/// What was asked last at each place.
+type Shown = HashMap<Id, Asked>;
+
+fn shown_id() -> Id {
+    Id::unique("localpdf.answer_keys.shown")
+}
+
+fn asked_at(ctx: &Context, place: Id) -> Option<Asked> {
+    ctx.data(|d| d.get_temp::<Shown>(shown_id())).unwrap_or_default().get(&place).copied()
+}
+
+/// The widget with the focus, when it is one that Enter and Space click: a button, a check box, a link, a row. A text
+/// field, a number field and a slider also take drags.
+fn focused_button(ctx: &Context) -> Option<(Id, LayerId)> {
+    let id = ctx.memory(|m| m.focused())?;
+    let response = ctx.read_response(id)?;
+    (response.sense.senses_click() && !response.sense.senses_drag()).then_some((id, response.layer_id))
+}
+
+/// The layer of an [`egui::Modal`] with the id `modal`.
+fn layer_of(modal: Id) -> LayerId {
+    LayerId::new(egui::Order::Foreground, modal)
+}
+
+/// Whose the keyboard is, asked before the modal `modal` is drawn in this pass: [`Turn::Ours`] only if `question` was there
+/// in the pass before, with nothing over it.
+pub(crate) fn turn_ahead(ctx: &Context, modal: Id, question: Id) -> Turn {
+    turn_at(ctx, layer_of(modal), modal, question)
+}
+
+fn turn_at(ctx: &Context, layer: LayerId, place: Id, question: Id) -> Turn {
+    let pass = ctx.cumulative_pass_nr();
+    if !asked_at(ctx, place).is_some_and(|b| b.question == question && b.pass < pass && b.pass + 1 >= pass) {
+        Turn::New
+    } else if ctx.memory(|m| m.is_above_modal_layer(layer)) {
+        Turn::Ours
+    } else {
+        Turn::Covered
+    }
+}
+
+/// Called right before a question is drawn, in every pass that draws it: `layer` is where, `place` tells the questions
+/// drawn by different code apart, and a new `question` at the same place is a new one.
+///
+/// In its first pass the keys that answer belong to whatever put it up, and nothing drawn from here on gets them; nor
+/// does the button that had the focus keep it, for the next press is the question's. After that the repeats of a held key
+/// click none of its buttons.
+pub(crate) fn asking(ctx: &Context, layer: LayerId, place: Id, question: Id) -> Turn {
+    let turn = turn_at(ctx, layer, place, question);
+    let pass = ctx.cumulative_pass_nr();
+    ctx.data_mut(|d| {
+        let shown = d.get_temp_mut_or_default::<Shown>(shown_id());
+        shown.retain(|_, asked| asked.pass + 1 >= pass);
+        shown.insert(place, Asked { pass, question, turn });
+    });
+    match (turn, focused_button(ctx)) {
+        (Turn::New, Some((id, _))) => ctx.memory_mut(|m| m.surrender_focus(id)),
+        // egui still clicks it in the pass after the modal comes up.
+        (Turn::Covered, Some((id, on))) if on == layer => ctx.memory_mut(|m| m.surrender_focus(id)),
+        _ => {}
+    }
+    if turn == Turn::Covered {
+        return turn;
+    }
+    // Enter and Space write in a text field, and so do their repeats.
+    let typing = ctx.text_edit_focused();
+    let mut heard = [false; KEYS.len()];
+    ctx.input_mut(|i| {
+        take_out(&mut i.events, |place, repeat| {
+            let its_own = typing && writes(place);
+            if let Some(heard) = heard.get_mut(place) {
+                *heard |= turn == Turn::New || !its_own;
+            }
+            turn == Turn::New || (repeat && !its_own)
+        });
+    });
+    spend(ctx, heard);
+    turn
+}
+
+/// [`asking`] for an [`egui::Modal`] drawn with the id `modal`.
+pub(crate) fn asking_modal(ctx: &Context, modal: Id, question: Id) -> Turn {
+    asking(ctx, layer_of(modal), modal, question)
+}
+
+/// What [`asking`] said in this pass of the question at `place`; one that never called it is not asking.
+pub(crate) fn turn_of(ctx: &Context, place: Id) -> Turn {
+    let pass = ctx.cumulative_pass_nr();
+    asked_at(ctx, place).filter(|asked| asked.pass == pass).map_or(Turn::New, |asked| asked.turn)
+}
+
+/// The keys `heard` in a pass that still holds them down mean nothing else until they go up.
+fn spend(ctx: &Context, heard: [bool; KEYS.len()]) {
+    let down = ctx.input(|i| KEYS.map(|key| i.key_down(key)));
+    ctx.data_mut(|d| {
+        let held = d.get_temp_mut_or_default::<Held>(held_id());
+        for ((spent, heard), down) in held.spent.iter_mut().zip(heard).zip(down) {
+            *spent |= heard && down;
+        }
+    });
+}
+
+/// `key` did something that closed what heard it: its repeats mean nothing until it goes up.
+pub(crate) fn used(ctx: &Context, key: Key) {
+    spend(ctx, KEYS.map(|k| k == key));
+}
+
+/// Whether `key` went down in this pass. The repeats of a held one don't count.
+fn went_down(ctx: &Context, key: Key) -> bool {
+    ctx.input(|i| i.events.iter().any(|e| matches!(e, Event::Key { key: k, pressed: true, repeat: false, .. } if *k == key)))
+}
+
+/// Takes `key` with `modifiers` out of the input, repeats too, and says whether it went down in this pass. If it did it is
+/// [`used`].
+pub(crate) fn take_press(ctx: &Context, modifiers: Modifiers, key: Key) -> bool {
+    let mut down = false;
+    ctx.input_mut(|i| {
+        i.events.retain(|e| match e {
+            Event::Key { key: k, modifiers: held, pressed: true, repeat, .. } if *k == key && held.matches_logically(modifiers) => {
+                down |= !*repeat;
+                false
+            }
+            _ => true,
+        });
+    });
+    if down {
+        used(ctx, key);
+    }
+    down
+}
+
+/// Enter in the one-line field that has just lost the focus to it, as the answer of the question whose turn it is. With
+/// the focus on a button it is the click of that button.
+pub(crate) fn enter(ctx: &Context, turn: Turn) -> bool {
+    if turn != Turn::Ours || !went_down(ctx, Key::Enter) || focused_button(ctx).is_some() {
+        return false;
+    }
+    used(ctx, Key::Enter);
+    true
+}
+
+/// Escape as the answer that changes nothing, of the question whose turn it is.
+pub(crate) fn escape(ctx: &Context, turn: Turn) -> bool {
+    turn == Turn::Ours && went_down(ctx, Key::Escape)
+}
+
+#[cfg(test)]
+#[path = "answer_keys_tests.rs"]
+mod tests;

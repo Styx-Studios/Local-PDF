@@ -1153,7 +1153,9 @@ pub(crate) fn preview(app: &mut LocalPDFApp, ctx: &egui::Context, t: &Tokens) {
     // No larger than the GPU takes, or the render would be refused.
     let longest = ctx.input(|i| i.max_texture_side as f32).min(PREVIEW_SIDE);
     let thumbs = &mut app.combine_thumbs;
-    let modal = egui::Modal::new(egui::Id::unique("combine-preview")).show(ctx, |ui| {
+    let id = egui::Id::unique("combine-preview");
+    crate::answer_keys::asking_modal(ctx, id, id);
+    let modal = egui::Modal::new(id).show(ctx, |ui| {
         ui.set_width(width);
         ui.horizontal(|ui| {
             ui.label(egui::RichText::new(f.name.clone()).font(theme::semibold(15.0)));

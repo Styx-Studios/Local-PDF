@@ -109,7 +109,10 @@ fn dialogs(app: &mut LocalPDFApp, ctx: &egui::Context) {
     let t = Tokens::get(ctx);
     let mut close = false;
     let mut next = dialog;
-    let modal = widgets::show_modal(ctx, "dialog", |ui| {
+    // Every dialog is drawn in this one modal, and what is asked about a file belongs to that file. The tabs of one dialog
+    // are one question.
+    let question = egui::Id::unique(("dialog", std::mem::discriminant(&dialog), app.pending_overwrite.as_ref().map(|p| p.id)));
+    let modal = widgets::show_question(ctx, "dialog", question, |ui| {
         ui.set_width(match dialog {
             Dialog::Properties(_) => 640.0,
             Dialog::Print => 820.0,
@@ -1703,18 +1706,25 @@ impl PromptButton {
 /// the choice, and Enter or Space press the chosen button. Escape cancels. Don't save also has
 /// ⌘D / Ctrl+D, the macOS convention, and Alt+D / Alt+N, the mnemonics Windows and Linux desktops
 /// use for it. Returns the answer once one is given.
-pub(crate) fn save_prompt_key(ctx: &egui::Context, chosen: &mut PromptButton) -> Option<Option<bool>> {
+///
+/// Only a key that goes down after the prompt about `document` was on the screen, with nothing over it, answers
+/// (`answer_keys.rs`): not the one still held from the question before, nor the one that asked to close.
+pub(crate) fn save_prompt_key(ctx: &egui::Context, document: localpdf_engine::DocId, chosen: &mut PromptButton) -> Option<Option<bool>> {
+    use crate::answer_keys::{Turn, take_press, turn_ahead};
     use egui::{Key, Modifiers};
+    if turn_ahead(ctx, egui::Id::unique(SAVE_PROMPT), save_question(document)) != Turn::Ours {
+        return None;
+    }
+    if take_press(ctx, Modifiers::NONE, Key::Enter) || take_press(ctx, Modifiers::NONE, Key::Space) {
+        return Some(chosen.answer());
+    }
+    if take_press(ctx, Modifiers::NONE, Key::Escape) {
+        return Some(None);
+    }
+    if [(Modifiers::COMMAND, Key::D), (Modifiers::ALT, Key::D), (Modifiers::ALT, Key::N)].into_iter().any(|(m, k)| take_press(ctx, m, k)) {
+        return Some(Some(false));
+    }
     ctx.input_mut(|i| {
-        if i.consume_key(Modifiers::NONE, Key::Enter) || i.consume_key(Modifiers::NONE, Key::Space) {
-            return Some(chosen.answer());
-        }
-        if i.consume_key(Modifiers::NONE, Key::Escape) {
-            return Some(None);
-        }
-        if [(Modifiers::COMMAND, Key::D), (Modifiers::ALT, Key::D), (Modifiers::ALT, Key::N)].into_iter().any(|(m, k)| i.consume_key(m, k)) {
-            return Some(Some(false));
-        }
         // Shift+Tab before Tab: a key press matches a pattern that asks for fewer modifiers.
         if i.consume_key(Modifiers::SHIFT, Key::Tab) {
             *chosen = chosen.cycle(true);
@@ -1726,18 +1736,22 @@ pub(crate) fn save_prompt_key(ctx: &egui::Context, chosen: &mut PromptButton) ->
                 *chosen = chosen.step(by);
             }
         }
-        None
-    })
+    });
+    None
+}
+
+const SAVE_PROMPT: &str = "save_prompt";
+
+/// "Save changes?" about `document`: about the next one it is another question.
+fn save_question(document: localpdf_engine::DocId) -> egui::Id {
+    egui::Id::unique((SAVE_PROMPT, document))
 }
 
 /// "Save changes?" when closing a tab or quitting with unsaved edits.
 fn save_prompt(app: &mut LocalPDFApp, ctx: &egui::Context) {
     let Some(req) = app.close_request else { return };
-    let index = match req {
-        CloseRequest::Tab(id) => app.views.iter().position(|v| v.id == id),
-        CloseRequest::Quit | CloseRequest::All => app.first_dirty(),
-    };
-    let Some(name) = index.and_then(|i| app.views.get(i)).and_then(|v| app.session.get(v.id)).map(|d| d.name.clone()) else {
+    let index = app.asked_about(req);
+    let Some((document, name)) = index.and_then(|i| app.views.get(i)).and_then(|v| app.session.get(v.id)).map(|d| (d.id, d.name.clone())) else {
         // Nothing left to ask about (tab already gone or no dirty documents).
         app.resolve_close(ctx, Some(false));
         return;
@@ -1747,7 +1761,7 @@ fn save_prompt(app: &mut LocalPDFApp, ctx: &egui::Context) {
     // the prompt taller than the window (#236); 80 characters wrap to a few lines.
     let shown = shorten_middle(&name, 80);
     let mut choice: Option<Option<bool>> = None;
-    let modal = widgets::show_modal(ctx, "save_prompt", |ui| {
+    let modal = widgets::show_question(ctx, SAVE_PROMPT, save_question(document), |ui| {
         ui.set_width(420.0);
         ui.horizontal(|ui| {
             ui.add(crate::icons::image("save", 22.0, t.accent));
@@ -1809,7 +1823,7 @@ fn link_prompt(app: &mut LocalPDFApp, ctx: &egui::Context) {
     let email = pending.url.get(..7).is_some_and(|s| s.eq_ignore_ascii_case("mailto:"));
     let (title, open) = if email { (tl!("Write this email?"), tl!("Open email app")) } else { (tl!("Open this web page?"), tl!("Open link")) };
     let mut choice: Option<bool> = None;
-    let modal = widgets::show_modal(ctx, "link_prompt", |ui| {
+    let modal = widgets::show_question(ctx, "link_prompt", egui::Id::unique(("link_prompt", &pending.url)), |ui| {
         ui.set_width(460.0);
         ui.horizontal(|ui| {
             ui.add(crate::icons::image("external-link", 22.0, t.accent));
@@ -1876,7 +1890,7 @@ fn full_screen_prompt(app: &mut LocalPDFApp, ctx: &egui::Context) {
     }
     let t = Tokens::get(ctx);
     let mut choice = None;
-    let modal = widgets::show_modal(ctx, "full_screen_prompt", |ui| {
+    let modal = widgets::show_question(ctx, "full_screen_prompt", egui::Id::unique(("full_screen_prompt", id)), |ui| {
         ui.set_width(460.0);
         ui.horizontal(|ui| {
             ui.add(crate::icons::image("maximize", 22.0, t.accent));
@@ -1911,7 +1925,7 @@ fn full_screen_prompt(app: &mut LocalPDFApp, ctx: &egui::Context) {
 fn remote_link_prompt(app: &mut LocalPDFApp, ctx: &egui::Context) {
     let Some(pending) = app.pending_remote_link.clone() else { return };
     let mut choice = None;
-    let modal = widgets::show_modal(ctx, "remote_link_prompt", |ui| {
+    let modal = widgets::show_question(ctx, "remote_link_prompt", egui::Id::unique(("remote_link_prompt", &pending.path)), |ui| {
         ui.set_width(460.0);
         ui.label(egui::RichText::new(tl!("Open this local PDF?")).font(theme::semibold(16.0)));
         ui.add_space(6.0);
@@ -1970,7 +1984,8 @@ fn password_modal(
 ) -> Option<PasswordAnswer> {
     let t = Tokens::get(ctx);
     let mut answer = None;
-    let modal = widgets::show_modal(ctx, id, |ui| {
+    // The message names the file: the password of the next one is another question.
+    let modal = widgets::show_question(ctx, id, egui::Id::unique((id, &message)), |ui| {
         ui.set_width(400.0);
         ui.horizontal(|ui| {
             ui.add(crate::icons::image("lock", 22.0, t.accent));
@@ -1982,7 +1997,7 @@ fn password_modal(
         let r = ui.add(widgets::line(input).password(true).hint_text(tl!("Password")).desired_width(f32::INFINITY));
         // Enter submits. The field keeps focus, so check the key while it is focused as well as
         // on the frame focus is lost.
-        if (r.has_focus() || r.lost_focus()) && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+        if (r.has_focus() || r.lost_focus()) && crate::answer_keys::enter(ctx, crate::answer_keys::turn_of(ctx, egui::Id::unique(id))) {
             answer = Some(PasswordAnswer::Submit);
         }
         // Only until the field has the keyboard once: each request interrupts the input method, and

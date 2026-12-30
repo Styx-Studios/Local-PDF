@@ -389,7 +389,7 @@ pub(crate) fn search_body(ui: &mut egui::Ui, d: &mut SearchDraft, t: &Tokens) ->
     let mut enter = false;
     ui.add_enabled_ui(d.mode == SearchMode::Phrase, |ui| {
         let r = ui.add(crate::widgets::line(&mut d.text).hint_text(tl!("Text to find")).desired_width(380.0)).accessible_name(tl!("Text to find"));
-        enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+        enter = r.lost_focus() && widgets::dialog_enter(ui.ctx());
     });
     ui.add_space(6.0);
     widgets::radio_value(ui, &mut d.mode, SearchMode::Words, tl!("Multiple words or phrases"));
