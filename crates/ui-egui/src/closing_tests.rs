@@ -583,6 +583,71 @@ fn a_close_asks_about_what_was_begun_and_save_keeps_it() {
     }
 }
 
+/// Ctrl+S in the middle of a text keeps the cursor where it was, with nothing selected: the next key goes on with the text,
+/// and Backspace takes a letter. What is typed after it counts as a change again.
+#[test]
+fn a_save_in_the_middle_of_a_text_leaves_the_cursor_in_it() {
+    use crate::content_ui::{TextDraft, default_style};
+    use localpdf_engine::AddedContent;
+    let folder = Folder::new();
+    let mut app = on_the_disk(&folder);
+    let rect = [72.0, 72.0, 272.0, 92.0];
+    app.views[0].content.draft = Some(TextDraft { page: 0, index: None, rect, text: "Typed ".into(), style: default_style(), focus: true });
+    let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |_cc| app);
+    let text = |app: &LocalPDFApp| app.views[0].content.draft.as_ref().map(|d| d.text.clone());
+    let items = |app: &LocalPDFApp| {
+        let texts = app.session.get(app.views[0].id).unwrap().added().iter().filter_map(|a| match &a.content {
+            AddedContent::Text(t) => Some(t.text.clone()),
+            _ => None,
+        });
+        texts.collect::<Vec<_>>()
+    };
+    h.run_steps(4);
+    for _ in 0..3 {
+        h.key_press(egui::Key::ArrowLeft);
+    }
+    h.run_steps(2);
+    for (key, now) in [(None, "Typed "), (Some("X"), "TypXed "), (None, "Typed ")] {
+        match key {
+            Some(letter) => h.event(egui::Event::Text(letter.into())),
+            None if text(h.state()).as_deref() != Some(now) => h.key_press(egui::Key::Backspace),
+            None => {}
+        }
+        h.run_steps(2);
+        assert_eq!(text(h.state()).as_deref(), Some(now));
+        assert!(h.state().first_dirty().is_some(), "{now}");
+        h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::S);
+        h.run_steps(3);
+        assert!(h.state().first_dirty().is_none(), "{now} was saved");
+        assert_eq!(items(h.state()), [now.trim_end()], "one item, with the text");
+        assert_eq!((text(h.state()).as_deref(), h.state().views[0].content.selected), (Some(now), None), "still being typed");
+    }
+    // A click away finishes it, and changes nothing more.
+    h.key_press(egui::Key::Escape);
+    h.run_steps(3);
+    assert!(text(h.state()).is_none() && h.state().first_dirty().is_none());
+}
+
+/// The text of an item that was there already, changed and not finished, is as much of a change as a new one.
+#[test]
+fn a_close_asks_about_an_item_being_retyped() {
+    use crate::content_ui::{TextDraft, default_style};
+    let folder = Folder::new();
+    let mut app = on_the_disk(&folder);
+    let rect = [72.0, 72.0, 272.0, 92.0];
+    let draft = TextDraft { page: 0, index: None, rect, text: "Typed".into(), style: default_style(), focus: true };
+    app.views[0].content.draft = Some(draft);
+    assert!(app.save_active(SaveTarget::InPlace));
+    assert!(app.first_dirty().is_none());
+    app.views[0].content.draft.as_mut().unwrap().text = "Typed again".into();
+    assert!(!quits(&mut app) && app.close_request.is_some());
+    app.resolve_close(&egui::Context::default(), Some(true));
+    let mut saved = LocalPDFApp::new();
+    saved.open_bytes("begun.pdf", None, std::fs::read(folder.0.join("begun.pdf")).unwrap()).unwrap();
+    let added = saved.session.get(saved.views[0].id).unwrap().added().to_vec();
+    assert!(matches!(&added[..], [a] if matches!(&a.content, localpdf_engine::AddedContent::Text(t) if t.text == "Typed again")));
+}
+
 /// The question about saving comes up with nothing over it: the menu, the list or the palette that was open goes first.
 #[test]
 fn a_close_puts_the_open_menus_away_before_it_asks() {

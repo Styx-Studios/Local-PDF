@@ -37,11 +37,6 @@ pub enum SaveTarget {
     As,
 }
 
-/// Text typed into a new text box that isn't added to the page yet.
-fn new_text_typed(v: &crate::DocView) -> bool {
-    v.content.draft.as_ref().is_some_and(|d| d.index.is_none() && !d.text.trim().is_empty())
-}
-
 impl LocalPDFApp {
     /// Apply an edit to the active document. Returns `true` on success; failures are shown.
     pub fn apply_edit(&mut self, edit: Edit) -> bool {
@@ -561,6 +556,21 @@ impl LocalPDFApp {
         self.commit_form_typing() && self.commit_open_fill_text(id) && self.commit_open_text_edits(id)
     }
 
+    /// [`Self::commit_typing_in`] for a save. The text being typed on the page stays open where it was: finished, it would be
+    /// left selected, and the next Backspace of who goes on typing would delete it whole.
+    fn commit_typing_to_save(&mut self, id: localpdf_engine::DocId) -> bool {
+        let typed = self.views.iter().find(|v| v.id == id).and_then(|v| v.content.draft.clone());
+        let done = self.commit_typing_in(id);
+        if done
+            && let Some(typed) = typed
+            && let Some(doc) = self.session.get(id)
+            && let Some(view) = self.views.iter_mut().find(|v| v.id == id)
+        {
+            view.content.go_on(typed, doc.added());
+        }
+        done
+    }
+
     /// The Edit a PDF ▸ Text boxes (new text, and a paragraph open for editing) commit on
     /// click-away. Save does that first, so the typed text is in the file instead of being left
     /// open on the screen (#3496).
@@ -640,7 +650,7 @@ impl LocalPDFApp {
             || v.content.blocked().is_some()
             || v.forms.focus.as_ref().is_some_and(|f| crate::forms_ui::draft_edit(f, &doc.form).is_some())
             || v.fill_text.as_ref().is_some_and(|t| !t.text.trim().is_empty())
-            || new_text_typed(v)
+            || v.content.draft.is_some() && v.content.draft_changes(doc.added())
             || v.line_editor.as_ref().is_some_and(|ed| ed.has_unsaved_text())
             || self.drafted(index)
     }
@@ -665,7 +675,7 @@ impl LocalPDFApp {
     pub(crate) fn save_then(&mut self, index: usize, target: SaveTarget, after: impl FnOnce(&mut Self) + Send + 'static) -> bool {
         // What's typed in a field is part of what's saved (#166).
         if let Some(id) = self.views.get(index).map(|v| v.id)
-            && !self.commit_typing_in(id)
+            && !self.commit_typing_to_save(id)
         {
             return false;
         }
@@ -733,7 +743,7 @@ impl LocalPDFApp {
     fn save_doc_to(&mut self, id: localpdf_engine::DocId, dest: &str, target: SaveTarget) -> bool {
         // Save As answers on a later frame: commit what was typed meanwhile, too (#166), even
         // if another tab is active by then.
-        if !self.commit_typing_in(id) || !self.flatten_fill_sign_for_save(id) {
+        if !self.commit_typing_to_save(id) || !self.flatten_fill_sign_for_save(id) {
             return false;
         }
         let Some((name, full)) = self.session.get(id).map(|d| {

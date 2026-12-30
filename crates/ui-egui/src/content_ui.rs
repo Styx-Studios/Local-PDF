@@ -99,6 +99,28 @@ impl ContentView {
     pub(crate) fn finish_draft(&mut self, added: &[Added]) -> Option<Edit> {
         self.draft.take().and_then(|d| finish(self, d, added))
     }
+
+    /// Whether the text being typed would change the document, whose items are `added`.
+    pub(crate) fn draft_changes(&self, added: &[Added]) -> bool {
+        self.draft.clone().and_then(|d| finish(&mut Self::default(), d, added)).is_some()
+    }
+
+    /// Goes on with the text `typed` once the document has it, among the items `added`: a save in the middle of it leaves
+    /// the cursor in it. The text box is the same for egui, which has kept the cursor's place.
+    pub(crate) fn go_on(&mut self, typed: TextDraft, added: &[Added]) {
+        let new = self.select_added.take().filter(|(page, _)| *page == typed.page).map(|(_, before)| before);
+        if typed.text.trim().is_empty() {
+            // A box still empty is no item yet; an item emptied is gone.
+            self.draft = typed.index.is_none().then_some(typed);
+            return;
+        }
+        let item = typed.index.or(new).and_then(|index| on_page(added, typed.page).into_iter().find(|(i, _)| *i == index));
+        if let Some((index, Added { content: AddedContent::Text(now), .. })) = item {
+            self.selected = None;
+            self.draft = Some(TextDraft { index: Some(index), rect: now.rect, style: now.clone(), ..typed });
+        }
+    }
+
     /// The draft's first character the standard fonts can't draw. Such a draft is kept open, and
     /// counts as unsaved work, until it is corrected or discarded.
     pub(crate) fn blocked(&self) -> Option<char> {
@@ -558,7 +580,8 @@ pub(crate) fn editor(ctx: &egui::Context, view: &mut DocView, info: &DocInfo, ad
         draft.rect = *rect;
     } else {
         let source = draft.style.rect;
-        if draft.index.is_some() && draft.text == draft.style.text {
+        // The item has no spaces at its end: typing them changes nothing yet.
+        if draft.index.is_some() && draft.text.trim_end() == draft.style.text {
             draft.rect = source;
         } else {
             let natural = ctx.fonts_mut(|f| f.layout_no_wrap(draft.text.clone(), font.clone(), Color32::BLACK).size().x) as f64 / zoom as f64;
