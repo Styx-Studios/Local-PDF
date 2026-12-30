@@ -2597,3 +2597,7 @@ animation effects	Off	オフ
 	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	グラフィックスを手動で選ぶには、環境変数 WGPU_BACKEND に {backends} のいずれかを設定して、{app} をもう一度開いてください。
 	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	環境変数 WGPU_BACKEND がこのグラフィックスを指定しているため、ほかの方法は試していません。変数を削除して、{app} をもう一度開いてください。
 	The details are in this file:	詳細は次のファイルにあります:
+	Answer or close the open dialog first; the update restarts the app.	先に開いているダイアログに回答するか閉じてください。アップデートするとアプリが再起動します。
+	Finish or cancel what you are drawing or typing first; the update restarts the app.	先に描画中または入力中の内容を確定するかキャンセルしてください。アップデートするとアプリが再起動します。
+	Save or close your documents first; the update restarts the app.	先にドキュメントを保存するか閉じてください。アップデートするとアプリが再起動します。
+	Wait for the work in progress to finish first; the update restarts the app.	先に進行中の処理が終わるまでお待ちください。アップデートするとアプリが再起動します。

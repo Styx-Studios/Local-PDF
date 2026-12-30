@@ -2471,3 +2471,7 @@ animation effects	Off	ປິດ
 	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	ເພື່ອເລືອກກຣາຟິກເອງ, ໃຫ້ຕັ້ງຕົວແປສະພາບແວດລ້ອມ WGPU_BACKEND ເປັນໜຶ່ງໃນ {backends} ແລ້ວເປີດ {app} ໃໝ່.
 	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	ຕົວແປສະພາບແວດລ້ອມ WGPU_BACKEND ເປັນຜູ້ເລືອກກຣາຟິກນີ້, ຈຶ່ງບໍ່ໄດ້ລອງຢ່າງອື່ນ. ໃຫ້ລຶບມັນອອກ ແລ້ວເປີດ {app} ໃໝ່.
 	The details are in this file:	ລາຍລະອຽດຢູ່ໃນໄຟລ໌ນີ້:
+	Answer or close the open dialog first; the update restarts the app.	ຕອບ ຫຼື ປິດກ່ອງໂຕ້ຕອບທີ່ເປີດຢູ່ກ່ອນ; ການອັບເດດຈະເປີດແອັບຄືນໃໝ່.
+	Finish or cancel what you are drawing or typing first; the update restarts the app.	ເຮັດສິ່ງທີ່ກຳລັງແຕ້ມ ຫຼື ພິມໃຫ້ແລ້ວ ຫຼື ຍົກເລີກກ່ອນ; ການອັບເດດຈະເປີດແອັບຄືນໃໝ່.
+	Save or close your documents first; the update restarts the app.	ບັນທຶກ ຫຼື ປິດເອກະສານຂອງທ່ານກ່ອນ; ການອັບເດດຈະເປີດແອັບຄືນໃໝ່.
+	Wait for the work in progress to finish first; the update restarts the app.	ລໍຖ້າໃຫ້ວຽກທີ່ກຳລັງເຮັດຢູ່ສຳເລັດກ່ອນ; ການອັບເດດຈະເປີດແອັບຄືນໃໝ່.

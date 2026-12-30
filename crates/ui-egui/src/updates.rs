@@ -96,7 +96,7 @@ impl LocalPDFApp {
 pub(crate) fn dialog(app: &mut LocalPDFApp, ctx: &egui::Context) {
     {
         // The restart helper is scheduled before the app closes, so no update starts over open work.
-        app.update_step(ctx, Updater::show_if);
+        app.update_step(ctx, Updater::show_unless);
         // A requested check that found a release is answered by the prompt, not by this dialog.
         if app.updates.open && !app.updates.check_requested && matches!(app.updates.updater.status(), Status::Idle) {
             app.updates.open = false;

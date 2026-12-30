@@ -2829,3 +2829,7 @@ key	Space	Space
 	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	Để tự chọn đồ họa, hãy đặt biến môi trường WGPU_BACKEND thành một trong các giá trị {backends} rồi mở lại {app}.
 	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	Biến môi trường WGPU_BACKEND đã chọn đồ họa này nên không thử gì khác. Hãy xóa biến đó rồi mở lại {app}.
 	The details are in this file:	Chi tiết nằm trong tệp này:
+	Answer or close the open dialog first; the update restarts the app.	Trước tiên hãy trả lời hoặc đóng hộp thoại đang mở; bản cập nhật sẽ khởi động lại ứng dụng.
+	Finish or cancel what you are drawing or typing first; the update restarts the app.	Trước tiên hãy hoàn tất hoặc hủy những gì bạn đang vẽ hoặc nhập; bản cập nhật sẽ khởi động lại ứng dụng.
+	Save or close your documents first; the update restarts the app.	Trước tiên hãy lưu hoặc đóng các tài liệu của bạn; bản cập nhật sẽ khởi động lại ứng dụng.
+	Wait for the work in progress to finish first; the update restarts the app.	Trước tiên hãy chờ công việc đang chạy hoàn tất; bản cập nhật sẽ khởi động lại ứng dụng.

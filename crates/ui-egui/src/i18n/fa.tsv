@@ -2809,3 +2809,7 @@ theme	Appearance	ظاهر
 	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	برای انتخاب دستی گرافیک، متغیر محیطی WGPU_BACKEND را برابر یکی از مقدارهای {backends} بگذارید و {app} را دوباره باز کنید.
 	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	متغیر محیطی WGPU_BACKEND این گرافیک را انتخاب کرده بود، پس چیز دیگری امتحان نشد. آن را حذف کنید و {app} را دوباره باز کنید.
 	The details are in this file:	جزئیات در این فایل است:
+	Answer or close the open dialog first; the update restarts the app.	ابتدا به پنجرهٔ باز پاسخ دهید یا آن را ببندید؛ به‌روزرسانی برنامه را دوباره راه‌اندازی می‌کند.
+	Finish or cancel what you are drawing or typing first; the update restarts the app.	ابتدا آنچه را که می‌کشید یا می‌نویسید تمام یا لغو کنید؛ به‌روزرسانی برنامه را دوباره راه‌اندازی می‌کند.
+	Save or close your documents first; the update restarts the app.	ابتدا سندهای خود را ذخیره کنید یا ببندید؛ به‌روزرسانی برنامه را دوباره راه‌اندازی می‌کند.
+	Wait for the work in progress to finish first; the update restarts the app.	ابتدا صبر کنید تا کار در حال انجام تمام شود؛ به‌روزرسانی برنامه را دوباره راه‌اندازی می‌کند.

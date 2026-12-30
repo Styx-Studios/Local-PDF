@@ -22,7 +22,7 @@ pub fn show(app: &mut LocalPDFApp, ctx: &egui::Context) {
     // The page sets hover cursors from the raw pointer position (form fields, links, comments)
     // before any dialog is drawn, and nothing under a modal's backdrop takes clicks. Start from
     // the arrow; the modal's own widgets set theirs as they are drawn.
-    if app.modal_open() || ctx.memory(|m| m.top_modal_layer().is_some()) {
+    if app.modal_open() {
         ctx.set_cursor_icon(egui::CursorIcon::Default);
     }
     dialogs(app, ctx);

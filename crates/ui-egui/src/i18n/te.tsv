@@ -2473,3 +2473,7 @@ animation effects	Off	ఆఫ్
 	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	గ్రాఫిక్స్‌ను మీరే ఎంచుకోవడానికి, WGPU_BACKEND ఎన్విరాన్‌మెంట్ వేరియబుల్‌ను {backends}లో ఒకదానికి సెట్ చేసి, {app}ను మళ్లీ తెరవండి.
 	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	ఈ గ్రాఫిక్స్‌ను WGPU_BACKEND ఎన్విరాన్‌మెంట్ వేరియబుల్ ఎంచుకుంది, కాబట్టి మరేదీ ప్రయత్నించలేదు. దాన్ని తీసివేసి, {app}ను మళ్లీ తెరవండి.
 	The details are in this file:	వివరాలు ఈ ఫైల్‌లో ఉన్నాయి:
+	Answer or close the open dialog first; the update restarts the app.	ముందుగా తెరిచి ఉన్న డైలాగ్‌కు సమాధానం ఇవ్వండి లేదా దాన్ని మూసివేయండి; అప్‌డేట్ యాప్‌ను పునఃప్రారంభిస్తుంది.
+	Finish or cancel what you are drawing or typing first; the update restarts the app.	ముందుగా మీరు గీస్తున్నది లేదా టైప్ చేస్తున్నది పూర్తి చేయండి లేదా రద్దు చేయండి; అప్‌డేట్ యాప్‌ను పునఃప్రారంభిస్తుంది.
+	Save or close your documents first; the update restarts the app.	ముందుగా మీ పత్రాలను సేవ్ చేయండి లేదా మూసివేయండి; అప్‌డేట్ యాప్‌ను పునఃప్రారంభిస్తుంది.
+	Wait for the work in progress to finish first; the update restarts the app.	ముందుగా జరుగుతున్న పని పూర్తయ్యే వరకు వేచి ఉండండి; అప్‌డేట్ యాప్‌ను పునఃప్రారంభిస్తుంది.

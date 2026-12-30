@@ -2799,3 +2799,7 @@ theme	Appearance	स्वरूप
 	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	ग्राफ़िक्स ख़ुद चुनने के लिए, एनवायरनमेंट वेरिएबल WGPU_BACKEND को {backends} में से कोई एक मान दें और {app} फिर से खोलें।
 	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	यह ग्राफ़िक्स एनवायरनमेंट वेरिएबल WGPU_BACKEND ने चुना था, इसलिए और कुछ नहीं आज़माया गया। उसे हटाएँ और {app} फिर से खोलें।
 	The details are in this file:	विवरण इस फ़ाइल में है:
+	Answer or close the open dialog first; the update restarts the app.	पहले खुले डायलॉग का उत्तर दें या उसे बंद करें; अपडेट ऐप को फिर से शुरू करता है।
+	Finish or cancel what you are drawing or typing first; the update restarts the app.	पहले जो आप बना रहे हैं या टाइप कर रहे हैं उसे पूरा करें या रद्द करें; अपडेट ऐप को फिर से शुरू करता है।
+	Save or close your documents first; the update restarts the app.	पहले अपने दस्तावेज़ सहेजें या बंद करें; अपडेट ऐप को फिर से शुरू करता है।
+	Wait for the work in progress to finish first; the update restarts the app.	पहले चल रहे काम के पूरा होने की प्रतीक्षा करें; अपडेट ऐप को फिर से शुरू करता है।

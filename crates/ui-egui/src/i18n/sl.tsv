@@ -2567,3 +2567,7 @@ animation effects	Off	Izklopljeni
 	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	Če želite grafiko izbrati ročno, nastavite spremenljivko okolja WGPU_BACKEND na eno od vrednosti {backends} in znova odprite {app}.
 	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	To grafiko je izbrala spremenljivka okolja WGPU_BACKEND, zato nič drugega ni bilo poskušeno. Odstranite jo in znova odprite {app}.
 	The details are in this file:	Podrobnosti so v tej datoteki:
+	Answer or close the open dialog first; the update restarts the app.	Najprej odgovorite na odprto pogovorno okno ali ga zaprite; posodobitev znova zažene program.
+	Finish or cancel what you are drawing or typing first; the update restarts the app.	Najprej dokončajte ali prekličite, kar rišete ali tipkate; posodobitev znova zažene program.
+	Save or close your documents first; the update restarts the app.	Najprej shranite ali zaprite svoje dokumente; posodobitev znova zažene program.
+	Wait for the work in progress to finish first; the update restarts the app.	Najprej počakajte, da se delo v teku konča; posodobitev znova zažene program.

@@ -2153,7 +2153,8 @@ impl LocalPDFApp {
     }
 
     /// A dialog or prompt is open over the window: the keyboard is its own, and nothing may act
-    /// on the document underneath it.
+    /// on the document underneath it. The update's card and the other modals no state here tells
+    /// of are seen as egui last drew them.
     pub(crate) fn modal_open(&self) -> bool {
         self.dialog.is_some()
             || self.close_request.is_some()
@@ -2161,7 +2162,9 @@ impl LocalPDFApp {
             || self.unlock_prompt.is_some()
             || self.pending_link.is_some()
             || self.pending_remote_link.is_some()
+            || self.pending_full_screen.is_some()
             || self.updates.open
+            || self.ctx.as_ref().is_some_and(|ctx| ctx.memory(|m| m.top_modal_layer().is_some()))
     }
 
     /// Enable the UI control channel on `ctx` (opt-in; see [`control`]). Returns a client that

@@ -2726,3 +2726,7 @@ theme	Appearance	ลักษณะที่ปรากฏ
 	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	หากต้องการเลือกกราฟิกเอง ให้ตั้งตัวแปรสภาพแวดล้อม WGPU_BACKEND เป็นค่าใดค่าหนึ่งใน {backends} แล้วเปิด {app} อีกครั้ง
 	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	ตัวแปรสภาพแวดล้อม WGPU_BACKEND เป็นตัวเลือกกราฟิกนี้ จึงไม่ได้ลองอย่างอื่น ให้ลบตัวแปรนี้แล้วเปิด {app} อีกครั้ง
 	The details are in this file:	รายละเอียดอยู่ในไฟล์นี้:
+	Answer or close the open dialog first; the update restarts the app.	ตอบหรือปิดกล่องโต้ตอบที่เปิดอยู่ก่อน การอัปเดตจะเปิดแอปใหม่
+	Finish or cancel what you are drawing or typing first; the update restarts the app.	ทำสิ่งที่กำลังวาดหรือพิมพ์ให้เสร็จหรือยกเลิกก่อน การอัปเดตจะเปิดแอปใหม่
+	Save or close your documents first; the update restarts the app.	บันทึกหรือปิดเอกสารของคุณก่อน การอัปเดตจะเปิดแอปใหม่
+	Wait for the work in progress to finish first; the update restarts the app.	รอให้งานที่กำลังทำอยู่เสร็จก่อน การอัปเดตจะเปิดแอปใหม่

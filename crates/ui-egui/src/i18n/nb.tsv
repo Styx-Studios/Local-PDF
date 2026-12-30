@@ -2739,3 +2739,7 @@ key	Space	Mellomrom
 	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	Hvis du vil velge grafikken selv, setter du miljøvariabelen WGPU_BACKEND til en av verdiene {backends} og åpner {app} på nytt.
 	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	Miljøvariabelen WGPU_BACKEND valgte denne grafikken, så ingenting annet ble prøvd. Fjern den og åpne {app} på nytt.
 	The details are in this file:	Detaljene er i denne filen:
+	Answer or close the open dialog first; the update restarts the app.	Svar på eller lukk den åpne dialogboksen først; oppdateringen starter appen på nytt.
+	Finish or cancel what you are drawing or typing first; the update restarts the app.	Fullfør eller avbryt det du tegner eller skriver først; oppdateringen starter appen på nytt.
+	Save or close your documents first; the update restarts the app.	Lagre eller lukk dokumentene dine først; oppdateringen starter appen på nytt.
+	Wait for the work in progress to finish first; the update restarts the app.	Vent til arbeidet som pågår, er ferdig først; oppdateringen starter appen på nytt.

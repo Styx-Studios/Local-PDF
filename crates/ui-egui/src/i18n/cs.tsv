@@ -2869,3 +2869,7 @@ certificate	Version	Verze
 	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	Chcete-li grafiku zvolit ručně, nastavte proměnnou prostředí WGPU_BACKEND na jednu z hodnot {backends} a otevřete {app} znovu.
 	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	Tuto grafiku zvolila proměnná prostředí WGPU_BACKEND, proto se nic dalšího nezkoušelo. Odstraňte ji a otevřete {app} znovu.
 	The details are in this file:	Podrobnosti jsou v tomto souboru:
+	Answer or close the open dialog first; the update restarts the app.	Nejprve odpovězte na otevřené dialogové okno nebo je zavřete; aktualizace aplikaci restartuje.
+	Finish or cancel what you are drawing or typing first; the update restarts the app.	Nejprve dokončete nebo zrušte to, co kreslíte nebo píšete; aktualizace aplikaci restartuje.
+	Save or close your documents first; the update restarts the app.	Nejprve uložte nebo zavřete své dokumenty; aktualizace aplikaci restartuje.
+	Wait for the work in progress to finish first; the update restarts the app.	Nejprve počkejte na dokončení probíhající práce; aktualizace aplikaci restartuje.

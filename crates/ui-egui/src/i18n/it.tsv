@@ -2805,3 +2805,7 @@ certificate	SHA-256 digest	Impronta SHA-256
 	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	Per scegliere la grafica a mano, imposta la variabile d'ambiente WGPU_BACKEND su uno dei valori {backends} e riapri {app}.
 	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	Questa grafica è stata scelta dalla variabile d'ambiente WGPU_BACKEND, quindi non è stato provato altro. Rimuovila e riapri {app}.
 	The details are in this file:	I dettagli sono in questo file:
+	Answer or close the open dialog first; the update restarts the app.	Rispondi prima alla finestra di dialogo aperta o chiudila; l’aggiornamento riavvia l’app.
+	Finish or cancel what you are drawing or typing first; the update restarts the app.	Termina o annulla prima ciò che stai disegnando o scrivendo; l’aggiornamento riavvia l’app.
+	Save or close your documents first; the update restarts the app.	Salva o chiudi prima i tuoi documenti; l’aggiornamento riavvia l’app.
+	Wait for the work in progress to finish first; the update restarts the app.	Attendi prima la fine del lavoro in corso; l’aggiornamento riavvia l’app.

@@ -2823,3 +2823,7 @@ theme	Appearance	Aspect
 	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	Pentru a alege grafica manual, setați variabila de mediu WGPU_BACKEND la una dintre valorile {backends} și deschideți din nou {app}.
 	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	Variabila de mediu WGPU_BACKEND a ales această grafică, așa că nu s-a încercat altceva. Eliminați-o și deschideți din nou {app}.
 	The details are in this file:	Detaliile sunt în acest fișier:
+	Answer or close the open dialog first; the update restarts the app.	Răspundeți mai întâi la dialogul deschis sau închideți-l; actualizarea repornește aplicația.
+	Finish or cancel what you are drawing or typing first; the update restarts the app.	Terminați sau anulați mai întâi ceea ce desenați sau scrieți; actualizarea repornește aplicația.
+	Save or close your documents first; the update restarts the app.	Salvați sau închideți mai întâi documentele; actualizarea repornește aplicația.
+	Wait for the work in progress to finish first; the update restarts the app.	Așteptați mai întâi să se termine lucrul în curs; actualizarea repornește aplicația.

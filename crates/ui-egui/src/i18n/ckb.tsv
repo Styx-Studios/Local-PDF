@@ -2755,3 +2755,7 @@ certificate	Version	وەشان
 	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	بۆ هەڵبژاردنی گرافیک بە دەست، گۆڕاوی ژینگەی WGPU_BACKEND بکە بە یەکێک لە {backends} و {app} دووبارە بکەرەوە.
 	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	گۆڕاوی ژینگەی WGPU_BACKEND ئەم گرافیکەی هەڵبژارد، بۆیە هیچی تر تاقی نەکرایەوە. لایببە و {app} دووبارە بکەرەوە.
 	The details are in this file:	وردەکارییەکان لەم فایلەدان:
+	Answer or close the open dialog first; the update restarts the app.	سەرەتا وەڵامی دیالۆگە کراوەکە بدەرەوە یان دایبخە؛ نوێکردنەوەکە ئەپەکە دووبارە دەستپێدەکاتەوە.
+	Finish or cancel what you are drawing or typing first; the update restarts the app.	سەرەتا ئەوەی دەیکێشیت یان دەینووسیت تەواو بکە یان هەڵیبوەشێنەوە؛ نوێکردنەوەکە ئەپەکە دووبارە دەستپێدەکاتەوە.
+	Save or close your documents first; the update restarts the app.	سەرەتا بەڵگەنامەکانت پاشەکەوت بکە یان دایانبخە؛ نوێکردنەوەکە ئەپەکە دووبارە دەستپێدەکاتەوە.
+	Wait for the work in progress to finish first; the update restarts the app.	سەرەتا چاوەڕێ بکە کارە بەردەوامەکە تەواو بێت؛ نوێکردنەوەکە ئەپەکە دووبارە دەستپێدەکاتەوە.

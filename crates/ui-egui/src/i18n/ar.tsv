@@ -2838,3 +2838,7 @@ certificate	Version	الإصدار
 	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	لاختيار الرسومات يدويًا، اضبط متغير البيئة WGPU_BACKEND على إحدى القيم {backends} ثم افتح {app} من جديد.
 	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	اختار متغير البيئة WGPU_BACKEND هذه الرسومات، لذلك لم يُجرَّب غيرها. احذفه ثم افتح {app} من جديد.
 	The details are in this file:	التفاصيل في هذا الملف:
+	Answer or close the open dialog first; the update restarts the app.	أجب عن مربع الحوار المفتوح أو أغلقه أولاً؛ فالتحديث يعيد تشغيل التطبيق.
+	Finish or cancel what you are drawing or typing first; the update restarts the app.	أنهِ ما ترسمه أو تكتبه أو ألغِه أولاً؛ فالتحديث يعيد تشغيل التطبيق.
+	Save or close your documents first; the update restarts the app.	احفظ مستنداتك أو أغلقها أولاً؛ فالتحديث يعيد تشغيل التطبيق.
+	Wait for the work in progress to finish first; the update restarts the app.	انتظر حتى ينتهي العمل الجاري أولاً؛ فالتحديث يعيد تشغيل التطبيق.

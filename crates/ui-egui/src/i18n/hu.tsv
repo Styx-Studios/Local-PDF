@@ -2561,3 +2561,7 @@ animation effects	Off	Ki
 	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	A grafika kézi kiválasztásához állítsa a WGPU_BACKEND környezeti változót a következők egyikére: {backends}, majd nyissa meg újra a(z) {app} alkalmazást.
 	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	Ezt a grafikát a WGPU_BACKEND környezeti változó választotta ki, ezért mással nem próbálkoztunk. Törölje, majd nyissa meg újra a(z) {app} alkalmazást.
 	The details are in this file:	A részletek ebben a fájlban vannak:
+	Answer or close the open dialog first; the update restarts the app.	Először válaszoljon a nyitott párbeszédpanelre, vagy zárja be; a frissítés újraindítja az alkalmazást.
+	Finish or cancel what you are drawing or typing first; the update restarts the app.	Először fejezze be vagy vesse el, amit éppen rajzol vagy gépel; a frissítés újraindítja az alkalmazást.
+	Save or close your documents first; the update restarts the app.	Először mentse vagy zárja be a dokumentumait; a frissítés újraindítja az alkalmazást.
+	Wait for the work in progress to finish first; the update restarts the app.	Először várja meg, amíg a folyamatban lévő munka befejeződik; a frissítés újraindítja az alkalmazást.

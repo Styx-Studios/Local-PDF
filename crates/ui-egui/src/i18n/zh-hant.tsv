@@ -2524,3 +2524,7 @@ animation effects	Off	關
 	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	若要手動選擇圖形方式，請將環境變數 WGPU_BACKEND 設為 {backends} 其中之一，然後重新開啟 {app}。
 	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	這種圖形方式由環境變數 WGPU_BACKEND 選定，因此沒有嘗試其他方式。請移除該變數，然後重新開啟 {app}。
 	The details are in this file:	詳細資料在這個檔案中：
+	Answer or close the open dialog first; the update restarts the app.	請先回答或關閉開啟的對話框；更新會重新啟動應用程式。
+	Finish or cancel what you are drawing or typing first; the update restarts the app.	請先完成或取消正在繪製或輸入的內容；更新會重新啟動應用程式。
+	Save or close your documents first; the update restarts the app.	請先儲存或關閉文件；更新會重新啟動應用程式。
+	Wait for the work in progress to finish first; the update restarts the app.	請先等待進行中的工作完成；更新會重新啟動應用程式。

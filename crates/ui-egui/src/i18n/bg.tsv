@@ -2526,3 +2526,7 @@ animation effects	Off	Изключени
 	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	За да изберете графиката ръчно, задайте на променливата на средата WGPU_BACKEND една от стойностите {backends} и отворете {app} отново.
 	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	Тази графика беше избрана от променливата на средата WGPU_BACKEND, затова не беше опитано нищо друго. Премахнете я и отворете {app} отново.
 	The details are in this file:	Подробностите са в този файл:
+	Answer or close the open dialog first; the update restarts the app.	Първо отговорете на отворения диалогов прозорец или го затворете; актуализацията рестартира приложението.
+	Finish or cancel what you are drawing or typing first; the update restarts the app.	Първо завършете или отменете това, което чертаете или въвеждате; актуализацията рестартира приложението.
+	Save or close your documents first; the update restarts the app.	Първо запазете или затворете документите си; актуализацията рестартира приложението.
+	Wait for the work in progress to finish first; the update restarts the app.	Първо изчакайте текущата работа да приключи; актуализацията рестартира приложението.

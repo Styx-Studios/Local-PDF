@@ -2823,3 +2823,7 @@ theme	Appearance	Išvaizda
 	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	Norėdami grafiką pasirinkti patys, aplinkos kintamajam WGPU_BACKEND nustatykite vieną iš reikšmių {backends} ir vėl atidarykite „{app}“.
 	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	Šią grafiką pasirinko aplinkos kintamasis WGPU_BACKEND, todėl nieko kito nebuvo bandoma. Pašalinkite jį ir vėl atidarykite „{app}“.
 	The details are in this file:	Išsami informacija yra šiame faile:
+	Answer or close the open dialog first; the update restarts the app.	Pirmiausia atsakykite į atidarytą dialogo langą arba jį uždarykite; naujinimas paleidžia programą iš naujo.
+	Finish or cancel what you are drawing or typing first; the update restarts the app.	Pirmiausia užbaikite arba atšaukite tai, ką piešiate ar rašote; naujinimas paleidžia programą iš naujo.
+	Save or close your documents first; the update restarts the app.	Pirmiausia įrašykite arba uždarykite savo dokumentus; naujinimas paleidžia programą iš naujo.
+	Wait for the work in progress to finish first; the update restarts the app.	Pirmiausia palaukite, kol baigsis vykdomas darbas; naujinimas paleidžia programą iš naujo.

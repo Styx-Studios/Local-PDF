@@ -2549,3 +2549,7 @@ animation effects	Off	Joaktiv
 	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	Për ta zgjedhur grafikën vetë, caktojini ndryshores së mjedisit WGPU_BACKEND një nga vlerat {backends} dhe hapeni {app} përsëri.
 	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	Këtë grafikë e zgjodhi ndryshorja e mjedisit WGPU_BACKEND, prandaj nuk u provua asgjë tjetër. Hiqeni dhe hapeni {app} përsëri.
 	The details are in this file:	Hollësitë janë në këtë skedar:
+	Answer or close the open dialog first; the update restarts the app.	Së pari përgjigjuni dialogut të hapur ose mbylleni; përditësimi e rinis aplikacionin.
+	Finish or cancel what you are drawing or typing first; the update restarts the app.	Së pari përfundoni ose anuloni atë që po vizatoni ose shkruani; përditësimi e rinis aplikacionin.
+	Save or close your documents first; the update restarts the app.	Së pari ruani ose mbyllni dokumentet tuaja; përditësimi e rinis aplikacionin.
+	Wait for the work in progress to finish first; the update restarts the app.	Së pari prisni të përfundojë puna në vazhdim; përditësimi e rinis aplikacionin.

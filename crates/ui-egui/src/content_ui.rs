@@ -674,6 +674,11 @@ pub(crate) fn editor(ctx: &egui::Context, view: &mut DocView, info: &DocInfo, ad
         return (None, false);
     }
     let edit = view.content.draft.take().and_then(|d| finish(&mut view.content, d, added));
+    // A dialog came up over the typing (the update's card, by itself): the text goes to the page as with a click away, but
+    // not selected, or the next Backspace of who goes on typing would delete it whole.
+    if ctx.memory(|m| m.top_modal_layer().is_some()) {
+        (view.content.selected, view.content.select_added) = (None, None);
+    }
     (edit, done)
 }
 

@@ -2800,3 +2800,7 @@ theme	Appearance	Tampilan
 	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	Untuk memilih grafis sendiri, atur variabel lingkungan WGPU_BACKEND ke salah satu dari {backends}, lalu buka {app} lagi.
 	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	Variabel lingkungan WGPU_BACKEND memilih grafis ini, jadi tidak ada yang lain yang dicoba. Hapus variabel itu, lalu buka {app} lagi.
 	The details are in this file:	Rinciannya ada di berkas ini:
+	Answer or close the open dialog first; the update restarts the app.	Jawab atau tutup dulu dialog yang terbuka; pembaruan memulai ulang aplikasi.
+	Finish or cancel what you are drawing or typing first; the update restarts the app.	Selesaikan atau batalkan dulu yang sedang Anda gambar atau ketik; pembaruan memulai ulang aplikasi.
+	Save or close your documents first; the update restarts the app.	Simpan atau tutup dulu dokumen Anda; pembaruan memulai ulang aplikasi.
+	Wait for the work in progress to finish first; the update restarts the app.	Tunggu dulu hingga pekerjaan yang sedang berjalan selesai; pembaruan memulai ulang aplikasi.

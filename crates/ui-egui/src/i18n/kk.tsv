@@ -2560,3 +2560,7 @@ animation effects	Off	Өшірулі
 	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	Графиканы қолмен таңдау үшін WGPU_BACKEND орта айнымалысына {backends} мәндерінің бірін беріп, {app} қолданбасын қайта ашыңыз.
 	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	Бұл графиканы WGPU_BACKEND орта айнымалысы таңдаған, сондықтан басқа ештеңе қолданып көрілмеді. Оны жойып, {app} қолданбасын қайта ашыңыз.
 	The details are in this file:	Толық мәлімет мына файлда:
+	Answer or close the open dialog first; the update restarts the app.	Алдымен ашық диалогқа жауап беріңіз немесе оны жабыңыз; жаңарту қолданбаны қайта іске қосады.
+	Finish or cancel what you are drawing or typing first; the update restarts the app.	Алдымен салып немесе теріп жатқаныңызды аяқтаңыз не болдырмаңыз; жаңарту қолданбаны қайта іске қосады.
+	Save or close your documents first; the update restarts the app.	Алдымен құжаттарыңызды сақтаңыз немесе жабыңыз; жаңарту қолданбаны қайта іске қосады.
+	Wait for the work in progress to finish first; the update restarts the app.	Алдымен орындалып жатқан жұмыстың аяқталуын күтіңіз; жаңарту қолданбаны қайта іске қосады.

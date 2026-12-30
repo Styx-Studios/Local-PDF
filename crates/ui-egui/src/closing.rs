@@ -1,7 +1,7 @@
 //! What a close would lose, and what is written when there is no time to ask.
 //!
 //! An update closes the app through the normal path, whose question covers the documents alone, so it waits while anything
-//! else would go too ([`LocalPDFApp::holds_open_work`]). The end of the Windows session asks nothing at all: what can be
+//! else would go too ([`LocalPDFApp::open_work`]). The end of the Windows session asks nothing at all: what can be
 //! written then is written ([`LocalPDFApp::save_for_session_end`]).
 
 use std::time::{Duration, Instant};
@@ -37,10 +37,10 @@ impl Progress {
 }
 
 impl LocalPDFApp {
-    /// The update card for this frame (`show` is [`Updater::show_if`]), and what it asks for.
-    pub(crate) fn update_step(&mut self, ctx: &egui::Context, show: impl FnOnce(&mut Updater, &egui::Context, bool) -> Action) {
-        let can_close = !self.holds_open_work(ctx, Instant::now());
-        match show(&mut self.updates.updater, ctx, can_close) {
+    /// The update card for this frame (`show` is [`Updater::show_unless`]), and what it asks for.
+    pub(crate) fn update_step(&mut self, ctx: &egui::Context, show: impl FnOnce(&mut Updater, &egui::Context, Option<&str>) -> Action) {
+        let held_by = self.open_work(ctx, Instant::now());
+        match show(&mut self.updates.updater, ctx, held_by) {
             Action::None => {}
             Action::OpenUrl(url) => self.open_url(&url),
             // The update waits for the window to close: the normal path, which still asks about a document changed since.
@@ -50,10 +50,11 @@ impl LocalPDFApp {
         }
     }
 
-    /// Whether closing the app now would lose something the person started. Each line ends by itself in a bounded time or
-    /// is on the screen for the person to end: what can stay for good out of sight is not here, or an update would never
-    /// install and nobody would know why. What a close loses all the same is in `AGENTS.md`.
-    pub(crate) fn holds_open_work(&mut self, ctx: &egui::Context, now: Instant) -> bool {
+    /// What the person started that closing the app now would lose, in the words the update's card refuses with: what to do
+    /// about it, the nearest to them first. `None`: nothing. Each line ends by itself in a bounded time or is on the screen
+    /// for the person to end: what can stay for good out of sight is not here, or an update would never install and nobody
+    /// would know why. What a close loses all the same is in `AGENTS.md`.
+    pub(crate) fn open_work(&mut self, ctx: &egui::Context, now: Instant) -> Option<&'static str> {
         // Unsaved documents, and what is typed on their pages and in their fields.
         let documents = self.first_dirty().is_some();
         let questions = self.close_request.is_some()
@@ -69,15 +70,17 @@ impl LocalPDFApp {
         // The AI's requests have their own time limits; background work gets one here.
         let says = self.background_work();
         let working = self.closing_progress.moving(says, now) || self.ai.working();
-        documents
-            || questions
-            || dialogs
-            || combining
-            || dragging
-            || working
-            || self.typing_a_comment()
-            || self.typing_a_bookmark()
-            || self.measuring()
+        if questions || dialogs {
+            Some(tl!("Answer or close the open dialog first; the update restarts the app."))
+        } else if dragging || self.typing_a_comment() || self.typing_a_bookmark() || self.measuring() {
+            Some(tl!("Finish or cancel what you are drawing or typing first; the update restarts the app."))
+        } else if documents || combining {
+            Some(tl!("Save or close your documents first; the update restarts the app."))
+        } else if working {
+            Some(tl!("Wait for the work in progress to finish first; the update restarts the app."))
+        } else {
+            None
+        }
     }
 
     /// A comment being written or drawn where the person sees it: the document in front.

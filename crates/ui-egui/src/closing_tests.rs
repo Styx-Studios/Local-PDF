@@ -56,8 +56,8 @@ fn update_step(app: &mut LocalPDFApp, input: egui::RawInput, answer: Action) -> 
     let mut told = None;
     let mut output = ctx.run_ui(input, |ui| {
         if let Some(answer) = answer.take() {
-            app.update_step(ui.ctx(), |_, _, can_close| {
-                told = Some(can_close);
+            app.update_step(ui.ctx(), |_, _, held_by| {
+                told = Some(held_by.is_none());
                 answer
             });
         }
@@ -237,19 +237,47 @@ fn an_update_waits_for_what_runs_in_the_background() {
 fn work_that_stopped_moving_holds_an_update_for_a_while_only() {
     let mut app = app();
     let ctx = egui::Context::default();
+    let waits = |app: &mut LocalPDFApp, now| app.open_work(&ctx, now).is_some();
     let status = Arc::new(Mutex::new(Some((0, 3, None))));
     app.export_status = Some(status.clone());
     let start = Instant::now();
     let minutes = |n: u64| start + Duration::from_secs(n * 60);
-    assert!(app.holds_open_work(&ctx, start) && app.holds_open_work(&ctx, minutes(9)));
+    assert!(waits(&mut app, start) && waits(&mut app, minutes(9)));
     *status.lock().unwrap() = Some((1, 3, None));
-    assert!(app.holds_open_work(&ctx, minutes(12)) && app.holds_open_work(&ctx, minutes(21)), "it moved at 12");
-    assert!(!app.holds_open_work(&ctx, minutes(23)), "nothing new in 11 minutes");
+    assert!(waits(&mut app, minutes(12)) && waits(&mut app, minutes(21)), "it moved at 12");
+    assert!(!waits(&mut app, minutes(23)), "nothing new in 11 minutes");
     // The next piece of work starts anew.
     app.export_status = None;
-    assert!(!app.holds_open_work(&ctx, minutes(24)));
+    assert!(!waits(&mut app, minutes(24)));
     app.export_status = Some(status);
-    assert!(app.holds_open_work(&ctx, minutes(25)));
+    assert!(waits(&mut app, minutes(25)));
+}
+
+/// The card says what to do about it, in the language of the app.
+#[test]
+fn what_holds_an_update_is_said_in_the_words_of_the_app() {
+    type Open = fn(&mut LocalPDFApp);
+    let cases: [(&str, Open); 4] = [
+        ("Answer or close the open dialog first; the update restarts the app.", |app| {
+            // The nearest first: the document changed too.
+            change(app);
+            app.dialog = Some(Dialog::Print);
+        }),
+        ("Finish or cancel what you are drawing or typing first; the update restarts the app.", |app| measure(app, crate::measure_ui::Tool::Area)),
+        ("Save or close your documents first; the update restarts the app.", change),
+        ("Wait for the work in progress to finish first; the update restarts the app.", |app| {
+            app.export_status = Some(Arc::new(Mutex::new(Some((1, 3, None)))));
+        }),
+    ];
+    for (says, open) in cases {
+        let mut app = app();
+        open(&mut app);
+        assert_eq!(app.open_work(&egui::Context::default(), Instant::now()), Some(says));
+        for language in &crate::i18n::LANGUAGES {
+            let row = language.source.lines().find_map(|line| line.strip_prefix('\t')?.strip_prefix(says)?.strip_prefix('\t'));
+            assert!(row.is_some_and(|text| !text.is_empty() && text != says), "{}: {says}", language.code);
+        }
+    }
 }
 
 #[test]
@@ -345,8 +373,59 @@ fn the_update_card_of_the_frame_refuses_over_an_unsaved_document() {
     h.run_steps(3);
     h.get_by_label("UPDATE AND RESTART").click();
     h.run_steps(3);
-    h.get_by_label_contains("Save or close your open work first");
+    h.get_by_label_contains("Save or close your documents first");
     assert!(h.state().first_dirty().is_some());
+}
+
+/// While the card is up nothing acts on the document behind it, as with every other dialog.
+#[test]
+fn the_update_card_counts_as_a_dialog() {
+    let mut app = app();
+    change(&mut app);
+    let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1200.0, 900.0)).build_eframe(move |_cc| app);
+    h.run_steps(2);
+    assert!(!h.state().modal_open());
+    h.state_mut().updates.updater.offer_without_a_pause(a_release());
+    h.run_steps(3);
+    assert!(h.state().modal_open());
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::W);
+    h.run_steps(2);
+    assert!(h.state().close_request.is_none() && h.state().updates.updater.prompt_open(), "Ctrl+W behind the card");
+    h.state_mut().updates.updater.dismiss_offer();
+    h.run_steps(3);
+    assert!(!h.state().modal_open());
+}
+
+/// The card comes up by itself over somebody typing on the page: the text is kept, and the Backspace after it does not find
+/// it selected.
+#[test]
+fn text_being_typed_as_the_update_card_comes_up_survives_the_next_backspace() {
+    let mut app = app();
+    app.quick_tool = crate::QuickTool::AddText;
+    app.views[0].content.draft = Some(crate::content_ui::TextDraft {
+        page: 0,
+        index: None,
+        rect: [20.0, 20.0, 120.0, 40.0],
+        text: String::new(),
+        style: crate::content_ui::default_style(),
+        focus: true,
+    });
+    let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1200.0, 900.0)).build_eframe(move |_cc| app);
+    h.run_steps(4);
+    h.event(egui::Event::Text("Typed".into()));
+    h.run_steps(1);
+    h.state_mut().updates.updater.offer_without_a_pause(a_release());
+    h.run_steps(4);
+    h.state_mut().updates.updater.dismiss_offer();
+    h.run_steps(3);
+    for key in [egui::Key::Backspace, egui::Key::Delete] {
+        h.key_press(key);
+        h.run_steps(3);
+    }
+    let app = h.state();
+    let added = app.session.get(app.views[0].id).unwrap().added();
+    let texts: Vec<_> = added.iter().filter_map(|a| if let localpdf_engine::AddedContent::Text(t) = &a.content { Some(t.text.as_str()) } else { None }).collect();
+    assert_eq!(texts, ["Typed"]);
 }
 
 /// The offer is drawn over everything: it goes before the app asks whether to save, whichever command closes.

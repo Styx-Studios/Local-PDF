@@ -2834,3 +2834,7 @@ theme	Appearance	Aspecte
 	To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.	Per triar els gràfics manualment, definiu la variable d'entorn WGPU_BACKEND amb un d'aquests valors: {backends}, i torneu a obrir {app}.
 	The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.	La variable d'entorn WGPU_BACKEND ha triat aquests gràfics, de manera que no s'ha provat res més. Suprimiu-la i torneu a obrir {app}.
 	The details are in this file:	Els detalls són en aquest fitxer:
+	Answer or close the open dialog first; the update restarts the app.	Primer responeu o tanqueu el diàleg obert; l'actualització reinicia l'aplicació.
+	Finish or cancel what you are drawing or typing first; the update restarts the app.	Primer acabeu o cancel·leu el que esteu dibuixant o escrivint; l'actualització reinicia l'aplicació.
+	Save or close your documents first; the update restarts the app.	Primer deseu o tanqueu els documents; l'actualització reinicia l'aplicació.
+	Wait for the work in progress to finish first; the update restarts the app.	Primer espereu que acabi la feina en curs; l'actualització reinicia l'aplicació.
