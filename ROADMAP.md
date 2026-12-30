@@ -19,7 +19,7 @@ Independent fork of pdfcraft (ArtCraft), rebranded for the Local suite. Version 
 - **Suite-standard shell**: mode bar with tabs (All tools, Edit, Convert, E-Sign), AI panel,
   palette, Automatic/Light/Dark themes, update card from `craft-update`.
 - **Opening and closing on Windows**: the window opens through `craft-platform` (DirectX 12, OpenGL where there is no
-  usable GPU for it, or the CPU where there is neither), and says why when it can't; an update waits for open work; the end of the Windows session
+  usable GPU for it, the CPU where there is neither, and eframe's own OpenGL renderer after all of them failed), and says why when it can't; every close asks about what was begun on a page; an update waits for open work; the end of the Windows session
   leaves unsaved documents for recovery (`AGENTS.md`, § Opening the window, § Closing the app).
 
 ## What is missing
@@ -32,10 +32,7 @@ In the order it hurts daily use (surveyed 2026-10, and fixed in parts since then
 2. **XFA**: coverage of real forms is still incomplete (`crates/xfa`).
 3. **Document JavaScript**: the subset in `crates/js` does not cover all of Acrobat's APIs.
 4. **Mirrored interface (RTL)** and the translation catalogs still incomplete in some languages.
-5. **Opening the window**: on Windows, when the GPU fails with DirectX 12, the only second start is OpenGL through wgpu.
-   Drawing on the CPU (WARP) is not tried, because the app picks the adapter itself, nor is eframe's glow renderer, which
-   `craft-platform` does not offer: `PDFCRAFT_RENDERER=gl` is what is left. Off Windows the app has its own second start,
-   with glow.
+5. **OCR reads English only**: the recognition model knows no accented letters, so other Latin languages lose them.
 6. **Platforms**: this fork publishes Windows and Linux; macOS, BSD and Flatpak are not published.
 
 Release, CI and local gate items: `AGENTS.md` (§ Regras, § Build). Upstream sync decisions:

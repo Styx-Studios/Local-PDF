@@ -77,23 +77,30 @@ printers (`crates/automation` and `craft-print`).
   with code 2 before anything with an effect (`OPTIONS` in `crates/ui-egui/src/lib.rs` is the list); `--` alone is no option.
 - **Windows, wgpu:** `craft_platform::graphics::Launch` chooses the backends (DirectX 12 with the system's own shader
   compiler; OpenGL only where DirectX 12 has no usable GPU and the driver loads in a copy; `WGPU_BACKEND` decides alone), starts a
-  second time when the first fails (after a GPU with DirectX 12, OpenGL through wgpu alone: with a selector of the app's the
-  lib does not try the CPU), tells the person in the language of the preferences (`language.rs`; on
+  second time when the first fails (after a GPU with DirectX 12, with whatever else there is besides the adapter that
+  failed: OpenGL, another GPU, the CPU), gives eframe's own OpenGL renderer (glow) the last try (`last_start`,
+  `glow_comes_last`), tells the person in the language of the preferences (`language.rs`; on
   stderr with `--control`) and writes `graphics.log` in the data folder.
 - **What stays the app's own** (`configure_gpu`): which GPU draws, among those listed: the one the Wayland compositor uses,
-  or the one with the primary display, or the integrated one (`pick_adapter`); the real texture limit; no check of
+  or the one with the primary display, or the integrated one (`pick_adapter`), and after OpenGL and the CPU a DirectX 12
+  GPU without a monitor where another has one (#378); the real texture limit; no check of
   indirect draws; DirectComposition on Windows. `Launch` keeps an app's selector, so its own order of adapters is not used.
-- **Not through `Launch`:** `PDFCRAFT_RENDERER=gl`, and every start off Windows (wgpu, then eframe's glow renderer), as the
-  lib has no last start with glow. On Windows glow is therefore only a choice, and what is left to someone whose window doesn't open.
+- **Not through `Launch`:** `PDFCRAFT_RENDERER=gl`, and every start off Windows (wgpu, then eframe's glow renderer).
+- **No last start with glow** when `WGPU_BACKEND` or `PDFCRAFT_RENDERER=wgpu` chose, and never with an OpenGL driver that
+  ended the copy of the app that tried it: loading it would end the app too.
 
 ## Closing the app (`crates/ui-egui/src/closing.rs`)
 - **An update** closes through the normal path, whose question covers documents alone, so it waits while
-  `holds_open_work` says so: an unsaved document or something typed on its pages; the question about saving; a password typed; images
+  `open_work` gives a reason, which the card says in the app's language: an unsaved document or something typed on its pages; the question about saving; a password typed; images
   being imported; a file dialog; a dialog with something typed or chosen (`holds` is an exhaustive match: a new dialog has
   to be placed); the AI's connections; files in Combine; the button of the mouse down; a comment, a reply, a polygon or a bookmark's name being
   written, or a measurement begun, in the document in front; a request to the AI; printing, exporting, OCR, optimizing, an action, a copy of the whole text.
   Everything there ends by itself or is on the screen. Background work that says nothing new for 10 minutes stops counting.
-- **The app's question about saving** goes through `ask_to_save`, which puts the update's offer away: it is drawn over all.
+- **What was begun counts as a change of the document** in every close (`drafts.rs`, `has_unsaved_work`): a comment typed, on
+  the page or in the open panel, and a measurement with the points it needs. Save makes the edits before it writes; when the
+  document refuses one, it stays as it was, the reason shows and nothing closes. A save in the middle of the work leaves it alone.
+- **The app's question about saving** goes through `ask_to_save`, which puts away what would cover it or take its keys: the
+  update's offer, open menus and lists, the palette.
   If the document changes after an update was accepted, that question comes up as in any close, and the update waits for the
   window to close; its helper gives up after 30 minutes.
 - **The end of the Windows session** asks nothing: `on_session_end` writes the changed documents to the recovery folder, at
@@ -103,9 +110,26 @@ printers (`crates/automation` and `craft-print`).
 - **A snapshot of a document saved or closed** that the disk does not let go of (another program has it open) is logged and
   tried again at each autosave and on the way out; if it is still there when the app ends, the next start offers it.
 - **What a close still loses.** An update: a question typed and not sent to the AI, and the conversation; a comment or reply
-  typed in a tab or panel that is not showing, and the points of a measurement whose tool is no longer chosen; work stopped for more than 10 minutes. The end of the session: that, and
+  typed in a panel that is not showing, the first point of a measurement and the points of one whose tool is no longer chosen; work stopped for more than 10 minutes. The end of the session: that, and
   what is not yet part of the document (a field, a text box, a comment, a measurement), any dialog, and work in the background. A power
   cut or a crash: also up to 60 seconds of changes, the autosave's interval.
+
+## The keyboard, dialogs and menus
+- **One question per key press** (`answer_keys.rs`): Enter, Space, Esc and the letters answer a question only when pressed
+  after it came up. A key held from the question before, from the button that opened it or from a dialog of the system
+  answers nothing. A new `Modal` goes through `widgets::show_modal` or `show_question`; a test counts them.
+- **The document hears plain keys through `doc_keys.rs` alone** (`free`, `kept`): never with a dialog or a menu open, even
+  with nothing focused. A new `egui::Area` has to be placed in its lists, and one that is a menu calls `doc_keys::menu`.
+- **`Esc` ends an edit on the page and keeps the text**, as a click outside does; undo gives it up. A form field is the
+  exception: `Esc` there goes back to its value.
+- **Undo in a text field** (`field_undo.rs`): a button that writes in a field calls `TextEditState::record_edit`; every
+  password field goes through `field_undo::secret`, which forgets what was typed once the field is gone (a test counts them).
+- **The window's own buttons** (GNOME on Wayland) are drawn again over a dialog, with `Sense::CLICK`: no focus.
+
+## Preferences
+Written when they change, and not only at the exit (`prefs_save.rs`): 0.3 s after the last click or key, through eframe's
+storage (temporary file and rename). The places in the documents and the last session wait for the exit.
+`LOCALPDF_CONFIG_DIR` puts every folder of the app in one place, for tests in a window (`docs/development.md`).
 
 ## Agent-native (MCP)
 The app can be driven by an agent in two ways: `localpdf-cli mcp` (headless, the ~141 tools of

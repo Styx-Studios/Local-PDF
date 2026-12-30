@@ -75,7 +75,8 @@ data folder: Linux and FreeBSD `~/.local/share/localpdf/logs/` (or
 `$XDG_DATA_HOME/localpdf/logs/`), macOS `~/Library/Application Support/LocalPDF/logs/`, Windows
 `%APPDATA%\LocalPDF\data\logs\`. In portable mode (a `portable.txt` file next to the executable, as
 the Windows portable zip ships) the settings folder is `LocalPDFData\` beside the executable, and
-crash recovery and new digital IDs go there too. A start from a desktop menu, Finder or the Start
+crash recovery and new digital IDs go there too. `LOCALPDF_CONFIG_DIR` goes before all of these (see
+[Environment variables](#environment-variables)). A start from a desktop menu, Finder or the Start
 menu has no terminal, so this file is what to attach to a bug report: a failed autosave, a page that
 would not render, a render worker that could not start and the report of an internal error all land
 there.
@@ -113,14 +114,14 @@ On Windows, `craft_platform::graphics::Launch` opens the window: DirectX 12, Ope
 no usable GPU (its driver is tried in a copy of the app first), and the CPU (WARP) where there is neither. When the first
 start fails there is one more:
 
-- after a GPU that DirectX 12 lists, OpenGL through wgpu, and only if its driver passes the trial. The CPU is not tried:
-  the app picks the adapter itself (`configure_gpu`) and could pick the same one again;
+- after a GPU that DirectX 12 lists, what else there is, without the one that failed: OpenGL through wgpu, if its driver
+  passes the trial, another GPU, the CPU. A GPU without a monitor goes last when another has one (`pick_adapter`);
 - after OpenGL, DirectX 12;
 - after `WGPU_BACKEND`, nothing.
 
-If that fails too, or there is none, a message says so, no window opens, and `graphics.log` in the data folder has the
-details of the last start. Glow is not tried by itself: `PDFCRAFT_RENDERER=gl` is the way left. `PDFCRAFT_RENDERER=wgpu`
-changes nothing here. The rest of this section is about the other systems, and about the errors that make a second start
+If that fails too, eframe's own OpenGL renderer (glow) has the last try, unless `WGPU_BACKEND` or `PDFCRAFT_RENDERER=wgpu`
+chose, or the OpenGL driver failed its trial. After that a message says so, no window opens, and `graphics.log` in the data
+folder has the details of the last start. The rest of this section is about the other systems, and about the errors that make a second start
 possible on any of them.
 
 Local PDF draws with wgpu, and starts again with eframe's own OpenGL renderer (glow) when wgpu fails
@@ -142,6 +143,9 @@ driver's shader compilation, and explicit `PDFCRAFT_RENDERER=wgpu` disables the 
 
 ## Preferences
 
+A preference is written when it changes: 0.3 s after the last click or key, to a temporary file that then takes the place of
+`app.ron`. The places in the documents and the last session are written every 30 seconds of use and at the exit.
+
 Linux and FreeBSD store `app.ron` in `$XDG_CONFIG_HOME/localpdf/`, or
 `~/.config/localpdf/` when that variable is unset, empty or relative. This follows the
 [XDG Base Directory Specification](https://specifications.freedesktop.org/basedir/latest/).
@@ -158,13 +162,14 @@ copies retain their current preferences locations.
 |---|---|
 | `RUST_LOG` | Log levels for standard error and the log file (see [Logs](#logs)) |
 | `RUST_BACKTRACE` | `1` adds a backtrace to the report of an internal error |
+| `LOCALPDF_CONFIG_DIR` | A folder for everything the app keeps: preferences, logs, crash recovery, digital IDs. It goes before portable mode, nothing is copied to it from the usual folders, and the app runs apart from the one already open. Not moved by it: the AI connections and keys (`LOCAL_AI_TEST_DIR`), the updater's folders (`CRAFT_UPDATE_TEST_DIR`), print files in the temporary folder, and what is only read (fonts, OCR models, certificate store). A relative one counts from where the app was started; empty is the same as unset |
 | `XDG_CONFIG_HOME` | Linux/FreeBSD: absolute configuration base for `localpdf/app.ron`; defaults to `~/.config` |
 | `XDG_DATA_HOME` | Linux/FreeBSD: base of the log folder and crash recovery; previous preferences are migrated from here |
 | `WGPU_POWER_PREF` | GPU choice; by default Local PDF draws on the GPU the Wayland compositor draws with (it says so through linux-dmabuf feedback), else the GPU that drives the primary display (Windows) or the built-in panel (Linux), else the low-power (integrated) GPU. The log says which one was chosen |
 | `WGPU_BACKEND` | Graphics backend; unset, Windows uses Direct3D 12, or OpenGL where that has no usable GPU; set, nothing else is tried |
 | `WGPU_DX12_PRESENTATION_SYSTEM` | Windows, Direct3D 12: `hwnd` presents through a swap chain on the window itself, which Windows stretches while the window is resized (#2738); unset or `visual`, Local PDF presents through a DirectComposition visual |
 | `WGPU_VALIDATION_INDIRECT_CALL` | `1` turns wgpu's check of indirect draw arguments back on. Local PDF draws nothing indirectly and turns it off, since the compute shader the check needs fails to compile on some drivers (Metal on an Intel Iris Pro), which lost the device at start-up |
-| `PDFCRAFT_RENDERER` | `gl` starts with OpenGL (glow) and never loads wgpu; off Windows, `wgpu` reports a wgpu failure instead of retrying with OpenGL; unset, wgpu is retried with OpenGL when it can't start, except on Windows (see [Renderer fallback](#renderer-fallback)) |
+| `PDFCRAFT_RENDERER` | `gl` starts with OpenGL (glow) and never loads wgpu; `wgpu` never falls back to it; unset, it is tried when wgpu can't start (see [Renderer fallback](#renderer-fallback)) |
 | `PDFCRAFT_TITLEBAR` | Linux: `app` draws Local PDF's own title bar (window buttons in the tab strip, in the order of GNOME's `button-layout`, and resize edges); `system` keeps the frame winit or the desktop draws; unset, Local PDF draws its own when the Wayland compositor draws no frames (GNOME), and leaves it to the desktop otherwise (KDE, Sway, Hyprland, X11). Where Local PDF draws it, Preferences ▸ Use system title bar switches back to winit's frame without a restart; `system` also hides that option |
 | `PDFCRAFT_BUILD_LABEL` | Build time: a label for a local or patched build (letters, digits, inner dots), shown after the version in `--version`, About and the log (`0.7.1 (titlebar)`). `packaging/linux/package.sh` also puts it in the file names and the .rpm/.deb release (`1.titlebar`), which upgrades over the release of the same version |
 | `CRAFT_FONTS_DIR` | Build time: a [craft-fonts](https://github.com/storytold/craft-fonts) checkout to embed (Japanese fonts) |
