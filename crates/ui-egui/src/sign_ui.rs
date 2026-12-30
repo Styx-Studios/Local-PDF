@@ -792,10 +792,10 @@ fn configure(ui: &mut egui::Ui, app: &mut LocalPDFApp, t: &Tokens) -> bool {
             });
             ui.end_row();
             let l = ui.label(tl!("Password"));
-            ui.add(crate::widgets::line(&mut n.password).password(true).desired_width(200.0)).labelled_by(l.id);
+            crate::field_undo::secret(ui.add(crate::widgets::line(&mut n.password).password(true).desired_width(200.0))).labelled_by(l.id);
             ui.end_row();
             let l = ui.label(tl!("Confirm Password"));
-            ui.add(crate::widgets::line(&mut n.confirm).password(true).desired_width(200.0)).labelled_by(l.id);
+            crate::field_undo::secret(ui.add(crate::widgets::line(&mut n.confirm).password(true).desired_width(200.0))).labelled_by(l.id);
             ui.end_row();
         });
         ui.label(
@@ -814,7 +814,7 @@ fn configure(ui: &mut egui::Ui, app: &mut LocalPDFApp, t: &Tokens) -> bool {
             });
             ui.end_row();
             let l = ui.label(tl!("Password"));
-            ui.add(crate::widgets::line(&mut n.file_password).password(true).desired_width(200.0)).labelled_by(l.id);
+            crate::field_undo::secret(ui.add(crate::widgets::line(&mut n.file_password).password(true).desired_width(200.0))).labelled_by(l.id);
             ui.end_row();
         });
     }
@@ -1058,7 +1058,7 @@ fn sign_as(ui: &mut egui::Ui, app: &mut LocalPDFApp, t: &Tokens) -> bool {
             );
         } else {
             let l = ui.label(tl!("Digital ID password"));
-            let r = ui.add(crate::widgets::line(&mut d.password).password(true).desired_width(200.0)).labelled_by(l.id);
+            let r = crate::field_undo::secret(ui.add(crate::widgets::line(&mut d.password).password(true).desired_width(200.0))).labelled_by(l.id);
             if r.lost_focus() && widgets::dialog_enter(ui.ctx()) {
                 go = true;
             }

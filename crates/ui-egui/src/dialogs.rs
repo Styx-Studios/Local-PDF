@@ -1605,6 +1605,10 @@ fn dialogs(app: &mut LocalPDFApp, ctx: &egui::Context) {
     } else {
         app.dialog = Some(next);
     }
+    // The passwords typed go with the dialog, applied or not.
+    if dialog == Dialog::Protect && app.dialog != Some(Dialog::Protect) {
+        app.protect_draft = Default::default();
+    }
     if let Some(cmd) = link_command {
         app.execute(cmd);
     }
@@ -1999,7 +2003,7 @@ fn password_modal(
         ui.add_space(6.0);
         ui.add(egui::Label::new(message).wrap());
         ui.add_space(8.0);
-        let r = ui.add(widgets::line(input).password(true).hint_text(tl!("Password")).desired_width(f32::INFINITY));
+        let r = crate::field_undo::secret(ui.add(widgets::line(input).password(true).hint_text(tl!("Password")).desired_width(f32::INFINITY)));
         // Enter submits. The field keeps focus, so check the key while it is focused as well as
         // on the frame focus is lost.
         if (r.has_focus() || r.lost_focus()) && crate::answer_keys::enter(ctx, crate::answer_keys::turn_of(ctx, egui::Id::unique(id))) {

@@ -707,6 +707,7 @@ pub(crate) fn overlay(
                         te = te.desired_rows(((rect.height() / (font * 1.3)).floor() as usize).max(1));
                     }
                     let mut laid_out = None;
+                    let secret = f.has(field_flags::PASSWORD);
                     let r = ui
                         .add_sized(rect.size(), |ui: &mut egui::Ui| {
                             let out = te.show(ui);
@@ -715,6 +716,7 @@ pub(crate) fn overlay(
                         })
                         // The form field's own logical name; not a visual/preordered label.
                         .accessible_name(f.name.clone());
+                    let r = if secret { crate::field_undo::secret(r) } else { r };
                     if let (Some(tb), Some(before)) = (text_box, before)
                         && fx.text != before
                     {

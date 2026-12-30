@@ -620,7 +620,9 @@ pub(crate) fn alt_body(ui: &mut egui::Ui, app: &mut LocalPDFApp, t: &Tokens) -> 
     ui.add_space(8.0);
     ui.add_enabled_ui(!d.decorative[i], |ui| {
         let l = ui.label(tl!("Alternate text"));
-        ui.add(crate::widgets::block(&mut d.texts[i]).desired_rows(3).desired_width(380.0).hint_text(tl!("Describe the figure"))).labelled_by(l.id);
+        // A field of its own for each figure: undo in one never brings the text of another.
+        let edit = crate::widgets::block(&mut d.texts[i]).desired_rows(3).desired_width(380.0).hint_text(tl!("Describe the figure"));
+        ui.add(edit.id_salt(("figure-alt", i))).labelled_by(l.id);
     });
     ui.add(widgets::checkbox(&mut d.decorative[i], tl!("Decorative figure")));
     ui.add_space(10.0);

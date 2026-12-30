@@ -82,3 +82,20 @@ fn editing_restrictions_via_advanced_options() {
     // Remove security is disabled for nobody here: this session set it.
     assert!(h.state().session.get(id).unwrap().allows_security_change());
 }
+
+/// Given up, the dialog keeps nothing of the password typed: neither the app nor the undo of the field.
+#[test]
+fn a_password_given_up_is_not_kept() {
+    let mut h = harness();
+    assert!(h.state_mut().execute("protect.password"));
+    h.run_steps(2);
+    type_into(&mut h, "Type Password", "Open-Sesame-42");
+    assert_eq!(h.state().protect_draft.password, "Open-Sesame-42");
+    let field = h.ctx.memory(|m| m.focused()).expect("the field has the keyboard");
+    assert!(egui::TextEdit::load_state(&h.ctx, field).is_some());
+    h.key_press(egui::Key::Escape);
+    h.run_steps(3);
+    assert_eq!(h.state().dialog, None);
+    assert_eq!(h.state().protect_draft.password, "");
+    assert!(egui::TextEdit::load_state(&h.ctx, field).is_none());
+}

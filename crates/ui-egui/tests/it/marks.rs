@@ -63,6 +63,40 @@ fn header_and_footer_dialog_inserts_tokens_and_applies_to_a_subset() {
     assert!(marks(&h).is_empty());
 }
 
+/// A page number put by the button is a step of the box's own undo, and what was typed before it is another.
+#[test]
+fn undo_in_a_header_box_goes_back_over_the_token_the_button_put() {
+    let mut h = harness();
+    assert!(h.state_mut().execute("edit.header_footer"));
+    h.run_steps(3);
+    let first_box = |h: &Harness<'static, LocalPDFApp>| h.get_all_by_role(egui::accesskit::Role::MultilineTextInput).next().unwrap().rect().center();
+    let at = first_box(&h);
+    h.drag_at(at);
+    h.drop_at(at);
+    h.run_steps(2);
+    h.event(egui::Event::Text("Draft ".into()));
+    h.run_steps(8);
+    assert_eq!(h.state().marks_draft.hf.text[0], "Draft ");
+    h.get_by_label("Insert Page Number").click();
+    h.run_steps(3);
+    assert_eq!(h.state().marks_draft.hf.text[0], "Draft <<1>>");
+    h.drag_at(at);
+    h.drop_at(at);
+    h.run_steps(2);
+    let undo = |h: &mut Harness<'static, LocalPDFApp>, wanted: &str| {
+        for _ in 0..3 {
+            h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+            h.run_steps(2);
+            if h.state().marks_draft.hf.text[0] == wanted {
+                return;
+            }
+        }
+        panic!("undo never showed {wanted:?}: {:?}", h.state().marks_draft.hf.text[0]);
+    };
+    undo(&mut h, "Draft ");
+    undo(&mut h, "");
+}
+
 #[test]
 fn header_and_footer_dialog_draws_in_the_chosen_face() {
     // #3754: the dialog offers Helvetica, Times and Courier (it only said "Font: Helvetica"),

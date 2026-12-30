@@ -93,6 +93,7 @@ pub mod bulk_fields;
 mod dialogs;
 mod edit_text_ui;
 pub mod field_table_ui;
+mod field_undo;
 pub use edit_text_ui::CropMode;
 mod editing;
 pub mod file_watch;
@@ -909,6 +910,8 @@ pub struct LocalPDFApp {
     /// The egui context, for commands that change window or theme state.
     ctx: Option<egui::Context>,
     prefs_save: prefs_save::PrefsSave,
+    /// The document that was active in the last pass (`field_undo.rs`).
+    typed_over: Option<DocId>,
     /// The window's size and place kept across a minimized close (desktop).
     pub window_state: window_state::WindowState,
     styled: bool,
@@ -1228,6 +1231,7 @@ impl LocalPDFApp {
             dialog_epoch: 0,
             ctx: None,
             prefs_save: Default::default(),
+            typed_over: None,
             window_state: Default::default(),
             styled: false,
             fonts_ready: false,
@@ -3476,6 +3480,7 @@ impl eframe::App for LocalPDFApp {
         let after_dialog = self.pickers.gave_the_keyboard_back(ctx);
         answer_keys::begin_pass(ctx, after_dialog);
         doc_keys::begin_pass(self, ctx);
+        field_undo::begin_pass(self, ctx);
         self.window_state.repair(ctx);
         self.dialog_epoch();
         // Notices raised outside `ui` (opened files, OS events, the control channel) translate too.

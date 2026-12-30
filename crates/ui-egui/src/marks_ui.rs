@@ -86,6 +86,13 @@ impl PageRange {
     }
 }
 
+/// A button writes `token` at the end of the text of `field`: one step of the field's own undo.
+fn insert(ctx: &egui::Context, field: egui::Id, text: &mut String, token: &str) {
+    let before = text.clone();
+    text.push_str(token);
+    egui::text_edit::TextEditState::record_edit(ctx, field, &before, text);
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct MarksDraft {
     pub hf: HeaderFooter,
@@ -278,6 +285,7 @@ pub(crate) fn body(ui: &mut egui::Ui, app: &mut LocalPDFApp, t: &Tokens, kind: M
                     }
                 });
                 ui.add_space(8.0);
+                let mut fields = [egui::Id::NULL; 6];
                 egui::Grid::new("hf-boxes").num_columns(3).spacing([10.0, 4.0]).show(ui, |ui| {
                     for row in 0..2 {
                         let labels: Vec<egui::Response> =
@@ -288,6 +296,7 @@ pub(crate) fn body(ui: &mut egui::Ui, app: &mut LocalPDFApp, t: &Tokens, kind: M
                             let r = ui
                                 .add_sized([200.0, 40.0], crate::widgets::block(&mut d.hf.text[k]).desired_rows(2).id_salt(("hf-box", k)))
                                 .labelled_by(label.id);
+                            fields[k] = r.id;
                             if r.gained_focus() || r.has_focus() {
                                 d.focused_box = k;
                             }
@@ -309,7 +318,7 @@ pub(crate) fn body(ui: &mut egui::Ui, app: &mut LocalPDFApp, t: &Tokens, kind: M
                         .response
                         .labelled_by(page_label.id);
                     if ui.button(tl!("Insert Page Number")).clicked() {
-                        d.hf.text[d.focused_box].push_str(PAGE_FORMATS[d.page_format]);
+                        insert(ui.ctx(), fields[d.focused_box], &mut d.hf.text[d.focused_box], PAGE_FORMATS[d.page_format]);
                     }
                     ui.add_space(12.0);
                     let start_label = ui.label(tl!("Start page number"));
@@ -327,7 +336,7 @@ pub(crate) fn body(ui: &mut egui::Ui, app: &mut LocalPDFApp, t: &Tokens, kind: M
                         .response
                         .labelled_by(date_label.id);
                     if ui.button(tl!("Insert Date")).clicked() {
-                        d.hf.text[d.focused_box].push_str(DATE_FORMATS[d.date_format]);
+                        insert(ui.ctx(), fields[d.focused_box], &mut d.hf.text[d.focused_box], DATE_FORMATS[d.date_format]);
                     }
                 });
                 ui.add(widgets::checkbox(&mut d.hf.shrink, tl!("Shrink the page content to make room for the header and footer")));
