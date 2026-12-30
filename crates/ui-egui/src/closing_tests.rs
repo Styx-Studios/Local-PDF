@@ -583,6 +583,21 @@ fn a_close_asks_about_what_was_begun_and_save_keeps_it() {
     }
 }
 
+/// The question about saving comes up with nothing over it: the menu, the list or the palette that was open goes first.
+#[test]
+fn a_close_puts_the_open_menus_away_before_it_asks() {
+    let mut app = app();
+    change(&mut app);
+    let ctx = egui::Context::default();
+    app.ctx = Some(ctx.clone());
+    let menu = egui::Id::unique("a menu");
+    egui::Popup::open_id(&ctx, menu);
+    app.palette_open = true;
+    assert!(egui::Popup::is_any_open(&ctx));
+    app.request_close_tab(0);
+    assert!(app.close_request.is_some() && !app.palette_open && !egui::Popup::is_any_open(&ctx));
+}
+
 /// What is no measurement yet, blank, or out of sight asks nothing; a save in the middle of the work does not end it.
 #[test]
 fn a_close_does_not_ask_about_nothing() {

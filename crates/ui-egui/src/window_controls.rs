@@ -80,21 +80,95 @@ pub fn width(buttons: &[Button]) -> f32 {
     }
 }
 
+/// The buttons drawn under a dialog in a pass, for [`over_dialog`] to draw the ones that work.
+#[derive(Clone, Default)]
+struct Covered {
+    pass: u64,
+    buttons: Vec<(Rect, Button)>,
+}
+
+fn covered_id() -> egui::Id {
+    egui::Id::unique("window_controls_covered")
+}
+
+/// Whether a dialog holds the window, with nothing else open over the strip.
+fn covered(ctx: &egui::Context) -> bool {
+    ctx.memory(|m| m.top_modal_layer()).is_some() && !egui::Popup::is_any_open(ctx)
+}
+
+fn label(button: Button, maximized: bool) -> &'static str {
+    match button {
+        Button::Minimize => tl!("Minimize"),
+        Button::Maximize if maximized => tl!("Restore"),
+        Button::Maximize => tl!("Maximize"),
+        Button::Close => tl!("Close"),
+    }
+}
+
+fn press(ctx: &egui::Context, button: Button, maximized: bool) {
+    ctx.send_viewport_cmd(match button {
+        Button::Minimize => egui::ViewportCommand::Minimized(true),
+        Button::Maximize => egui::ViewportCommand::Maximized(!maximized),
+        // The same path as the desktop's close: unsaved documents still ask first.
+        Button::Close => egui::ViewportCommand::Close,
+    });
+}
+
+/// The window buttons again, over the dialog that covers the ones of the strip: it is the app's own, and the window is
+/// still minimized, maximized and closed as with the desktop's frame. They take no focus: the keyboard is the dialog's.
+/// Drawn after the dialogs.
+pub fn over_dialog(ctx: &egui::Context) {
+    let Some(Covered { pass, buttons }) = ctx.data(|d| d.get_temp::<Covered>(covered_id())) else { return };
+    if pass != ctx.cumulative_pass_nr() {
+        return;
+    }
+    // A dialog as large as a small window reaches the strip: what it draws there is its own.
+    let dialog = ctx.memory(|m| m.top_modal_layer().and_then(|layer| m.area_rect(layer.id)));
+    let t = Tokens::get(ctx);
+    let maximized = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
+    let area = egui::Area::new(egui::Id::unique("window-buttons-over-dialog")).order(egui::Order::Tooltip).movable(false).sense(Sense::hover());
+    area.fixed_pos(ctx.content_rect().min).show(ctx, |ui| {
+        for (rect, button) in buttons {
+            if dialog.is_some_and(|d| d.intersects(rect)) {
+                continue;
+            }
+            let label = label(button, maximized);
+            // `Sense::click()` would let Tab reach it.
+            let response = ui.interact(rect, ui.scope_id().with(label), Sense::CLICK);
+            response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+            paint(ui.painter(), rect, button, maximized, &t, &response);
+            if response.clicked() {
+                press(ui.ctx(), button, maximized);
+            }
+        }
+    });
+}
+
 /// Draw the window buttons for one end of the strip, in reading order, inside a horizontal
-/// layout running left to right; the caller adds [`SIDE_GAP`] where the strip continues.
+/// layout running left to right; the caller adds [`SIDE_GAP`] where the strip continues. Under a
+/// dialog they are a picture: [`over_dialog`] draws the ones that work.
 pub fn buttons(ui: &mut egui::Ui, buttons: &[Button]) {
     let t = Tokens::get(ui.ctx());
     let maximized = ui.ctx().input(|i| i.viewport().maximized.unwrap_or(false));
+    let covered = covered(ui.ctx());
     for (n, &button) in buttons.iter().enumerate() {
         if n > 0 {
             ui.add_space(GAP);
         }
-        let label = match button {
-            Button::Minimize => tl!("Minimize"),
-            Button::Maximize if maximized => tl!("Restore"),
-            Button::Maximize => tl!("Maximize"),
-            Button::Close => tl!("Close"),
-        };
+        if covered {
+            let (rect, response) = ui.allocate_exact_size(Vec2::splat(BUTTON), Sense::hover());
+            paint(ui.painter(), rect, button, maximized, &t, &response);
+            let pass = ui.ctx().cumulative_pass_nr();
+            ui.ctx().data_mut(|d| {
+                let drawn = d.get_temp_mut_or_default::<Covered>(covered_id());
+                if drawn.pass != pass {
+                    *drawn = Covered { pass, buttons: Vec::new() };
+                }
+                drawn.buttons.push((rect, button));
+            });
+            continue;
+        }
+        let label = label(button, maximized);
         let (rect, response) = ui.allocate_exact_size(Vec2::splat(BUTTON), Sense::click());
         response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
         let response = response.on_hover_text(label);
@@ -102,13 +176,7 @@ pub fn buttons(ui: &mut egui::Ui, buttons: &[Button]) {
             paint(ui.painter(), rect, button, maximized, &t, &response);
         }
         if response.clicked() {
-            let command = match button {
-                Button::Minimize => egui::ViewportCommand::Minimized(true),
-                Button::Maximize => egui::ViewportCommand::Maximized(!maximized),
-                // The same path as the desktop's close: unsaved documents still ask first.
-                Button::Close => egui::ViewportCommand::Close,
-            };
-            ui.ctx().send_viewport_cmd(command);
+            press(ui.ctx(), button, maximized);
         }
     }
 }

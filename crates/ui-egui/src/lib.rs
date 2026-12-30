@@ -3717,6 +3717,7 @@ impl eframe::App for LocalPDFApp {
         palette::show(self, &ctx);
         ai_ui::show(self, &ctx);
         dialogs::show(self, &ctx);
+        window_controls::over_dialog(&ctx);
         self.show_progress(&ctx);
         widgets::toast(self, &ctx);
         self.finish_render_frame(&ctx);

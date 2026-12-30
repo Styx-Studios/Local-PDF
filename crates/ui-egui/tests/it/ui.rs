@@ -1270,6 +1270,38 @@ fn use_system_title_bar_swaps_the_header_bar_for_the_window_frame() {
     assert_eq!(decorations(&h), None);
 }
 
+/// The window's own buttons work with a dialog open, as the desktop's do, and the dialog keeps the keyboard.
+#[test]
+fn the_window_buttons_work_over_a_dialog() {
+    use localpdf_ui_egui::window_controls::Layout;
+    let mut h = harness(|app| {
+        app.window_controls = Some(Layout::default());
+        app.set_option("dialog", "about").unwrap();
+    });
+    h.run_steps(3);
+    let asked = |h: &mut Harness<'static, LocalPDFApp>, label: &str| {
+        let at = h.get_by_label(label).rect().center();
+        h.drag_at(at);
+        h.drop_at(at);
+        let mut commands = Vec::new();
+        for _ in 0..4 {
+            h.step();
+            commands.extend(h.output().viewport_output.values().flat_map(|v| v.commands.iter().cloned()));
+        }
+        commands
+    };
+    assert!(asked(&mut h, "Minimize").contains(&egui::ViewportCommand::Minimized(true)));
+    assert!(asked(&mut h, "Maximize").contains(&egui::ViewportCommand::Maximized(true)));
+    assert_eq!(h.state().dialog, Some(localpdf_ui_egui::Dialog::About), "still open");
+    let button = h.get_by_label("Minimize").rect();
+    for _ in 0..12 {
+        h.key_press(egui::Key::Tab);
+        h.step();
+        let focused = h.ctx.memory(|m| m.focused()).and_then(|id| h.ctx.read_response(id));
+        assert!(focused.is_none_or(|r| r.rect != button), "Tab stays in the dialog");
+    }
+}
+
 /// Preferences ▸ Animation effects: the system's animation setting until the user chooses On or
 /// Off. The choice is saved, and settings holding anything else leave it alone.
 #[test]

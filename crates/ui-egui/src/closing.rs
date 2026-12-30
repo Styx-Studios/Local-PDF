@@ -133,9 +133,14 @@ impl LocalPDFApp {
         says
     }
 
-    /// Asks whether to save before a close. The update card, which would cover the question, goes first.
+    /// Asks whether to save before a close. What would cover the question, or take its keys, goes first: the update card, the
+    /// menus and lists that are open, and the palette.
     pub(crate) fn ask_to_save(&mut self, request: crate::CloseRequest) {
         self.updates.updater.dismiss_offer();
+        if let Some(ctx) = &self.ctx {
+            egui::Popup::close_all(ctx);
+        }
+        self.palette_open = false;
         self.close_request = Some(request);
     }
 

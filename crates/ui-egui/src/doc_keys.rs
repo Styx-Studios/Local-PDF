@@ -37,6 +37,7 @@ const NOT_MENUS: &[(&str, &str)] = &[
     ("widgets.rs", "toast"),
     ("widgets.rs", "progress-notice"),
     ("window_controls.rs", "window_resize_edges"),
+    ("window_controls.rs", "window-buttons-over-dialog"),
 ];
 
 fn kept_id() -> Id {
