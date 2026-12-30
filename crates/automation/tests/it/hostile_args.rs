@@ -209,13 +209,25 @@ fn blank_doc(a: &mut Automation) -> u64 {
 /// The entries are reached through the canonical path, as the tools reach them: on Windows that
 /// is a `\\?\` path, whose names are taken literally. Through the plain path a file the tools
 /// named `" "` would lose its trailing space and name `dir` itself, which would then be deleted.
+///
+/// A file that another program has open is waited for: an antivirus reads the ones with such names. One the tools left open
+/// stays so, and fails.
 fn empty_dir(dir: &Path) {
     let dir = dir.canonicalize().expect("the root exists");
     for entry in std::fs::read_dir(&dir).expect("read the root") {
         let entry = entry.unwrap_or_else(|e| panic!("list {}: {e}", dir.display()));
         let path = entry.path();
         let is_dir = entry.file_type().unwrap_or_else(|e| panic!("file type of {}: {e}", path.display())).is_dir();
-        let removed = if is_dir { std::fs::remove_dir_all(&path) } else { std::fs::remove_file(&path) };
+        let remove = || if is_dir { std::fs::remove_dir_all(&path) } else { std::fs::remove_file(&path) };
+        let mut removed = remove();
+        for _ in 0..100 {
+            // ERROR_SHARING_VIOLATION
+            if !cfg!(windows) || removed.as_ref().err().and_then(std::io::Error::raw_os_error) != Some(32) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            removed = remove();
+        }
         removed.unwrap_or_else(|e| panic!("remove {} before the next tool: {e}", path.display()));
     }
 }

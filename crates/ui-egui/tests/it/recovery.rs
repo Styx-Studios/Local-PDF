@@ -48,9 +48,14 @@ fn files_in(s: &RecoveryStore) -> usize {
         .unwrap_or(0)
 }
 
-/// That no snapshot is left: now, or, when the disk kept one that another program had open, after the next autosave.
+/// That no snapshot is left: now, or, when the disk kept one that another program had open (an antivirus reads what was just
+/// written), after an autosave that finds it closed.
 fn nothing_left(app: &mut LocalPDFApp, s: &RecoveryStore, when: &str) {
-    if files_in(s) != 0 {
+    for _ in 0..40 {
+        if files_in(s) == 0 {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
         app.autosave_now();
     }
     assert_eq!(files_in(s), 0, "{when}: nothing to recover");
