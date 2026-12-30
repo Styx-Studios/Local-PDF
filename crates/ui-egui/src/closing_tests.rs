@@ -583,6 +583,53 @@ fn a_close_asks_about_what_was_begun_and_save_keeps_it() {
     }
 }
 
+/// One Save, one step to undo, whatever it kept; a comment opened and left as it was is no part of it.
+#[test]
+fn what_a_save_keeps_of_the_work_begun_is_one_step_to_undo() {
+    let folder = Folder::new();
+    let mut app = on_the_disk(&folder);
+    app.views[0].comments.composer = Some(note("First"));
+    assert!(app.commit_drafts());
+    let id = app.views[0].id;
+    let kept = |app: &LocalPDFApp| -> Vec<(usize, Option<String>)> {
+        app.session.get(id).unwrap().info.annotations.iter().map(|a| (a.index, a.contents.clone())).collect()
+    };
+    let before = kept(&app);
+    let first = before.iter().find(|(_, text)| text.as_deref() == Some("First")).unwrap().0;
+    let steps = |app: &LocalPDFApp| app.session.get(id).unwrap().edit_generation();
+    // Opened, not changed: nothing to keep by itself.
+    app.right = Some(RightPanel::Comments);
+    app.views[0].comments.editing = Some((0, first, "First".into()));
+    app.views[0].comments.composer = Some(Composer { kind: ComposerKind::Edit(first), ..note("First") });
+    let at = steps(&app);
+    assert!(!app.drafted(0) && app.commit_drafts());
+    assert_eq!(steps(&app), at);
+    // With a measurement and a box typed, those two alone are kept.
+    perimeter(&mut app);
+    app.views[0].comments.add_box = "Boxed".into();
+    assert!(app.commit_drafts());
+    assert_eq!(kept(&app).len(), before.len() + 2);
+    assert!(app.views[0].comments.editing.is_some() && app.views[0].comments.composer.is_some(), "still open");
+    app.undo();
+    assert_eq!(kept(&app), before, "one step took both back, and there was none for the comment");
+    assert!(app.session.get(id).unwrap().can_undo().is_some_and(|label| label != "Edit comment"));
+}
+
+/// A step the document refuses gives everything back, to be tried again or thrown away.
+#[test]
+fn work_begun_that_the_document_refuses_stays_begun() {
+    let mut app = app();
+    app.right = Some(RightPanel::Comments);
+    app.views[0].comments.add_box = "Boxed".into();
+    // A comment on a page that is not there.
+    app.views[0].comments.composer = Some(Composer { page: 99, ..note("Typed") });
+    let before = app.session.get(app.views[0].id).unwrap().edit_generation();
+    assert!(!app.commit_drafts());
+    assert_eq!(app.session.get(app.views[0].id).unwrap().edit_generation(), before);
+    let comments = &app.views[0].comments;
+    assert_eq!((comments.add_box.as_str(), comments.composer.as_ref().map(|c| c.text.as_str())), ("Boxed", Some("Typed")));
+}
+
 /// Ctrl+S in the middle of a text keeps the cursor where it was, with nothing selected: the next key goes on with the text,
 /// and Backspace takes a letter. What is typed after it counts as a change again.
 #[test]
