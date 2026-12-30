@@ -75,6 +75,10 @@ pub(crate) fn command_tip(ctx: &egui::Context, template: &str, id: &str) -> Stri
     crate::i18n::fmt(template, &[("key", &command_shortcut_label(ctx, id))])
 }
 
+/// The commands a shortcut held down goes on doing, a step at a time and back with the opposite one. Any other runs once a
+/// press: Ctrl+W held would close the tabs one after the other.
+const REPEATED: [&str; 6] = ["edit.undo", "edit.redo", "view.next_tab", "view.previous_tab", "view.previous_view", "view.next_view"];
+
 impl LocalPDFApp {
     /// Whether a registered command can run now. The engine judges the document (security,
     /// contents, undo history); view state it can't see is checked here.
@@ -749,7 +753,12 @@ impl LocalPDFApp {
             if s.mac_ctrl {
                 m |= Modifiers::CTRL;
             }
-            if ctx.input_mut(|i| i.consume_shortcut(&KeyboardShortcut::new(m, key))) {
+            let pressed = if REPEATED.contains(&spec.id) {
+                ctx.input_mut(|i| i.consume_shortcut(&KeyboardShortcut::new(m, key)))
+            } else {
+                crate::answer_keys::take_press(ctx, m, key)
+            };
+            if pressed {
                 self.dispatch_command(ctx, spec.id);
             }
         }

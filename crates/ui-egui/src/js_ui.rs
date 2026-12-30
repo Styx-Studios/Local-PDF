@@ -207,7 +207,7 @@ pub(crate) fn console_body(ui: &mut egui::Ui, app: &mut LocalPDFApp, t: &Tokens)
                 .id_salt("js-console-input"),
         )
         .labelled_by(title.id);
-    let run_key = input.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter) && i.modifiers.command);
+    let run_key = input.has_focus() && ui.input(|i| i.modifiers.command) && crate::answer_keys::went_down(ui.ctx(), egui::Key::Enter);
     ui.add_space(8.0);
     match buttons(ui, "Run", &["Close", "Clear"]).as_deref() {
         Some("Run") => app.run_console(),

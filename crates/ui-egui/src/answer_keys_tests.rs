@@ -71,6 +71,48 @@ fn a_key_already_down_does_not_answer_the_question_about_saving() {
     }
 }
 
+/// One press, one tab: Ctrl+W held doesn't go on to the document behind. Undo, a step at a time, does go on.
+#[test]
+fn a_shortcut_held_runs_once_unless_it_goes_by_steps() {
+    let mut app = LocalPDFApp::new();
+    app.set_option("language", "en").unwrap();
+    for name in ["a.pdf", "b.pdf", "c.pdf"] {
+        app.open_bytes(name, None, ORIGINAL.to_vec()).unwrap();
+    }
+    let mut h = Harness::builder().with_size(egui::vec2(1200.0, 900.0)).build_eframe(move |_cc| app);
+    h.run_steps(4);
+    hold(&mut h, Modifiers::COMMAND, Key::W);
+    assert_eq!(h.state().views.len(), 2, "Ctrl+W held");
+    let_go(&mut h, Modifiers::COMMAND, Key::W);
+    h.key_press_modifiers(Modifiers::COMMAND, Key::W);
+    h.run_steps(2);
+    assert_eq!(h.state().views.len(), 1, "and pressed again");
+    for _ in 0..3 {
+        assert!(h.state_mut().apply_edit(Edit::RotatePages { pages: vec![0], degrees: 90 }));
+    }
+    hold(&mut h, Modifiers::COMMAND, Key::Z);
+    assert_eq!(h.state().session.get(h.state().views[0].id).unwrap().can_undo(), None, "Ctrl+Z held");
+}
+
+/// Ctrl+Enter in the JavaScript console runs the script once, however long it is held.
+#[test]
+fn a_script_runs_once_a_press() {
+    let (mut h, _files) = changed(1);
+    assert!(h.state_mut().execute("tools.js_console"));
+    h.run_steps(3);
+    h.get_by_role(egui::accesskit::Role::MultilineTextInput).focus();
+    h.run_steps(2);
+    h.state_mut().js_console.input = "console.println('ran')".into();
+    let runs = |h: &App| h.state().js_console.log.iter().filter(|line| *line == "ran").count();
+    hold(&mut h, Modifiers::COMMAND, Key::Enter);
+    assert_eq!(runs(&h), 1);
+    let_go(&mut h, Modifiers::COMMAND, Key::Enter);
+    h.state_mut().js_console.input = "console.println('ran')".into();
+    h.key_press_modifiers(Modifiers::COMMAND, Key::Enter);
+    h.run_steps(2);
+    assert_eq!(runs(&h), 2);
+}
+
 #[test]
 fn a_key_held_on_one_question_does_not_answer_the_next() {
     for (modifiers, key) in ANSWERS {

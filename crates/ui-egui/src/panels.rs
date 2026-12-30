@@ -1437,11 +1437,11 @@ fn pages(ui: &mut egui::Ui, t: &Tokens, info: &DocInfo, view: &mut crate::DocVie
     {
         view.clear_page_selection(Some(view.current));
     }
-    // Delete (or Backspace) deletes the selection, or the current page, likewise.
+    // Delete (or Backspace) deletes the selection, or the current page, likewise. Held, it doesn't go on to the next page.
     if editable
         && crate::doc_keys::free(ui.ctx())
         && ui.rect_contains_pointer(ui.clip_rect())
-        && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Delete) || i.consume_key(egui::Modifiers::NONE, egui::Key::Backspace))
+        && [egui::Key::Delete, egui::Key::Backspace].map(|key| crate::answer_keys::take_press(ui.ctx(), egui::Modifiers::NONE, key)).contains(&true)
     {
         delete_pages(view, info.pages.len());
     }

@@ -298,7 +298,7 @@ pub(crate) fn used(ctx: &Context, key: Key) {
 }
 
 /// Whether `key` went down in this pass. The repeats of a held one don't count.
-fn went_down(ctx: &Context, key: Key) -> bool {
+pub(crate) fn went_down(ctx: &Context, key: Key) -> bool {
     ctx.input(|i| i.events.iter().any(|e| matches!(e, Event::Key { key: k, pressed: true, repeat: false, .. } if *k == key)))
 }
 

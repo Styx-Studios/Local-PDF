@@ -5592,12 +5592,9 @@ fn organize_toolbar(view: &mut DocView, info: &DocInfo, editable: bool, dirty: b
     // Preferences deleted the selected pages).
     if editable && crate::doc_keys::free(ui.ctx()) {
         use egui::{Key, Modifiers};
-        let (del, esc) = ui.input_mut(|i| {
-            (
-                i.consume_key(Modifiers::NONE, Key::Delete) || i.consume_key(Modifiers::NONE, Key::Backspace),
-                i.consume_key(Modifiers::NONE, Key::Escape),
-            )
-        });
+        // With nothing selected it is the current page that goes, and the next one is current then: a key held is one press.
+        let del = [Key::Delete, Key::Backspace].map(|key| crate::answer_keys::take_press(ui.ctx(), Modifiers::NONE, key)).contains(&true);
+        let esc = ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
         // ⌘C / ⌘X / ⌘V copy, cut and paste pages (egui delivers them as clipboard events).
         let (copy, cut, paste) = ui.input(|i| {
             let any = |f: &dyn Fn(&egui::Event) -> bool| i.events.iter().any(f);

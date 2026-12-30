@@ -2219,6 +2219,35 @@ fn panel_thumb_rect(h: &Harness<'static, LocalPDFApp>, label: &str) -> egui::Rec
     h.get_all_by_label(label).map(|n| n.rect()).max_by(|a, b| a.left().total_cmp(&b.left())).unwrap()
 }
 
+/// With no page selected Delete deletes the current one, and the next takes its place: held, it deletes one page and not the
+/// document, in the panel and in the grid.
+#[test]
+fn delete_held_deletes_one_page() {
+    for grid in [false, true] {
+        let mut h = harness(4, |app| {
+            app.right = Some(localpdf_ui_egui::RightPanel::Pages);
+            app.views[0].organize = grid;
+        });
+        h.run_steps(2);
+        if !grid {
+            let thumb = panel_thumb_rect(&h, "Page 2");
+            h.hover_at(thumb.center());
+            h.run_steps(2);
+        }
+        let pages = |h: &Harness<'static, LocalPDFApp>| h.state().session.get(h.state().views[0].id).unwrap().info.pages.len();
+        for _ in 0..5 {
+            h.key_down(Key::Delete);
+            h.run_steps(2);
+        }
+        assert_eq!(pages(&h), 3, "grid: {grid}");
+        h.key_up(Key::Delete);
+        h.run_steps(2);
+        h.key_press(Key::Delete);
+        h.run_steps(3);
+        assert_eq!(pages(&h), 2, "grid: {grid}, pressed again");
+    }
+}
+
 #[test]
 fn files_dropped_on_the_pages_panel_are_inserted_there() {
     let mut h = harness(3, |app| app.right = Some(localpdf_ui_egui::RightPanel::Pages));
