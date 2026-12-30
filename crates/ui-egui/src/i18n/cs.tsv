@@ -2368,7 +2368,7 @@ certificate	Subject	Subjekt
 
 # Form action, print, panel layout, rendering, text tooltips and OCR language messages.
 	Done adding text	Dokončit přidávání textu
-	Discard this text (Esc)	Zahodit tento text (Esc)
+	Discard this text	Zahodit tento text
 	Enter a page number	Zadejte číslo stránky
 	Enter a URL	Zadejte adresu URL
 	Enter the field names	Zadejte názvy polí

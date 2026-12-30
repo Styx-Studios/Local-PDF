@@ -375,8 +375,16 @@ fn card(
                         {
                             edit = Some(Edit::SetAnnotationContents { page, index, text });
                         }
-                        if ui.button(tl!("Cancel")).clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                        if ui.button(tl!("Cancel")).clicked() {
                             view.comments.editing = None;
+                        }
+                        // Escape keeps what was typed, as Save does.
+                        if !crate::doc_keys::kept(ui.ctx())
+                            && ui.input(|i| i.key_pressed(egui::Key::Escape))
+                            && let Some((page, index, text)) = view.comments.editing.take()
+                            && text != a.contents.as_deref().unwrap_or("")
+                        {
+                            edit = Some(Edit::SetAnnotationContents { page, index, text });
                         }
                     });
                 } else {

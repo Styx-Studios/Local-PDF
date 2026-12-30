@@ -1649,8 +1649,16 @@ pub(crate) fn composer(ctx: &egui::Context, view: &mut DocView, info: &DocInfo, 
                 c.focus = false;
             }
             let enter = submit_key(ui, &edit, false);
-            if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
-                cancel = true;
+            // Escape keeps what was typed, as Post does; Cancel alone gives it up.
+            if !crate::doc_keys::kept(ui.ctx()) && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                post = match c.kind {
+                    ComposerKind::Edit(index) => {
+                        let before = info.annotations.iter().find(|a| a.page == page && a.index == index).and_then(|a| a.contents.as_deref());
+                        c.text.trim_end() != before.unwrap_or_default().trim_end()
+                    }
+                    _ => !c.text.trim().is_empty(),
+                };
+                cancel = !post;
             }
             ui.add_space(8.0);
             ui.horizontal(|ui| {

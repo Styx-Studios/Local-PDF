@@ -1791,3 +1791,21 @@ fn mode_tabs_keep_the_hand_over_a_type_box_scrolled_under_them() {
     h.run_steps(3);
     assert_eq!(h.state().mode, localpdf_ui_egui::Mode::Convert, "the tab takes the click, not the text box");
 }
+
+/// Escape ends the box and keeps the text, as a click elsewhere does; an empty box leaves nothing.
+#[test]
+fn escape_keeps_the_text_typed_on_the_page() {
+    let mut h = harness();
+    h.state_mut().execute("sign.fill.text");
+    click(&mut h, 50.0, 250.0);
+    h.key_press(egui::Key::Escape);
+    h.run_steps(3);
+    assert!(items(&h).is_empty() && h.state().views[0].fill_text.is_none());
+    click(&mut h, 50.0, 250.0);
+    h.event(egui::Event::Text("Ada Lovelace".into()));
+    h.run_steps(1);
+    h.key_press(egui::Key::Escape);
+    h.run_steps(3);
+    assert_eq!(items(&h), vec![("FreeText".to_string(), Some("Ada Lovelace".to_string()))]);
+    assert!(h.state().views[0].fill_text.is_none());
+}

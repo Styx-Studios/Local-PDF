@@ -273,7 +273,7 @@ fn what_holds_an_update_is_said_in_the_words_of_the_app() {
         let mut app = app();
         open(&mut app);
         assert_eq!(app.open_work(&egui::Context::default(), Instant::now()), Some(says));
-        for language in &crate::i18n::LANGUAGES {
+        for language in crate::i18n::LANGUAGES.iter().filter(|language| language.code != "en") {
             let row = language.source.lines().find_map(|line| line.strip_prefix('\t')?.strip_prefix(says)?.strip_prefix('\t'));
             assert!(row.is_some_and(|text| !text.is_empty() && text != says), "{}: {says}", language.code);
         }

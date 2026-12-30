@@ -3242,7 +3242,11 @@ fn deleting_a_draft_does_not_show_the_original_text_underneath() {
     }
     assert!(!dirty(&h), "the document is unchanged until the draft is applied");
     assert_eq!(page_texts(h.state()), ["Page 1"]);
+    // Escape keeps what was done, here emptying the paragraph, and undo gives it up.
     h.key_press(egui::Key::Escape);
+    h.run_steps(3);
+    assert!(dirty(&h));
+    h.state_mut().undo();
     h.run_steps(3);
     assert_eq!(page_texts(h.state()), ["Page 1"]);
 }
@@ -5292,7 +5296,8 @@ fn private_document_regions_open_as_one_editor() {
                 h.state().session.get(h.state().views[0].id).unwrap().text_edit_layout(page_index, index, &editor.text, &editor.style()).unwrap();
             let bounds = draft.draft_rect.unwrap();
             assert!((bounds[3] - block.rect[3]).abs() < 0.5, "draft bounds exclude untouched neighboring regions");
-            h.key_press(Key::Escape);
+            // Given up, not kept: this document stays as it is.
+            h.state_mut().views[0].line_editor = None;
             h.run_steps(2);
             checked += 1;
         }
@@ -6476,4 +6481,27 @@ fn a_paragraph_selected_by_its_frame_deletes_with_one_key() {
         h.run_steps(2);
         assert_eq!(blocks(&h).iter().map(|b| b.text.as_str()).collect::<Vec<_>>(), ["Page 1"], "undo restores it");
     }
+}
+
+/// Escape ends the typing in a paragraph of the page and keeps it, as a click away does; nothing typed changes nothing.
+#[test]
+fn escape_keeps_what_was_typed_in_a_paragraph() {
+    let mut h = harness(1, |_| {});
+    assert!(h.state_mut().execute("edit.edit_text"));
+    h.run_steps(2);
+    let r = h.state().views[0].page_screen_rect(0).unwrap();
+    let on_text = egui::pos2(r.left() + 40.0 / 200.0 * r.width(), r.top() + 142.0 / 300.0 * r.height());
+    click_at(&mut h, on_text);
+    assert!(h.state().views[0].line_editor.is_some());
+    press(&mut h, Modifiers::NONE, Key::Escape);
+    assert!(h.state().views[0].line_editor.is_none() && !dirty(&h), "only looked at");
+    click_at(&mut h, on_text);
+    h.state_mut().views[0].line_editor.as_mut().unwrap().text = "Page 9".into();
+    h.run_steps(2);
+    press(&mut h, Modifiers::NONE, Key::Escape);
+    assert!(h.state().views[0].line_editor.is_none());
+    assert_eq!(page_texts(h.state()), ["Page 9"]);
+    h.state_mut().undo();
+    h.run_steps(3);
+    assert_eq!(page_texts(h.state()), ["Page 1"]);
 }

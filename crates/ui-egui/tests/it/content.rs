@@ -141,7 +141,7 @@ fn text_tool_single_click_retypes_added_text_without_another_item() {
 }
 
 #[test]
-fn text_tool_deleting_a_draft_hides_the_old_added_glyphs_and_cancel_restores_them() {
+fn text_tool_deleting_a_draft_hides_the_old_added_glyphs_and_undo_restores_them() {
     let _gpu = gpu();
     let mut h = harness();
     assert!(h.state_mut().apply_edit(localpdf_engine::Edit::AddText {
@@ -169,10 +169,14 @@ fn text_tool_deleting_a_draft_hides_the_old_added_glyphs_and_cancel_restores_the
         shot.save(format!("{dir}/cleared-added-text.png")).unwrap();
     }
     assert_eq!(h.state().session.get(h.state().views[0].id).unwrap().bytes, bytes, "previewing does not edit the document");
+    // Escape keeps what was done, here emptying the box, and undo gives it up.
     h.key_press(egui::Key::Escape);
     h.run_steps(3);
-    assert_eq!(texts(&h), ["Original glyphs"]);
+    assert!(texts(&h).is_empty());
     assert!(h.state().views[0].content.draft.is_none());
+    h.state_mut().undo();
+    h.run_steps(3);
+    assert_eq!(texts(&h), ["Original glyphs"]);
 }
 
 #[test]
@@ -200,7 +204,7 @@ fn clicking_elsewhere_keeps_the_text_and_starts_a_new_box() {
     // Discard throws away only the box being typed.
     h.event(egui::Event::Text("Third".into()));
     h.run_steps(2);
-    h.get_by_label("Discard this text (Esc)").click();
+    h.get_by_label("Discard this text").click();
     h.run_steps(3);
     assert_eq!(texts(&h), ["First", "Second"]);
     assert!(h.state().views[0].content.draft.is_none());
@@ -963,4 +967,28 @@ fn a_resized_added_picture_shows_only_at_its_new_size() {
     h.run_steps(2);
     let pixels = h.render().unwrap();
     assert!(red(&pixels, kept) > 100 && red(&pixels, gone) == 0, "the page raster has the picture at its new size");
+}
+
+/// Escape ends the typing and keeps the text, as a click away does; an empty box goes, and undo gives the text up.
+#[test]
+fn escape_keeps_the_text_being_added() {
+    let mut h = harness();
+    assert!(h.state_mut().execute("edit.text"));
+    h.run_steps(2);
+    let p = at(&h, 40.0, 100.0);
+    click(&mut h, p);
+    h.event(egui::Event::Text("Kept".into()));
+    h.run_steps(2);
+    h.key_press(egui::Key::Escape);
+    h.run_steps(3);
+    assert_eq!(texts(&h), ["Kept"]);
+    assert!(h.state().views[0].content.draft.is_none());
+    h.state_mut().undo();
+    h.run_steps(3);
+    assert!(texts(&h).is_empty());
+    click(&mut h, p);
+    assert!(h.state().views[0].content.draft.is_some());
+    h.key_press(egui::Key::Escape);
+    h.run_steps(3);
+    assert!(texts(&h).is_empty() && h.state().views[0].content.draft.is_none(), "an empty box leaves nothing");
 }

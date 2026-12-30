@@ -715,7 +715,6 @@ pub(crate) fn type_box(ctx: &egui::Context, view: &mut DocView, info: &DocInfo, 
     let pos = xf.norm_to_screen(v[0] / xf.pw, v[1] / xf.ph);
     let zoom = xf.zoom();
     let mut commit = false;
-    let mut cancel = false;
     // Shown at once, like the paragraph editor: a fade-in shows the page's copy through it.
     // Over the page, so only where the document shows: a box scrolled under the mode bar or a
     // side panel must leave them their pointer (#2755). It stays where it was placed, cut off as
@@ -749,16 +748,10 @@ pub(crate) fn type_box(ctx: &egui::Context, view: &mut DocView, info: &DocInfo, 
                 r.request_focus();
                 t.focus = false;
             }
-            if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
-                cancel = true;
-            } else if r.lost_focus() {
-                commit = true;
-            }
+            // Escape keeps what was typed, as a click away does; undo gives it up.
+            let escape = !crate::doc_keys::kept(ui.ctx()) && ui.input(|i| i.key_pressed(egui::Key::Escape));
+            commit = escape || r.lost_focus();
         });
-    if cancel {
-        view.fill_text = None;
-        return None;
-    }
     if commit {
         let tb = view.fill_text.take()?;
         if !tb.text.trim().is_empty() {

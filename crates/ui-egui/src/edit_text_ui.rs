@@ -1623,7 +1623,7 @@ pub(crate) fn overlay(ctx: &egui::Context, view: &mut DocView, info: &DocInfo) -
     let font = editor_font(&ed.look, smallest.map_or(ed.size, |s| (s * scale * 0.5).clamp(1.0, 300.0).min(ed.size)));
     let text_color = color32(ed.look.color);
     let block = ed.block;
-    let mut done = None;
+    let mut done = false;
     let mut reveal = false;
     let mut look = None;
     // No fade-in: while it faded, the page's own copy of the text showed through the cover.
@@ -1726,13 +1726,10 @@ pub(crate) fn overlay(ctx: &egui::Context, view: &mut DocView, info: &DocInfo) -
                     ed.focus = false;
                 }
                 let lost = lost_focus_once(&r, &mut ed.had_focus);
-                let esc = ui.input(|i| i.key_pressed(egui::Key::Escape));
+                // Escape ends the typing and keeps the text, as a click away does; undo gives it up.
+                let escape = !crate::doc_keys::kept(ui.ctx()) && ui.input(|i| i.key_pressed(egui::Key::Escape));
                 let apply = ui.input(|i| i.key_pressed(egui::Key::Enter) && i.modifiers.command);
-                if esc {
-                    done = Some(false);
-                } else if apply || (lost && !outside && !hold) {
-                    done = Some(true);
-                }
+                done = escape || apply || (lost && !outside && !hold);
             });
         });
     if reveal {
@@ -1741,17 +1738,12 @@ pub(crate) fn overlay(ctx: &egui::Context, view: &mut DocView, info: &DocInfo) -
     if let Some((galley, pos)) = look {
         view.text_background.remember(&xf, page, block, galley, pos, text_color);
     }
-    match done {
-        Some(apply) => {
-            let ed = view.line_editor.take()?;
-            if !apply {
-                return None;
-            }
-            view.applied_editor = Some(ed.clone());
-            finished_edit(ed)
-        }
-        None => None,
+    if !done {
+        return None;
     }
+    let ed = view.line_editor.take()?;
+    view.applied_editor = Some(ed.clone());
+    finished_edit(ed)
 }
 
 /// The edit a closed paragraph editor applies, or `None` when nothing in it changed.

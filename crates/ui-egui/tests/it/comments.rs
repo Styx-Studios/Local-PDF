@@ -2657,3 +2657,45 @@ fn text_comments_can_save_a_zero_width_default() {
     assert_eq!(restored.comment_prefs.style(CommentTool::TextBox).width, 0.0);
     assert_eq!(restored.comment_prefs.style(CommentTool::Callout).width, 0.0);
 }
+
+/// Escape on the box of a new comment keeps what was typed, as Post does; with nothing typed the box just goes, and
+/// editing a comment without a change to its text is no change to the document.
+#[test]
+fn escape_keeps_the_comment_being_typed() {
+    let mut h = harness(|app| app.set_option("quick", "freetext").unwrap());
+    click_pt(&mut h, (50.0, 60.0));
+    assert!(h.state().views[0].comments.composer.is_some());
+    h.key_press(egui::Key::Escape);
+    h.run_steps(3);
+    assert!(h.state().views[0].comments.composer.is_none() && comments(&h).is_empty(), "nothing was typed");
+    h.state_mut().set_option("quick", "freetext").unwrap();
+    click_pt(&mut h, (50.0, 60.0));
+    field(&h, "Type text").type_text("Kept");
+    h.run_steps(2);
+    h.key_press(egui::Key::Escape);
+    h.run_steps(3);
+    assert!(h.state().views[0].comments.composer.is_none());
+    assert_eq!(comments(&h).iter().map(|c| c.contents.as_deref()).collect::<Vec<_>>(), [Some("Kept")]);
+
+    let generation = |h: &Harness<'static, LocalPDFApp>| h.state().session.get(h.state().views[0].id).unwrap().edit_generation();
+    let before = generation(&h);
+    for (text, edits) in [("Kept", 0), ("Kept and changed", 1)] {
+        let index = comments(&h)[0].index;
+        h.state_mut().views[0].comments.composer = Some(localpdf_ui_egui::comments::Composer {
+            page: 0,
+            at: [50.0, 60.0],
+            kind: localpdf_ui_egui::comments::ComposerKind::Edit(index),
+            text: text.into(),
+            focus: true,
+        });
+        h.run_steps(2);
+        h.key_press(egui::Key::Escape);
+        h.run_steps(3);
+        assert!(h.state().views[0].comments.composer.is_none());
+        assert_eq!(generation(&h) != before, edits == 1, "{text}");
+        assert_eq!(comments(&h)[0].contents.as_deref(), Some(text));
+    }
+    h.state_mut().undo();
+    h.run_steps(2);
+    assert_eq!(comments(&h)[0].contents.as_deref(), Some("Kept"));
+}
