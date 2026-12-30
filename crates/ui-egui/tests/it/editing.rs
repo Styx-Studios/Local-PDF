@@ -2224,7 +2224,7 @@ fn panel_thumb_rect(h: &Harness<'static, LocalPDFApp>, label: &str) -> egui::Rec
 #[test]
 fn delete_held_deletes_one_page() {
     for grid in [false, true] {
-        let mut h = harness(4, |app| {
+        let mut h = harness(4, move |app| {
             app.right = Some(localpdf_ui_egui::RightPanel::Pages);
             app.views[0].organize = grid;
         });

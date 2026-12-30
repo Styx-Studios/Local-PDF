@@ -5,7 +5,7 @@ use egui::{Align, Layout};
 use crate::theme::{self, Tokens};
 use localpdf_engine::Edit;
 
-use crate::{CloseRequest, Dialog, LocalPDFApp, PropsTab, panels::human_size, widgets};
+use crate::{Dialog, LocalPDFApp, PropsTab, panels::human_size, widgets};
 
 const INFO_KEYS: [&str; 4] = ["Title", "Author", "Subject", "Keywords"];
 

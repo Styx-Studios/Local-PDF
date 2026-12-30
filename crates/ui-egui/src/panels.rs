@@ -1561,7 +1561,7 @@ fn pages(ui: &mut egui::Ui, t: &Tokens, info: &DocInfo, view: &mut crate::DocVie
         ui.add_space(4.0);
     }
     page_drag(ui, t, view, &rows, dropped);
-    file_drop(ui, t, view, &rows, editable && !modal);
+    file_drop(ui, t, view, &rows, editable && !crate::doc_keys::kept(ui.ctx()));
 }
 
 /// Files dragged in from outside go to the gap under the pointer: remember where the panel is

@@ -82,9 +82,9 @@ fn selected(kind: &str) -> (App, Arc<AtomicBool>) {
     let open = Arc::clone(&menu);
     h.ctx.on_begin_pass(
         "a menu",
-        Arc::new(move |ctx: &Context| {
+        Arc::new(move |ui: &mut egui::Ui| {
             if open.load(Ordering::SeqCst) {
-                egui::Popup::open_id(ctx, Id::unique("a menu"));
+                egui::Popup::open_id(ui.ctx(), Id::unique("a menu"));
             }
         }),
     );

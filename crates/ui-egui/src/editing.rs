@@ -1850,7 +1850,7 @@ mod attention_tests {
             if unsaved {
                 assert!(app.apply_edit(localpdf_engine::Edit::RotatePages { pages: vec![0], degrees: 90 }));
             }
-            let mut hidden = |app: &mut LocalPDFApp, close: bool| {
+            let hidden = |app: &mut LocalPDFApp, close: bool| {
                 let mut input = egui::RawInput { focused: false, ..Default::default() };
                 let window = input.viewports.entry(egui::ViewportId::ROOT).or_default();
                 window.minimized = Some(true);
