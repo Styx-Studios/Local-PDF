@@ -103,7 +103,8 @@ printers (`crates/automation` and `craft-print`).
 - **A Save that fails while closing** asks again with the reason (`ask_again`), as a new question: the key that answered the
   last one doesn't answer it. A field that refuses what was typed is shown instead, to be put right there.
 - **The app's question about saving** goes through `ask_to_save`, which puts away what would cover it or take its keys: the
-  update's offer, open menus and lists, the palette.
+  update's offer, open menus and lists, the palette. A minimized window draws nothing, so Close on its taskbar button brings it
+  back with the question (`attend_save_prompt`).
   If the document changes after an update was accepted, that question comes up as in any close, and the update waits for the
   window to close; its helper gives up after 30 minutes.
 - **The end of the Windows session** asks nothing: `on_session_end` writes the changed documents to the recovery folder, at
