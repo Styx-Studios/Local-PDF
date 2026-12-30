@@ -4,10 +4,14 @@
 //! What is written and how is eframe's: the whole of [`LocalPDFApp::persist`] under its key, through a temporary file and a
 //! rename.
 
+use std::time::Duration;
+
+use web_time::Instant;
+
 use crate::LocalPDFApp;
 
 /// How long after the last click or key what changed is looked for. A slider or a name being typed is written once.
-const QUIET: f64 = 0.3;
+const QUIET: Duration = Duration::from_millis(300);
 
 /// The key eframe keeps the app's state under.
 pub(crate) const KEY: &str = "localpdf";
@@ -17,8 +21,12 @@ const PLACES: [&str; 2] = ["last_views", "last_session"];
 
 #[derive(Default)]
 pub(crate) struct PrefsSave {
-    /// When to look, once something was clicked or typed.
-    due: Option<f64>,
+    /// When to look, once something was clicked or typed. Not in egui's time, which stands still while the window is
+    /// minimized.
+    due: Option<Instant>,
+    /// The time of the input last read. With the window minimized the app runs without a pass, and egui still has the
+    /// events and the buttons of the last one.
+    read: Option<f64>,
     /// What was last written, without the places.
     written: Option<serde_json::Value>,
 }
@@ -35,20 +43,24 @@ fn without_places(persisted: &str) -> Option<serde_json::Value> {
 impl LocalPDFApp {
     /// Each frame: writes the preferences to `storage` when they changed and nobody is at them any more.
     pub(crate) fn save_changed_preferences(&mut self, ctx: &egui::Context, storage: Option<&mut (dyn eframe::Storage + 'static)>) {
+        self.save_changed_preferences_at(ctx, storage, Instant::now());
+    }
+
+    fn save_changed_preferences_at(&mut self, ctx: &egui::Context, storage: Option<&mut (dyn eframe::Storage + 'static)>, now: Instant) {
         let Some(storage) = storage else { return };
-        let (now, touched, down) = ctx.input(|i| {
+        let (time, touched) = ctx.input(|i| {
             let touched = i.events.iter().any(|e| {
                 matches!(e, egui::Event::Key { .. } | egui::Event::Text(_) | egui::Event::Paste(_) | egui::Event::Cut)
                     || matches!(e, egui::Event::PointerButton { .. } | egui::Event::AccessKitActionRequest(_))
             });
-            (i.time, touched, i.pointer.any_down())
+            (i.time, touched || i.pointer.any_down())
         });
-        if touched || down {
+        if self.prefs_save.read.replace(time) != Some(time) && touched {
             self.prefs_save.due = Some(now + QUIET);
         }
         let Some(due) = self.prefs_save.due else { return };
         if now < due {
-            ctx.request_repaint_after(std::time::Duration::from_secs_f64(due - now));
+            ctx.request_repaint_after(due - now);
             return;
         }
         self.prefs_save.due = None;
@@ -65,6 +77,9 @@ impl LocalPDFApp {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
     use egui::{Event, Key, Modifiers, PointerButton, RawInput, pos2};
 
     use super::*;
@@ -95,9 +110,15 @@ mod tests {
         }
     }
 
+    /// The clock of the tests, `seconds` after they began.
+    fn at(seconds: f64) -> Instant {
+        static BEGAN: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
+        *BEGAN.get_or_init(Instant::now) + Duration::from_secs_f64(seconds)
+    }
+
     fn frame(app: &mut LocalPDFApp, ctx: &egui::Context, disk: &mut Disk, time: f64, events: Vec<Event>) {
         let input = RawInput { time: Some(time), events, ..Default::default() };
-        let mut output = ctx.run_ui(input, |ui| app.save_changed_preferences(ui.ctx(), Some(&mut *disk)));
+        let mut output = ctx.run_ui(input, |ui| app.save_changed_preferences_at(ui.ctx(), Some(&mut *disk), at(time)));
         output.textures_delta.clear();
     }
 
@@ -121,7 +142,7 @@ mod tests {
         app.set_option("language", "ja").unwrap();
         frame(&mut app, &ctx, &mut disk, 3.1, Vec::new());
         assert_eq!(disk.written.len(), 1, "somebody may still be at it");
-        frame(&mut app, &ctx, &mut disk, 3.0 + QUIET + 0.05, Vec::new());
+        frame(&mut app, &ctx, &mut disk, 3.35, Vec::new());
         assert_eq!(disk.written.len(), 2);
         let mut next = LocalPDFApp::new();
         next.restore(&disk.written[1]);
@@ -144,6 +165,34 @@ mod tests {
         frame(&mut app, &ctx, &mut disk, 23.0, vec![button(false)]);
         frame(&mut app, &ctx, &mut disk, 24.0, Vec::new());
         assert_eq!(disk.written.len(), 2);
+    }
+
+    /// A choice made right before the window is minimized: from there on the app runs without passes, where egui's clock and
+    /// its events are the ones of the last pass. It is written once, and then nothing keeps the app awake.
+    #[test]
+    fn a_choice_made_before_the_window_is_minimized_is_written_once() {
+        let (mut app, ctx, mut disk) = started();
+        app.set_option("language", "ja").unwrap();
+        // The button is still down as far as egui knows.
+        frame(&mut app, &ctx, &mut disk, 3.0, vec![button(true)]);
+        let asked = Arc::new(AtomicUsize::new(0));
+        let count = Arc::clone(&asked);
+        ctx.set_request_repaint_callback(move |_| {
+            count.fetch_add(1, Ordering::Relaxed);
+        });
+        let mut minimized = |app: &mut LocalPDFApp, time: f64| {
+            asked.store(0, Ordering::Relaxed);
+            let _ = ctx.run_logic(&RawInput::default(), |ctx| app.save_changed_preferences_at(ctx, Some(&mut disk), at(time)));
+            (asked.load(Ordering::Relaxed) > 0, disk.written.len())
+        };
+        assert_eq!(minimized(&mut app, 3.1), (true, 1), "asks to run again when it is time");
+        assert_eq!(minimized(&mut app, 3.35), (false, 2), "written");
+        assert_eq!(minimized(&mut app, 4.0), (false, 2), "and left alone");
+        // Back on the screen, a click counts again.
+        app.set_option("language", "de").unwrap();
+        frame(&mut app, &ctx, &mut disk, 5.0, vec![button(false)]);
+        frame(&mut app, &ctx, &mut disk, 6.0, Vec::new());
+        assert_eq!(disk.written.len(), 3);
     }
 
     /// Turning pages is no change of preference: the disk is left alone.
