@@ -82,8 +82,8 @@ printers (`crates/automation` and `craft-print`).
   `glow_comes_last`), tells the person in the language of the preferences (`language.rs`; on
   stderr with `--control`) and writes `graphics.log` in the data folder.
 - **What stays the app's own** (`configure_gpu`): which GPU draws, among those listed: the one the Wayland compositor uses,
-  or the one with the primary display, or the integrated one (`pick_adapter`), and after OpenGL and the CPU a DirectX 12
-  GPU without a monitor where another has one (#378); the real texture limit; no check of
+  or the one with the primary display, or the integrated one (`pick_adapter`); in the second start after a GPU that
+  failed, and only there, a DirectX 12 GPU without a monitor where another has one goes after OpenGL and the CPU (#378); the real texture limit; no check of
   indirect draws; DirectComposition on Windows. `Launch` keeps an app's selector, so its own order of adapters is not used.
 - **Not through `Launch`:** `PDFCRAFT_RENDERER=gl`, and every start off Windows (wgpu, then eframe's glow renderer).
 - **No last start with glow** when `WGPU_BACKEND` or `PDFCRAFT_RENDERER=wgpu` chose, and never with an OpenGL driver that

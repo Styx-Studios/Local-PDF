@@ -115,7 +115,7 @@ no usable GPU (its driver is tried in a copy of the app first), and the CPU (WAR
 start fails there is one more:
 
 - after a GPU that DirectX 12 lists, what else there is, without the one that failed: OpenGL through wgpu, if its driver
-  passes the trial, another GPU, the CPU. A GPU without a monitor goes last when another has one (`pick_adapter`);
+  passes the trial, another GPU, the CPU. In this start a GPU without a monitor goes last when another has one (`pick_adapter`);
 - after OpenGL, DirectX 12;
 - after `WGPU_BACKEND`, nothing.
 

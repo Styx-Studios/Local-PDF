@@ -692,20 +692,17 @@ fn configure_gpu(native: &mut eframe::NativeOptions) {
         let displays = display_gpus();
         let compositor = compositor_gpu::compositor_gpu();
         if !displays.is_empty() || compositor.is_some() {
+            let first = std::sync::OnceLock::new();
             setup.native_adapter_selector = Some(std::sync::Arc::new(move |adapters, surface| {
+                let listed = |a: &eframe::wgpu::Adapter| {
+                    let info = a.get_info();
+                    let dx12 = info.backend == eframe::wgpu::Backend::Dx12;
+                    Listed { pci: (info.vendor, info.device), kind: kind_of(&info.name, info.device_type), dx12 }
+                };
                 let usable: Vec<&eframe::wgpu::Adapter> = adapters.iter().filter(|a| surface.is_none_or(|s| a.is_surface_supported(s))).collect();
-                let infos: Vec<Listed> = usable
-                    .iter()
-                    .map(|a| {
-                        let info = a.get_info();
-                        Listed {
-                            pci: (info.vendor, info.device),
-                            kind: kind_of(&info.name, info.device_type),
-                            dx12: info.backend == eframe::wgpu::Backend::Dx12,
-                        }
-                    })
-                    .collect();
-                let picked = pick_adapter(&infos, &displays, compositor).and_then(|i| usable.get(i)).map(|a| (*a).clone());
+                let all: Vec<Listed> = adapters.iter().map(listed).collect();
+                let infos: Vec<Listed> = usable.iter().map(|a| listed(a)).collect();
+                let picked = pick_in_start(&first, &all, &infos, &displays, compositor).and_then(|i| usable.get(i)).map(|a| (*a).clone());
                 match &picked {
                     // Which GPU draws is the first question when a window stays black (#8, #378, #445).
                     Some(a) => {
@@ -860,15 +857,34 @@ struct Listed {
     dx12: bool,
 }
 
+/// [`pick_adapter`] among the `usable` of the adapters of a start. `first` is what the first start drew with, kept here for
+/// the second, whose list (`all`) comes without it when it failed with DirectX 12: that is how the second start is known.
+fn pick_in_start(
+    first: &std::sync::OnceLock<Listed>,
+    all: &[Listed],
+    usable: &[Listed],
+    displays: &[DisplayGpu],
+    compositor: Option<(u32, u32)>,
+) -> Option<usize> {
+    let one_failed = first.get().is_some_and(|first| first.dx12 && !all.contains(first));
+    let picked = pick_adapter(usable, displays, compositor, one_failed);
+    if let Some(picked) = picked.and_then(|i| usable.get(i)) {
+        first.get_or_init(|| *picked);
+    }
+    picked
+}
+
 /// Index of the adapter to draw with: the GPU the Wayland compositor draws with (`compositor`, by
 /// PCI ids) first, then one that drives a display. Among several of those, the one driving the
 /// primary display (a hybrid laptop's panel, #8; the primary display on Windows, #378), or else,
 /// with no primary display known (a Linux desktop with a monitor on each GPU, #445), the discrete
 /// one. Otherwise the most frugal kind: integrated, discrete, other, virtual, software.
 ///
-/// After all of them, a DirectX 12 GPU that drives no display while another does: drawing on it took the display driver
-/// down (#378), and it is what the second start of [`graphics`] would find first once the GPU of the monitors failed.
-fn pick_adapter(adapters: &[Listed], displays: &[DisplayGpu], compositor: Option<(u32, u32)>) -> Option<usize> {
+/// With `one_failed`, after all of them, a DirectX 12 GPU that drives no display while another does: drawing on it took the
+/// display driver down (#378), and it is what the second start of [`graphics`] would find first once the GPU of the monitors
+/// failed. In the first start it keeps its place: the GPU of the monitors may have no DirectX 12 at all, and the processor
+/// is no better than a GPU nobody saw fail.
+fn pick_adapter(adapters: &[Listed], displays: &[DisplayGpu], compositor: Option<(u32, u32)>, one_failed: bool) -> Option<usize> {
     use eframe::wgpu::DeviceType;
     let display = |pci: (u32, u32)| displays.iter().find(|g| g.pci == pci);
     let multi_gpu_desktop = displays.len() > 1 && !displays.iter().any(|g| g.primary);
@@ -889,7 +905,7 @@ fn pick_adapter(adapters: &[Listed], displays: &[DisplayGpu], compositor: Option
                 DeviceType::VirtualGpu => 4,
                 DeviceType::Cpu => 5,
             };
-            let stranded = *dx12 && *kind != DeviceType::Cpu && !drives_display && !displays.is_empty();
+            let stranded = one_failed && *dx12 && *kind != DeviceType::Cpu && !drives_display && !displays.is_empty();
             (compositor != Some(*pci), stranded, !drives_display, !drives_primary, rank)
         })
         .map(|(i, _)| i)
@@ -1126,11 +1142,11 @@ mod tests {
     fn pick_adapter_takes_opengl_when_there_is_nothing_else() {
         use eframe::wgpu::DeviceType;
         let opengl = listed((0x10de, 0), DeviceType::Other);
-        assert_eq!(super::pick_adapter(&[opengl], &[panel(NVIDIA)], None), Some(0));
-        assert_eq!(super::pick_adapter(&[opengl], &[], None), Some(0));
+        assert_eq!(super::pick_adapter(&[opengl], &[panel(NVIDIA)], None, false), Some(0));
+        assert_eq!(super::pick_adapter(&[opengl], &[], None, false), Some(0));
         // Beside WARP, DirectX 12 on the processor, a real driver draws; not Windows' own OpenGL, which is no GPU.
         let warp = super::Listed { dx12: true, ..listed((0x1414, 0x8c), DeviceType::Cpu) };
-        assert_eq!(super::pick_adapter(&[warp, opengl], &[panel(NVIDIA)], None), Some(1));
+        assert_eq!(super::pick_adapter(&[warp, opengl], &[panel(NVIDIA)], None, false), Some(1));
         assert_eq!(super::kind_of("GDI Generic", DeviceType::Other), DeviceType::Cpu);
         assert_eq!(super::kind_of("Microsoft Basic Render Driver", DeviceType::Other), DeviceType::Cpu);
         assert_eq!(super::kind_of("NVIDIA GeForce RTX 3060/PCIe/SSE2", DeviceType::Other), DeviceType::Other);
@@ -1461,7 +1477,7 @@ mod tests {
         let integrated = dx12(AMD_IGPU, DeviceType::IntegratedGpu);
         let warp = dx12((0x1414, 0x8c), DeviceType::Cpu);
         let opengl = listed((0x10de, 0), DeviceType::Other);
-        let pick = |adapters: &[super::Listed], displays: &[super::DisplayGpu]| super::pick_adapter(adapters, displays, None);
+        let pick = |adapters: &[super::Listed], displays: &[super::DisplayGpu]| super::pick_adapter(adapters, displays, None, true);
         assert_eq!(pick(&[integrated, warp, opengl], &[panel(NVIDIA)]), Some(2), "OpenGL first");
         assert_eq!(pick(&[integrated, warp], &[panel(NVIDIA)]), Some(1), "then the processor");
         assert_eq!(pick(&[integrated], &[panel(NVIDIA)]), Some(0), "alone, it is better than no window");
@@ -1470,6 +1486,31 @@ mod tests {
         assert_eq!(pick(&[integrated, warp, opengl], &[]), Some(0));
         let nvidia = dx12(NVIDIA, DeviceType::DiscreteGpu);
         assert_eq!(pick(&[integrated, warp, nvidia], &[panel(NVIDIA)]), Some(2));
+    }
+
+    /// A laptop whose panel is on a GPU without DirectX 12: the other GPU draws, and not the processor. Only when a GPU
+    /// failed does the one without a monitor go last.
+    #[test]
+    fn only_the_second_start_leaves_a_gpu_without_a_monitor_for_last() {
+        use eframe::wgpu::DeviceType;
+        let dx12 = |pci, kind| super::Listed { dx12: true, ..listed(pci, kind) };
+        let (nvidia, warp) = (dx12(NVIDIA, DeviceType::DiscreteGpu), dx12((0x1414, 0x8c), DeviceType::Cpu));
+        let (amd, opengl) = (dx12(AMD_IGPU, DeviceType::IntegratedGpu), listed((0x8086, 0), DeviceType::Other));
+        let first = std::sync::OnceLock::new();
+        let start = |all: &[super::Listed], displays: &[super::DisplayGpu]| super::pick_in_start(&first, all, all, displays, None);
+        let displays = [panel(INTEL_IGPU)];
+        assert_eq!(start(&[nvidia, warp], &displays), Some(0), "the first start");
+        assert_eq!(start(&[nvidia, warp], &displays), Some(0), "nothing was left out");
+        assert_eq!(start(&[amd, warp, opengl], &displays), Some(2), "the second one, without the NVIDIA");
+        assert_eq!(start(&[amd, warp], &displays), Some(1));
+        // OpenGL that failed says nothing of a DirectX 12 GPU.
+        let first = std::sync::OnceLock::new();
+        assert_eq!(super::pick_in_start(&first, &[opengl], &[opengl], &displays, None), Some(0));
+        assert_eq!(super::pick_in_start(&first, &[amd, warp], &[amd, warp], &displays, None), Some(0));
+        // What can't draw to the window was not left out.
+        let first = std::sync::OnceLock::new();
+        assert_eq!(super::pick_in_start(&first, &[nvidia, amd, warp], &[nvidia, amd, warp], &[panel(NVIDIA)], None), Some(0));
+        assert_eq!(super::pick_in_start(&first, &[nvidia, amd, warp], &[amd, warp], &[panel(NVIDIA)], None), Some(0));
     }
 
     const INTEL_IGPU: (u32, u32) = (0x8086, 0xa780);
@@ -1485,17 +1526,17 @@ mod tests {
     #[test]
     fn pick_adapter_prefers_the_gpu_driving_the_monitors() {
         // A desktop whose monitors are all on the discrete GPU: the integrated one shows black.
-        assert_eq!(super::pick_adapter(&adapters(), &[monitor(NVIDIA)], None), Some(0));
+        assert_eq!(super::pick_adapter(&adapters(), &[monitor(NVIDIA)], None, false), Some(0));
         // Issue #378: the same on Windows, where the Ryzen integrated GPU without a monitor crashed
         // the display driver. Windows also says which display is the primary one.
-        assert_eq!(super::pick_adapter(&adapters(), &[panel(NVIDIA)], None), Some(0));
+        assert_eq!(super::pick_adapter(&adapters(), &[panel(NVIDIA)], None, false), Some(0));
     }
 
     #[test]
     fn pick_adapter_prefers_the_gpu_driving_the_primary_display() {
         // A Windows desktop with a monitor on each GPU: the window opens on the primary display.
-        assert_eq!(super::pick_adapter(&adapters(), &[monitor(AMD_IGPU), panel(NVIDIA)], None), Some(0));
-        assert_eq!(super::pick_adapter(&adapters(), &[panel(AMD_IGPU), monitor(NVIDIA)], None), Some(1));
+        assert_eq!(super::pick_adapter(&adapters(), &[monitor(AMD_IGPU), panel(NVIDIA)], None, false), Some(0));
+        assert_eq!(super::pick_adapter(&adapters(), &[panel(AMD_IGPU), monitor(NVIDIA)], None, false), Some(1));
     }
 
     #[test]
@@ -1527,10 +1568,10 @@ mod tests {
     #[test]
     fn pick_adapter_keeps_the_integrated_gpu_on_hybrid_laptops() {
         // Issue #8: the panel is on the integrated GPU, an external monitor on the discrete one.
-        assert_eq!(super::pick_adapter(&adapters(), &[monitor(NVIDIA), panel(AMD_IGPU)], None), Some(1));
-        assert_eq!(super::pick_adapter(&adapters(), &[panel(AMD_IGPU), monitor(NVIDIA)], None), Some(1));
-        assert_eq!(super::pick_adapter(&adapters(), &[panel(AMD_IGPU)], None), Some(1));
-        assert_eq!(super::pick_adapter(&adapters(), &[monitor(AMD_IGPU)], None), Some(1));
+        assert_eq!(super::pick_adapter(&adapters(), &[monitor(NVIDIA), panel(AMD_IGPU)], None, false), Some(1));
+        assert_eq!(super::pick_adapter(&adapters(), &[panel(AMD_IGPU), monitor(NVIDIA)], None, false), Some(1));
+        assert_eq!(super::pick_adapter(&adapters(), &[panel(AMD_IGPU)], None, false), Some(1));
+        assert_eq!(super::pick_adapter(&adapters(), &[monitor(AMD_IGPU)], None, false), Some(1));
     }
 
     #[test]
@@ -1538,10 +1579,10 @@ mod tests {
         // Issue #445: one monitor on the Intel iGPU, one on the NVIDIA card, no built-in panel.
         use eframe::wgpu::DeviceType;
         let desktop = [listed(INTEL_IGPU, DeviceType::IntegratedGpu), listed(NVIDIA, DeviceType::DiscreteGpu), listed((0, 0), DeviceType::Cpu)];
-        assert_eq!(super::pick_adapter(&desktop, &[monitor(INTEL_IGPU), monitor(NVIDIA)], None), Some(1));
-        assert_eq!(super::pick_adapter(&desktop, &[monitor(NVIDIA), monitor(INTEL_IGPU)], None), Some(1));
+        assert_eq!(super::pick_adapter(&desktop, &[monitor(INTEL_IGPU), monitor(NVIDIA)], None, false), Some(1));
+        assert_eq!(super::pick_adapter(&desktop, &[monitor(NVIDIA), monitor(INTEL_IGPU)], None, false), Some(1));
         // A GPU driving no display still loses to one that does.
-        assert_eq!(super::pick_adapter(&adapters(), &[monitor(AMD_IGPU), monitor(INTEL_IGPU)], None), Some(1));
+        assert_eq!(super::pick_adapter(&adapters(), &[monitor(AMD_IGPU), monitor(INTEL_IGPU)], None, false), Some(1));
     }
 
     #[test]
@@ -1549,21 +1590,21 @@ mod tests {
         // A hybrid laptop whose Wayland compositor runs on the discrete GPU (Hyprland with
         // `AQ_DRM_DEVICES` naming it first): the integrated GPU drives the built-in panel, yet the
         // compositor shows nothing it draws, and reports no error either.
-        assert_eq!(super::pick_adapter(&adapters(), &[panel(AMD_IGPU)], Some(NVIDIA)), Some(0));
-        assert_eq!(super::pick_adapter(&adapters(), &[panel(AMD_IGPU), monitor(NVIDIA)], Some(NVIDIA)), Some(0));
+        assert_eq!(super::pick_adapter(&adapters(), &[panel(AMD_IGPU)], Some(NVIDIA), false), Some(0));
+        assert_eq!(super::pick_adapter(&adapters(), &[panel(AMD_IGPU), monitor(NVIDIA)], Some(NVIDIA), false), Some(0));
         // The usual hybrid laptop, with the compositor on the integrated GPU: as before (#8).
-        assert_eq!(super::pick_adapter(&adapters(), &[panel(AMD_IGPU), monitor(NVIDIA)], Some(AMD_IGPU)), Some(1));
+        assert_eq!(super::pick_adapter(&adapters(), &[panel(AMD_IGPU), monitor(NVIDIA)], Some(AMD_IGPU), false), Some(1));
         // No GPU drives a display as far as sysfs says (a container), but the compositor knows.
-        assert_eq!(super::pick_adapter(&adapters(), &[], Some(NVIDIA)), Some(0));
+        assert_eq!(super::pick_adapter(&adapters(), &[], Some(NVIDIA), false), Some(0));
         // A compositor GPU no adapter matches (a virtual one) leaves the displays in charge.
-        assert_eq!(super::pick_adapter(&adapters(), &[panel(AMD_IGPU)], Some((0x1af4, 0x1050))), Some(1));
+        assert_eq!(super::pick_adapter(&adapters(), &[panel(AMD_IGPU)], Some((0x1af4, 0x1050)), false), Some(1));
     }
 
     #[test]
     fn pick_adapter_falls_back_to_low_power_without_a_match() {
-        assert_eq!(super::pick_adapter(&adapters(), &[monitor((0x8086, 0x1234))], None), Some(1));
-        assert_eq!(super::pick_adapter(&adapters(), &[monitor((0x8086, 0x1234)), monitor((0x8086, 0x5678))], None), Some(1));
-        assert_eq!(super::pick_adapter(&[], &[monitor(NVIDIA)], None), None);
+        assert_eq!(super::pick_adapter(&adapters(), &[monitor((0x8086, 0x1234))], None, false), Some(1));
+        assert_eq!(super::pick_adapter(&adapters(), &[monitor((0x8086, 0x1234)), monitor((0x8086, 0x5678))], None, false), Some(1));
+        assert_eq!(super::pick_adapter(&[], &[monitor(NVIDIA)], None, false), None);
     }
 
     #[test]
