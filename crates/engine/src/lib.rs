@@ -364,6 +364,14 @@ struct Editor {
     text_blocks: TextBlocksCache,
 }
 
+impl Editor {
+    fn moves_pages(&self, step: Option<&Snapshot>) -> bool {
+        step.is_some_and(|(_, cos, _, scope)| {
+            *scope == Scope::Full && localpdf_annot::page_refs(cos).ok() != localpdf_annot::page_refs(&self.cos).ok()
+        })
+    }
+}
+
 /// One page's text blocks ([`localpdf_edit::text_blocks`]) and the document state they were read
 /// from. Opening a paragraph and applying its edit both need them, and grouping a long page is not
 /// cheap. The state ([`localpdf_cos::ReadState`]) changes with every edit and save and returns
@@ -699,14 +707,14 @@ impl Document {
         self.redo_label().map(Label::as_str)
     }
 
-    /// Whether Undo's step may change any part of the document, its pages among them.
-    pub fn undoes_whole_document(&self) -> bool {
-        self.editor.as_ref().and_then(|e| e.undo.last()).is_some_and(|(.., scope)| *scope == Scope::Full)
+    /// Whether pages change places with Undo's step, or come or go.
+    pub fn undo_moves_pages(&self) -> bool {
+        self.editor.as_ref().is_some_and(|e| e.moves_pages(e.undo.last()))
     }
 
     /// The same of Redo's.
-    pub fn redoes_whole_document(&self) -> bool {
-        self.editor.as_ref().and_then(|e| e.redo.last()).is_some_and(|(.., scope)| *scope == Scope::Full)
+    pub fn redo_moves_pages(&self) -> bool {
+        self.editor.as_ref().is_some_and(|e| e.moves_pages(e.redo.last()))
     }
 
     /// What Undo would undo, in parts, for an interface that says it in another language.

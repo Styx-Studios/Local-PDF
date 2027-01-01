@@ -263,14 +263,21 @@ impl LocalPDFApp {
         let Some((i, id)) = self.active_ids() else { return };
         // A text being typed again is known by its place among the others, which the step may change. Finished, it is the
         // step that Undo takes back.
+        let generation = |app: &Self| app.session.get(id).map(localpdf_engine::Document::edit_generation);
+        let before = generation(self);
         if !self.commit_typing() {
             return;
         }
-        let whole = self.session.get(id).is_some_and(|doc| if undo { doc.undoes_whole_document() } else { doc.redoes_whole_document() });
-        if whole && !self.commit_page_drafts() {
+        let moves = self.session.get(id).is_some_and(|doc| if undo { doc.undo_moves_pages() } else { doc.redo_moves_pages() });
+        if moves && !self.commit_page_drafts() {
             return;
         }
-        if whole {
+        // What was finished is a new step, and after one there is nothing to redo.
+        if !undo && generation(self) != before {
+            self.notify_tr("Nothing to redo");
+            return;
+        }
+        if moves {
             self.views[i].forget_places();
         }
         self.views[i].line_editor = None;
@@ -1160,9 +1167,10 @@ fn comment_page(edit: &Edit) -> Option<usize> {
     }
 }
 
-/// Whether `edit` changes one page only, or fields, which are known by their names.
+/// Whether `edit` changes one page only, or fields, which are known by their names. A font is loaded for the paragraph that
+/// is open, which goes on.
 fn in_one_place(edit: &Edit) -> bool {
-    comment_page(edit).is_some() || content_page(edit).is_some() || is_form_edit(edit)
+    comment_page(edit).is_some() || content_page(edit).is_some() || is_form_edit(edit) || matches!(edit, Edit::RegisterTextFont { .. })
 }
 
 /// Whether pages change places with `edit`, or come or go.

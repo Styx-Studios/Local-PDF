@@ -2562,16 +2562,16 @@ impl LocalPDFApp {
     pub(crate) fn add_open_documents(&mut self, tabs: &[usize]) {
         let mut incoming = Vec::new();
         for &i in tabs {
-            let (active, id) = (self.active, self.views.get(i).map(|v| v.id));
+            let (active, Some(id)) = (self.active, self.views.get(i).map(|v| v.id)) else { continue };
+            if self.combine_draft.iter().any(|f| f.open_doc == Some(id)) {
+                continue;
+            }
             // Refused, it is shown in its tab.
-            if id.is_some_and(|id| !self.commit_typing_in(id)) {
+            if !self.commit_typing_in(id) {
                 return;
             }
             self.active = active;
-            let Some(doc) = self.views.get(i).and_then(|v| self.session.get(v.id)) else { continue };
-            if self.combine_draft.iter().any(|f| f.open_doc == Some(doc.id)) {
-                continue;
-            }
+            let Some(doc) = self.session.get(id) else { continue };
             let modified = if doc.dirty { None } else { doc.path.as_ref().and_then(|p| std::fs::metadata(p).and_then(|m| m.modified()).ok()) };
             let note = doc.dirty.then(|| tl!("Includes unsaved changes").to_string());
             let name = if doc.name.to_ascii_lowercase().ends_with(".pdf") { doc.name.clone() } else { format!("{}.pdf", doc.name) };

@@ -88,6 +88,8 @@ winsafe = { version = "0.0.29", default-features = false, features = ["advapi", 
 clipboard-win = { version = "5.4", default-features = false }
 
 [dev-dependencies]
+# Reads the parts of the Word files the app writes.
+flate2 = { workspace = true }
 craft-update = { workspace = true }
 localpdf-xfa = { workspace = true }
 egui_kittest = { workspace = true, features = ["eframe", "wgpu"] }

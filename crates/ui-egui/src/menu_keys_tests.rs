@@ -472,6 +472,49 @@ fn a_comment_being_written_goes_to_its_own_page_before_the_pages_move() {
     assert_eq!(written(&mut h), [here(1, "Added"), here(1, TYPED)]);
 }
 
+/// A page that turns stays where it is, and so does the comment being written on it.
+#[test]
+fn a_comment_being_written_is_left_alone_by_an_undo_that_moves_no_page() {
+    use crate::comments::{Composer, ComposerKind};
+    let rotation = |h: &App| h.state().session.get(h.state().views[0].id).unwrap().info.pages[0].rotation;
+    let note = || Some(Composer { page: 0, at: [50.0, 50.0], kind: ComposerKind::Note, text: TYPED.into(), focus: false });
+    let writing = |h: &App| h.state().views[0].comments.composer.as_ref().is_some_and(|c| c.text == TYPED);
+
+    let mut h = open();
+    assert!(h.state_mut().apply_edit(Edit::RotatePages { pages: vec![0], degrees: 90 }));
+    h.state_mut().views[0].comments.composer = note();
+    h.run_steps(2);
+    h.state_mut().undo();
+    h.run_steps(2);
+    assert_eq!((rotation(&h), writing(&h)), (0, true), "undone under the comment");
+    h.state_mut().redo();
+    h.run_steps(2);
+    assert_eq!((rotation(&h), writing(&h)), (90, true), "and redone");
+}
+
+/// Where the redo would move the pages, the comment is finished first, and that is a new step.
+#[test]
+fn a_redo_that_finishing_a_text_takes_away_says_so() {
+    use crate::comments::{Composer, ComposerKind};
+    for comment in [true, false] {
+        let mut h = open();
+        assert!(h.state_mut().apply_edit(Edit::InsertBlankPage { at: 0, width: 200.0, height: 200.0 }));
+        h.state_mut().undo();
+        if comment {
+            let note = Composer { page: 0, at: [50.0, 50.0], kind: ComposerKind::Note, text: TYPED.into(), focus: false };
+            h.state_mut().views[0].comments.composer = Some(note);
+        } else {
+            h.state_mut().views[0].content.draft = Some(draft(None, TYPED));
+        }
+        h.run_steps(2);
+        h.state_mut().toast = None;
+        h.state_mut().redo();
+        assert_eq!(h.state().toast.as_ref().map(|(text, _)| text.as_str()), Some("Nothing to redo"), "a comment: {comment}");
+        h.run_steps(2);
+        assert_eq!((pages(&h), written(&mut h)), (2, vec![here(0, "Added"), here(0, TYPED)]), "a comment: {comment}");
+    }
+}
+
 /// Undo in the menu is the field's while a text is typed; anywhere else it finishes the text, and takes that back.
 #[test]
 fn undo_with_a_text_open_again_takes_back_the_typing_and_not_the_document() {
@@ -530,12 +573,97 @@ fn an_export_and_a_smaller_copy_have_the_open_text() {
             if way.starts_with("Reduce") {
                 continue;
             }
-            let doc = h.state().session.get(view.id).unwrap();
-            let whole = doc.export_office(localpdf_engine::compare::OfficeFormat::Docx);
-            assert_eq!(std::fs::read(&out).unwrap().len(), whole.len(), "{text_box:?}, {way}: the file has the document as it is now");
+            // A text of Fill & Sign is a comment, and a Word file is made from what is on the page.
+            let text = part(&std::fs::read(&out).unwrap(), "word/document.xml");
+            assert_eq!(text.contains(TYPED), text_box == TextBox::Content, "{text_box:?}, {way}: {text}");
             assert!(written(&mut h).contains(&here(0, TYPED)), "{text_box:?}, {way}");
         }
     }
+}
+
+/// One part of a Word file, inflated.
+fn part(zip: &[u8], name: &str) -> String {
+    let at = |i: usize, n: usize| zip[i..i + n].iter().rev().fold(0usize, |v, b| v << 8 | usize::from(*b));
+    let mut i = 0;
+    while zip[i..].starts_with(b"PK\x03\x04") {
+        let (size, name_len) = (at(i + 18, 4), at(i + 26, 2));
+        let data = i + 30 + name_len;
+        if &zip[i + 30..data] == name.as_bytes() {
+            let mut text = String::new();
+            std::io::Read::read_to_string(&mut flate2::read::DeflateDecoder::new(&zip[data..data + size]), &mut text).unwrap();
+            return text;
+        }
+        i = data + size;
+    }
+    panic!("{name} missing")
+}
+
+/// What the PDF `bytes` says on its pages and in its comments.
+fn said(bytes: &[u8]) -> String {
+    let mut app = LocalPDFApp::new();
+    app.open_bytes("said.pdf", None, bytes.to_vec()).unwrap();
+    let doc = app.session.get(app.views[0].id).unwrap();
+    let lines = (0..doc.info.pages.len()).flat_map(|page| doc.text_lines(page)).map(|line| line.text);
+    lines.chain(doc.info.annotations.iter().filter_map(|a| a.contents.clone())).collect::<Vec<_>>().join("\n")
+}
+
+#[test]
+fn a_document_combined_has_its_open_text() {
+    for text_box in BOXES {
+        let mut h = typing(text_box);
+        h.state_mut().add_open_documents(&[0]);
+        let files = &h.state().combine_draft;
+        assert_eq!(files.len(), 1);
+        assert!(said(&files[0].bytes).contains(TYPED), "{text_box:?}");
+    }
+    // One already in the list stays out, and its text goes on.
+    let mut h = typing(TextBox::Content);
+    h.state_mut().add_open_documents(&[0]);
+    h.state_mut().views[0].content.draft = Some(draft(None, "More"));
+    h.state_mut().add_open_documents(&[0]);
+    assert_eq!(h.state().combine_draft.len(), 1);
+    assert!(h.state().views[0].content.draft.is_some());
+}
+
+#[test]
+fn documents_are_compared_with_their_open_texts() {
+    for old in [true, false] {
+        let mut h = typing(TextBox::Content);
+        h.state_mut().open_bytes("other.pdf", None, crate::pickers::tests::text_pdf(NEW_TEXT)).unwrap();
+        let other = usize::from(old);
+        h.state_mut().active = Some(other);
+        h.state_mut().compare_old = Some(h.state().views[1 - other].id);
+        h.state_mut().run_compare();
+        assert_eq!(h.state().active, Some(other), "typed in the old one: {old}");
+        let changes = &h.state().compare.as_ref().unwrap().result.changes;
+        let side = |change: &localpdf_engine::compare::Change| if old { change.old.text.clone() } else { change.new.text.clone() };
+        assert!(changes.iter().any(|change| side(change).contains(TYPED)), "typed in the old one: {old}: {changes:?}");
+    }
+}
+
+#[test]
+fn a_summary_of_the_comments_has_the_open_text() {
+    let mut h = typing(TextBox::FillSign);
+    h.state_mut().summarize_comments();
+    let summary = &h.state().session.get(h.state().views[1].id).unwrap().bytes;
+    assert!(said(summary).contains(TYPED), "{}", said(summary));
+}
+
+#[test]
+fn the_console_runs_once_the_open_text_is_in_the_document() {
+    for text_box in BOXES {
+        let mut h = typing(text_box);
+        h.state_mut().js_console.input = "numPages".into();
+        h.state_mut().run_console();
+        let view = &h.state().views[0];
+        assert!(view.content.draft.is_none() && view.fill_text.is_none(), "{text_box:?}: still open");
+        assert_eq!(h.state().js_console.log, ["> numPages", "2"], "{text_box:?}");
+        assert!(written(&mut h).contains(&here(0, TYPED)), "{text_box:?}");
+    }
+    let mut h = with_box(TextBox::Content, "\u{4e2d}", false);
+    h.state_mut().js_console.input = "numPages".into();
+    h.state_mut().run_console();
+    assert!(h.state().js_console.log.is_empty(), "refused, the script doesn't run");
 }
 
 /// Another document of the Window menu finds the text in its own; text that can't be drawn keeps the command from running.
