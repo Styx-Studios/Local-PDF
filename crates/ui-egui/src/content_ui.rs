@@ -753,9 +753,7 @@ impl crate::LocalPDFApp {
             Some(p) if p.ends_with(".png") || p.ends_with(".jpg") => read(self, p.into()),
             Some(_) => {}
             None => {
-                let dialog = rfd::AsyncFileDialog::new()
-                    .add_filter(tl!("Images"), &crate::paste::PICTURES)
-                    .set_title(title);
+                let dialog = rfd::AsyncFileDialog::new().add_filter(tl!("Images"), &crate::paste::PICTURES).set_title(title);
                 let target = self.active_ids().map(|(_, id)| id);
                 self.ask_one(crate::pickers::Ask::File(dialog), target, read);
             }
