@@ -41,13 +41,16 @@ pub(crate) fn updater() -> craft_update::updater::Updater {
 }
 
 impl System {
-    /// An image on the clipboard, or else its text.
+    /// An image on the clipboard, or else its text, or else the files copied.
     pub(crate) fn read_clipboard(self) -> Option<Clip> {
         let mut cb = arboard::Clipboard::new().ok()?;
         if let Ok(img) = cb.get_image() {
             return Some(Clip::Image { width: img.width, height: img.height, rgba: img.bytes.into_owned() });
         }
-        cb.get_text().ok().filter(|t| !t.trim().is_empty()).map(Clip::Text)
+        if let Some(text) = cb.get_text().ok().filter(|t| !t.trim().is_empty()) {
+            return Some(Clip::Text(text));
+        }
+        cb.get().file_list().ok().filter(|files| !files.is_empty()).map(Clip::Files)
     }
 
     /// Puts a picture on the clipboard.

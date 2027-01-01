@@ -272,30 +272,32 @@ fn typing_moving_styling_and_deleting_added_content() {
 }
 
 /// #2494: ⌘V / Ctrl+V with a picture on the system clipboard (a screenshot, a picture copied in a
-/// browser) places it on the current page, as Add Image does.
+/// browser) places it on the current page, as Add Image does. The events are those egui-winit sends: what it found on the
+/// clipboard, and no key, neither the press nor the release.
 #[test]
 fn a_picture_on_the_clipboard_is_pasted_onto_the_page() {
     use localpdf_ui_egui::Clip;
     let mut h = harness();
-    let v = |pressed, modifiers| egui::Event::Key { key: egui::Key::V, physical_key: None, pressed, repeat: false, modifiers };
+    let v = |pressed| egui::Event::Key { key: egui::Key::V, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE };
+    let paste = |h: &mut Harness<'static, LocalPDFApp>| {
+        let pixels = egui::ColorImage::filled([30, 20], egui::Color32::from_rgb(90, 90, 90));
+        h.event(egui::Event::PasteImage(std::sync::Arc::new(pixels)));
+        h.run_steps(3);
+    };
     let images = |h: &Harness<'static, LocalPDFApp>| added(h).iter().filter(|a| matches!(a.content, localpdf_engine::AddedContent::Image(_))).count();
-    // Text on the clipboard: egui gets a Paste event instead of the press; nothing lands on the page.
+    // Text has no place on the page.
     h.state_mut().clipboard_override = Some(Clip::Text("hello".into()));
     h.event(egui::Event::Paste("hello".into()));
-    h.event(v(false, egui::Modifiers::COMMAND));
     h.run_steps(3);
-    assert_eq!(images(&h), 0);
+    assert!(added(&h).is_empty(), "text was pasted");
     h.state_mut().clipboard_override = Some(Clip::Image { width: 30, height: 20, rgba: [90u8, 90, 90, 255].repeat(30 * 20) });
-    // A plain V comes through pressed and released: it picks the Select tool, it doesn't paste.
-    h.event(v(true, egui::Modifiers::NONE));
+    // A plain V picks the Select tool, it doesn't paste.
+    h.event(v(true));
     h.run_steps(1);
-    h.event(v(false, egui::Modifiers::NONE));
+    h.event(v(false));
     h.run_steps(3);
     assert_eq!(images(&h), 0, "a plain V doesn't paste");
-    // A picture alone: egui-winit sends no Paste event and swallows the press, so only the
-    // release of V arrives.
-    h.event(v(false, egui::Modifiers::COMMAND));
-    h.run_steps(3);
+    paste(&mut h);
     let a = added(&h);
     assert_eq!(a.len(), 1);
     let localpdf_engine::AddedContent::Image(img) = &a[0].content else { panic!("an image was added") };
@@ -305,15 +307,14 @@ fn a_picture_on_the_clipboard_is_pasted_onto_the_page() {
         let s = h.state();
         assert_eq!(s.session.get(s.views[0].id).unwrap().can_undo(), Some("Add image"));
     }
-    // Ctrl let go a moment before V: the release comes without the modifier, and still pastes.
-    h.event(v(false, egui::Modifiers::NONE));
-    h.run_steps(3);
-    assert_eq!(images(&h), 2, "Ctrl released first");
+    // What came with the event does, when the clipboard can't be read again.
+    h.state_mut().clipboard_override = None;
+    paste(&mut h);
+    assert_eq!(images(&h), 2, "the pixels of the event");
     // A text field with the keyboard keeps ⌘V for itself.
     assert!(h.state_mut().execute("edit.find"));
     h.run_steps(3);
-    h.event(v(false, egui::Modifiers::COMMAND));
-    h.run_steps(3);
+    paste(&mut h);
     assert_eq!(images(&h), 2, "the Find field has the keyboard");
     h.key_press(egui::Key::Escape);
     h.run_steps(3);
@@ -321,8 +322,7 @@ fn a_picture_on_the_clipboard_is_pasted_onto_the_page() {
     assert!(h.state_mut().execute("page.organize"));
     h.run_steps(4);
     assert!(h.state().views[0].organize);
-    h.event(v(false, egui::Modifiers::COMMAND));
-    h.run_steps(3);
+    paste(&mut h);
     assert_eq!(images(&h), 2, "Organize Pages pastes pages");
     h.state_mut().views[0].organize = false;
     h.run_steps(3);
@@ -330,8 +330,7 @@ fn a_picture_on_the_clipboard_is_pasted_onto_the_page() {
     assert!(h.state_mut().execute("form.prepare"));
     h.run_steps(3);
     assert!(h.state().is_preparing());
-    h.event(v(false, egui::Modifiers::COMMAND));
-    h.run_steps(3);
+    paste(&mut h);
     assert_eq!(images(&h), 2, "Prepare Form pastes fields");
 }
 
@@ -831,6 +830,31 @@ fn format_text_sets_character_spacing_for_added_text() {
     h.key_press(egui::Key::Enter);
     h.run_steps(4);
     assert_eq!(h.state().text_style.char_spacing, 2.5);
+}
+
+/// A number field shows fewer decimals than the document may hold: Tab over it writes nothing.
+#[test]
+fn tab_over_the_character_spacing_keeps_all_its_decimals() {
+    use egui::accesskit::Role;
+    use localpdf_engine::{AddedContent, AddedText, Edit};
+    let mut h = harness();
+    let text = AddedText { rect: [20.0, 20.0, 160.0, 40.0], text: "Spaced".into(), char_spacing: 1.23456, ..Default::default() };
+    assert!(h.state_mut().apply_edit(Edit::AddText { page: 0, text }));
+    let app = h.state_mut();
+    (app.left, app.left_open) = (localpdf_ui_egui::LeftPanel::Tool("edit"), true);
+    app.views[0].content.selected = Some((0, 0));
+    h.run_steps(3);
+    let generation = |h: &Harness<'static, LocalPDFApp>| h.state().session.get(h.state().views[0].id).unwrap().edit_generation();
+    let before = (generation(&h), added(&h));
+    h.get_by_role_and_label(Role::SpinButton, "Character spacing").focus();
+    h.run_steps(2);
+    assert!(h.get_by_role_and_label(Role::SpinButton, "Character spacing").is_focused(), "the field has the keyboard");
+    h.key_press(egui::Key::Tab);
+    h.run_steps(3);
+    assert!(!h.get_by_role_and_label(Role::SpinButton, "Character spacing").is_focused(), "Tab left the field");
+    assert_eq!((generation(&h), added(&h)), before, "nothing was written");
+    let AddedContent::Text(text) = &added(&h)[0].content else { panic!("the text") };
+    assert_eq!(text.char_spacing, 1.23456);
 }
 
 /// Where a mode bar tab is, by its label.

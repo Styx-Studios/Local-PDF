@@ -51,7 +51,7 @@ impl LocalPDFApp {
         let (time, touched) = ctx.input(|i| {
             let touched = i.events.iter().any(|e| {
                 matches!(e, egui::Event::Key { .. } | egui::Event::Text(_) | egui::Event::Paste(_) | egui::Event::Cut)
-                    || matches!(e, egui::Event::PointerButton { .. } | egui::Event::AccessKitActionRequest(_))
+                    || matches!(e, egui::Event::PasteImage(_) | egui::Event::PointerButton { .. } | egui::Event::AccessKitActionRequest(_))
             });
             (i.time, touched || i.pointer.any_down())
         });

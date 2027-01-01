@@ -131,6 +131,10 @@ printers (`crates/automation` and `craft-print`).
   exception: `Esc` there goes back to its value.
 - **Undo in a text field** (`field_undo.rs`): a button that writes in a field calls `TextEditState::record_edit`; every
   password field goes through `field_undo::secret`, which forgets what was typed once the field is gone (a test counts them).
+- **`Ctrl+V` is an event or a key, never both** (`paste.rs`): egui sends the text or the picture it found, and the key only
+  when it found neither (copied files, an empty clipboard). No release follows an event. Copied pages can't go on the
+  clipboard, so copying them empties it: whatever is there later is newer, and the pages don't come in its place.
+- **A slider with steps goes through `widgets::stepped`**: egui rounds such a number as soon as it draws it.
 - **The window's own buttons** (GNOME on Wayland) are drawn again over a dialog, with `Sense::CLICK`: no focus.
 
 ## Preferences

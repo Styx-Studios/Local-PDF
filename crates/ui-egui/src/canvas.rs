@@ -739,6 +739,8 @@ pub enum ViewAction {
     },
     /// Paste copied pages after the selection.
     PastePages,
+    /// The paste shortcut: the copied pages, if they are what was copied last.
+    PasteKey(crate::paste::Came),
     /// Enhance ▸ Camera image: straighten what the corners enclose.
     EnhanceCamera,
     /// Leave Enhance ▸ Camera image (Cancel before Enhance page, Done after it).
@@ -5595,16 +5597,16 @@ fn organize_toolbar(view: &mut DocView, info: &DocInfo, editable: bool, dirty: b
         // With nothing selected it is the current page that goes, and the next one is current then: a key held is one press.
         let del = [Key::Delete, Key::Backspace].map(|key| crate::answer_keys::take_press(ui.ctx(), Modifiers::NONE, key)).contains(&true);
         let esc = ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
-        // ⌘C / ⌘X / ⌘V copy, cut and paste pages (egui delivers them as clipboard events).
-        let (copy, cut, paste) = ui.input(|i| {
+        // ⌘C / ⌘X / ⌘V copy, cut and paste pages (egui delivers the first two as clipboard events).
+        let (copy, cut) = ui.input(|i| {
             let any = |f: &dyn Fn(&egui::Event) -> bool| i.events.iter().any(f);
-            (any(&|e| matches!(e, egui::Event::Copy)), any(&|e| matches!(e, egui::Event::Cut)), any(&|e| matches!(e, egui::Event::Paste(_))))
+            (any(&|e| matches!(e, egui::Event::Copy)), any(&|e| matches!(e, egui::Event::Cut)))
         });
         if copy || cut {
             view.pending_action = Some(ViewAction::CopyPages { cut });
         }
-        if paste {
-            view.pending_action = Some(ViewAction::PastePages);
+        if let Some(came) = crate::paste::came(ui.ctx()) {
+            view.pending_action = Some(ViewAction::PasteKey(came));
         }
         if del && targets.len() < n {
             view.pending_edit = Some(Edit::DeletePages { pages: targets });

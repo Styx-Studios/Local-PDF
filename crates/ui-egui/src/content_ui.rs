@@ -754,7 +754,7 @@ impl crate::LocalPDFApp {
             Some(_) => {}
             None => {
                 let dialog = rfd::AsyncFileDialog::new()
-                    .add_filter(tl!("Images"), &["png", "jpg", "jpeg", "tif", "tiff", "gif", "bmp", "jp2", "j2k", "jpx"])
+                    .add_filter(tl!("Images"), &crate::paste::PICTURES)
                     .set_title(title);
                 let target = self.active_ids().map(|(_, id)| id);
                 self.ask_one(crate::pickers::Ask::File(dialog), target, read);
@@ -764,7 +764,9 @@ impl crate::LocalPDFApp {
 
     /// Edit a PDF ▸ Add content ▸ Image: pick a file and place it in the middle of the current page.
     pub fn add_image_dialog(&mut self) {
-        self.pick_image(tl!("Choose an image"), |app, name, bytes| app.add_image(name, bytes));
+        self.pick_image(tl!("Choose an image"), |app, name, bytes| {
+            app.add_image(name, bytes);
+        });
     }
 
     /// Edit text & images ▸ Replace Image: pick a file to draw in a page image's place.
@@ -879,49 +881,19 @@ impl crate::LocalPDFApp {
         });
     }
 
-    /// Place image `bytes` in the middle of the current page and select it.
-    pub fn add_image(&mut self, name: String, bytes: Vec<u8>) {
-        let Some((i, id)) = self.active_ids() else { return };
+    /// Place image `bytes` in the middle of the current page and select it. `false` when it was refused, which the person
+    /// has been told.
+    pub fn add_image(&mut self, name: String, bytes: Vec<u8>) -> bool {
+        let Some((i, id)) = self.active_ids() else { return false };
         let page = self.views[i].current;
         let before = self.session.get(id).map_or(0, |d| d.added().iter().filter(|a| a.page == page).count());
-        if self.apply_edit(Edit::AddImage { page, rect: None, name, bytes: std::sync::Arc::new(bytes) }) {
+        let placed = self.apply_edit(Edit::AddImage { page, rect: None, name, bytes: std::sync::Arc::new(bytes) });
+        if placed {
             self.views[i].content.select_added = Some((page, before));
             self.left = crate::LeftPanel::Tool("edit");
             self.left_open = true;
         }
-    }
-
-    /// Whether ⌘V / Ctrl+V was let go this frame. egui-winit swallows that press (with a Paste
-    /// event only if the clipboard holds text), while a plain V press always comes through: a
-    /// release of V with no press of V since the last one is the shortcut, even when ⌘ or Ctrl
-    /// was let go first. Read every frame, dialogs or not, so a press is never missed.
-    pub(crate) fn paste_key_released(&mut self, ctx: &egui::Context) -> bool {
-        let mut released = false;
-        ctx.input(|inp| {
-            for e in &inp.events {
-                if let egui::Event::Key { key: egui::Key::V, pressed, .. } = e {
-                    released |= !*pressed && !self.v_pressed;
-                    self.v_pressed = *pressed;
-                }
-            }
-        });
-        released
-    }
-
-    /// ⌘V / Ctrl+V with a picture on the system clipboard (a screenshot, a picture copied in a
-    /// browser) places it on the current page, as Add Image does.
-    /// Organize Pages keeps ⌘V for pages, Prepare Form for fields, and text fields for text.
-    pub(crate) fn paste_image_key(&mut self, i: usize, ctx: &egui::Context, pasted: bool) {
-        let free = crate::doc_keys::free(ctx);
-        let Some(view) = self.views.get(i) else { return };
-        if !pasted || !free || view.organize || view.forms.focus.is_some() || self.is_preparing() {
-            return;
-        }
-        let Some(crate::create_ui::Clip::Image { width, height, rgba }) = self.clipboard() else { return };
-        match crate::create_ui::png_from_rgba(width, height, &rgba) {
-            Ok(png) => self.add_image("Pasted image.png".into(), png),
-            Err(e) => self.notify_fmt("Couldn't read {name}: {e}", &[("name", tl!("Clipboard")), ("e", &e)]),
-        }
+        placed
     }
 }
 

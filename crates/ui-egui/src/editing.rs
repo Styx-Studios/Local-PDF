@@ -277,6 +277,7 @@ impl LocalPDFApp {
             }
             Some(crate::canvas::ViewAction::CopyPages { cut }) => self.copy_pages(cut),
             Some(crate::canvas::ViewAction::PastePages) => self.paste_pages(),
+            Some(crate::canvas::ViewAction::PasteKey(came)) => self.paste_pages_key(came),
             Some(crate::canvas::ViewAction::EnhanceCamera) => self.enhance_camera(i),
             Some(crate::canvas::ViewAction::CancelCamera) => self.leave_camera(i),
             Some(crate::canvas::ViewAction::CameraRotate { clockwise }) => {
@@ -395,7 +396,7 @@ impl LocalPDFApp {
     }
 
     /// Organize ▸ Copy / Cut: remember the selected pages (the document as it is now); Cut also
-    /// deletes them (one page always stays).
+    /// deletes them (one page always stays). As any copy, it takes the place of what was on the clipboard.
     pub fn copy_pages(&mut self, cut: bool) {
         // What's typed in a form field is part of the document (#166).
         if !self.commit_form_typing() {
@@ -410,6 +411,7 @@ impl LocalPDFApp {
             return;
         }
         self.page_clipboard = Some(crate::PageClip { from: id, name: doc.name.clone(), bytes: doc.bytes.clone(), pages: pages.clone() });
+        self.pages_copied = true;
         if cut {
             self.apply_edit(Edit::DeletePages { pages: pages.clone() });
         }

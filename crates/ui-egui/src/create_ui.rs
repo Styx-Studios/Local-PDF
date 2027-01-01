@@ -54,6 +54,8 @@ pub enum Clip {
         rgba: Vec<u8>,
     },
     Text(String),
+    /// Files copied in the file manager.
+    Files(Vec<std::path::PathBuf>),
 }
 
 pub(crate) fn png_from_rgba(width: usize, height: usize, rgba: &[u8]) -> Result<Vec<u8>, String> {
@@ -106,12 +108,12 @@ impl LocalPDFApp {
     /// the clipboard, as Acrobat does.
     pub(crate) fn create_from_clipboard(&mut self) {
         match self.clipboard() {
+            Some(Clip::Files(_)) | None => self.notify_tr("The clipboard has no image or text"),
             Some(c) => {
                 if let Err(e) = self.create_from_clip(c) {
                     self.notify_fmt("Couldn't create a PDF: {e}", &[("e", &e.to_string())]);
                 }
             }
-            None => self.notify_tr("The clipboard has no image or text"),
         }
     }
 
@@ -128,6 +130,7 @@ impl LocalPDFApp {
                 self.session.create_from_images(&[("Clipboard.png".into(), png)])
             }
             Clip::Text(t) => self.session.create_from_text("Clipboard", &t),
+            Clip::Files(_) => return Err("the clipboard has no image or text".into()),
         };
         self.open_created_bytes("Clipboard.pdf", created.map_err(|e| e.to_string()))
     }

@@ -115,6 +115,7 @@ mod page_selection_ui;
 mod pageboxes;
 mod palette;
 mod panels;
+mod paste;
 mod pickers;
 mod prefs_save;
 pub mod prepare;
@@ -882,8 +883,10 @@ pub struct LocalPDFApp {
     pub(crate) system: Option<system::System>,
     /// What ⌘V and Create ▸ Clipboard read instead of the system clipboard (tests).
     pub clipboard_override: Option<create_ui::Clip>,
-    /// V is down as a plain key press (see [`Self::paste_key_released`]).
-    v_pressed: bool,
+    /// Pages were copied in this frame: the clipboard is emptied for them at its end.
+    pages_copied: bool,
+    /// See [`paste::empty_text_comes_as_the_key`].
+    empty_text_comes_as_the_key: bool,
     /// Attach file: the file to attach instead of asking (tests, automation).
     pub attach_override: Option<(String, Vec<u8>)>,
     /// Duplicate Field: which field and onto which pages.
@@ -1219,7 +1222,8 @@ impl LocalPDFApp {
             last_copied_file: None,
             system: None,
             clipboard_override: None,
-            v_pressed: false,
+            pages_copied: false,
+            empty_text_comes_as_the_key: paste::empty_text_comes_as_the_key(),
             attach_override: None,
             duplicate_draft: None,
             field_table_draft: None,
@@ -3148,7 +3152,6 @@ impl LocalPDFApp {
 
     fn shortcuts(&mut self, ctx: &egui::Context) {
         use egui::Key;
-        let pasted = self.paste_key_released(ctx);
         // "Save changes?" is modal: its keys are its own (⌘D is Don't save there, not Document
         // properties; Escape cancels it rather than clearing a selection), and nothing may run
         // underneath it. They are read here, before the canvas can consume them.
@@ -3221,7 +3224,7 @@ impl LocalPDFApp {
             }
             canvas::shortcuts(&mut self.views[i], ctx, self.scroll_speed);
             self.copy_key(i, ctx);
-            self.paste_image_key(i, ctx, pasted);
+            self.paste_on_page(i, ctx);
             self.image_pick_keys(i, ctx);
         }
     }
@@ -3312,6 +3315,14 @@ impl LocalPDFApp {
     fn tool_keys(&mut self, i: usize, ctx: &egui::Context) {
         use egui::Key;
         let free = doc_keys::free(ctx) && self.views[i].forms.focus.is_none();
+        // The modifiers of the key itself: those of the frame are of its end, and Ctrl may be up by then (Ctrl+V).
+        let pressed = |key: Key| {
+            ctx.input(|input| {
+                input.events.iter().any(
+                    |e| matches!(e, egui::Event::Key { key: k, pressed: true, repeat: false, modifiers, .. } if *k == key && modifiers.is_none()),
+                )
+            })
+        };
         let (plain, space) = ctx.input(|input| (input.modifiers.is_none(), input.key_down(Key::Space)));
         if let Some(previous) = self.space_hand
             && !space
@@ -3321,18 +3332,18 @@ impl LocalPDFApp {
                 self.quick_tool = previous;
             }
         }
-        if !free || !plain {
+        if !free {
             return;
         }
-        if ctx.input(|input| input.key_pressed(Key::V)) {
+        if pressed(Key::V) {
             self.quick_tool = QuickTool::Select;
             self.space_hand = None;
         }
-        if ctx.input(|input| input.key_pressed(Key::H)) {
+        if pressed(Key::H) {
             self.quick_tool = QuickTool::Hand;
             self.space_hand = None;
         }
-        if space && self.space_hand.is_none() && self.quick_tool != QuickTool::Hand {
+        if plain && space && self.space_hand.is_none() && self.quick_tool != QuickTool::Hand {
             self.space_hand = Some(self.quick_tool);
             self.quick_tool = QuickTool::Hand;
         }
@@ -3745,6 +3756,7 @@ impl eframe::App for LocalPDFApp {
 
 impl LocalPDFApp {
     fn finish_render_frame(&mut self, ctx: &egui::Context) {
+        self.empty_clipboard_for_pages(ctx);
         self.finish_document_copy(ctx);
         // The Combine grid's thumbnails, whichever tab shows (renders under way still finish).
         self.combine_thumbs_frame(ctx);
