@@ -16,6 +16,11 @@ const NEW_TEXT: &str = "Already there";
 
 /// A document of two pages with text on the first, where a text was added.
 fn open() -> App {
+    open_at(0.25)
+}
+
+/// The same, where a frame takes `frame` seconds.
+fn open_at(frame: f32) -> App {
     let mut app = LocalPDFApp::new();
     app.set_option("language", "en").unwrap();
     app.open_bytes("text.pdf", None, crate::pickers::tests::text_pdf(NEW_TEXT)).unwrap();
@@ -24,7 +29,7 @@ fn open() -> App {
     let text = AddedText { rect: [20.0, 20.0, 120.0, 40.0], text: "Added".into(), size: 12.0, ..Default::default() };
     assert!(app.apply_edit(Edit::AddText { page: 0, text }));
     (app.left, app.left_open) = (LeftPanel::Tool("edit"), true);
-    let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |_cc| app);
+    let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).with_step_dt(frame).build_eframe(move |_cc| app);
     h.run_steps(4);
     h.state_mut().views[0].content.selected = Some((0, 0));
     h.run_steps(2);
@@ -33,7 +38,11 @@ fn open() -> App {
 
 /// Organize Pages with the first page selected, as with a click on its thumbnail.
 fn organize() -> App {
-    let mut h = open();
+    organize_at(0.25)
+}
+
+fn organize_at(frame: f32) -> App {
+    let mut h = open_at(frame);
     h.state_mut().set_option("organize", "on").unwrap();
     h.run_steps(2);
     h.state_mut().views[0].select_pages(&[0]);
@@ -777,22 +786,19 @@ fn choices_are_pressed_one_by_one_once_no_menu_is_open() {
     h.run_steps(4);
     assert_eq!((pages(&h), h.state().views[0].selected.len()), (1, 1), "the page went, and then what is left was selected");
 
-    let mut h = organize();
-    click(&mut h, "Edit");
-    h.run_steps(2);
-    h.state_mut().run_menu_command(&ctx, &CommandRef::new(DELETE));
-    // A step is a quarter of a second.
-    h.key_press(Key::Escape);
-    h.run_steps(4);
-    assert_eq!(pages(&h), 1, "the menu closed in time");
-
-    let mut h = organize();
-    click(&mut h, "Edit");
-    h.run_steps(2);
-    h.state_mut().run_menu_command(&ctx, &CommandRef::new(DELETE));
-    h.run_steps(8);
-    assert_eq!(pages(&h), 2, "a menu is open");
-    press(&mut h, Key::Escape);
-    h.run_steps(4);
-    assert_eq!(pages(&h), 2, "too late for it");
+    // At 60 frames a second, as on a screen: the menu takes some to close.
+    for (waited, pressed) in [(10, true), (70, false)] {
+        let mut h = organize_at(1.0 / 60.0);
+        click(&mut h, "Edit");
+        h.run_steps(5);
+        assert!(menu_shown(&h.ctx));
+        let ctx = h.ctx.clone();
+        h.state_mut().run_menu_command(&ctx, &CommandRef::new(DELETE));
+        h.run_steps(waited);
+        assert_eq!(pages(&h), 2, "a menu is open");
+        press(&mut h, Key::Escape);
+        h.run_steps(20);
+        assert!(!menu_shown(&h.ctx));
+        assert_eq!(pages(&h), if pressed { 1 } else { 2 }, "after {waited} frames");
+    }
 }
