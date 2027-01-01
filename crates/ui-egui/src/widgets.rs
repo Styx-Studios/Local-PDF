@@ -27,6 +27,27 @@ fn dialog_frame(ctx: &egui::Context) -> egui::Frame {
         .shadow(ctx.global_style().visuals.window_shadow)
 }
 
+/// A slider of `value` that moves in steps, drawn by `show`. egui rounds the number of such a slider to the step, and to its
+/// range, as soon as it draws it: here the value keeps what it is until the person moves the slider or types another
+/// number. Says whether it changed.
+pub(crate) fn stepped(
+    value: &mut f64,
+    range: std::ops::RangeInclusive<f64>,
+    step: f64,
+    show: impl FnOnce(egui::Slider<'_>) -> egui::Response,
+) -> bool {
+    let (start, end) = (*range.start(), *range.end());
+    let nearest = start + ((value.clamp(start, end) - start) / step).round() * step;
+    let mut shown = nearest;
+    let moved = show(egui::Slider::new(&mut shown, range).step_by(step)).dragged();
+    // A press on the handle where it is counts: that is the number the person sees and takes.
+    let changed = (shown != nearest || moved) && shown != *value;
+    if changed {
+        *value = shown;
+    }
+    changed
+}
+
 /// A modal with the card fill, a 10-point corner and room around its contents.
 pub fn modal(ctx: &egui::Context, id: impl std::hash::Hash + std::fmt::Debug) -> egui::Modal {
     egui::Modal::new(egui::Id::unique(id)).frame(dialog_frame(ctx))

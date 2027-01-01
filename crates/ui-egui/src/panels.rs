@@ -1398,15 +1398,26 @@ fn thumbnail_size(ui: &mut egui::Ui, t: &Tokens, view: &mut crate::DocView, enab
             {
                 zoom -= 0.25;
             }
-            let mut percent = zoom * 100.0;
-            let range = (*crate::canvas::THUMBNAIL_ZOOM_RANGE.start() * 100.0)..=(*crate::canvas::THUMBNAIL_ZOOM_RANGE.end() * 100.0);
-            ui.scope(|ui| {
+            let mut percent = f64::from(zoom * 100.0);
+            let least = f64::from(*crate::canvas::THUMBNAIL_ZOOM_RANGE.start() * 100.0);
+            let most = f64::from(*crate::canvas::THUMBNAIL_ZOOM_RANGE.end() * 100.0);
+            let moved = ui.scope(|ui| {
                 // The regular field fill blends into this panel; keep the slider's full rail visible.
                 ui.visuals_mut().widgets.inactive.bg_fill = t.border;
-                let slider = ui.add(egui::Slider::new(&mut percent, range).step_by(1.0).show_value(false).trailing_fill(true)).labelled_by(label.id);
-                slider.widget_info(|| egui::WidgetInfo::slider(ui.is_enabled(), f64::from(percent), tl!("Thumbnail size")));
+                let mut drawn = None;
+                let moved = crate::widgets::stepped(&mut percent, least..=most, 1.0, |slider| {
+                    let slider = ui.add(slider.show_value(false).trailing_fill(true)).labelled_by(label.id);
+                    drawn = Some(slider.clone());
+                    slider
+                });
+                if let Some(slider) = drawn {
+                    slider.widget_info(|| egui::WidgetInfo::slider(ui.is_enabled(), percent, tl!("Thumbnail size")));
+                }
+                moved
             });
-            zoom = percent / 100.0;
+            if moved.inner {
+                zoom = percent as f32 / 100.0;
+            }
             if ui
                 .add_enabled_ui(zoom < *crate::canvas::THUMBNAIL_ZOOM_RANGE.end(), |ui| {
                     icons::button(ui, "zoom-in", 26.0, false, tl!("Larger thumbnails"))

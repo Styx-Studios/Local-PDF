@@ -2584,6 +2584,109 @@ fn text_box_properties_change_the_font_size() {
     assert_eq!(doc.can_undo(), Some("Change comment properties"));
 }
 
+/// What the document is, for a test that nothing wrote to it: its edits so far and what Undo offers.
+fn written(h: &Harness<'static, LocalPDFApp>) -> (u64, Option<String>) {
+    let doc = h.state().session.get(h.state().views[0].id).unwrap();
+    (doc.edit_generation(), doc.can_undo().map(str::to_owned))
+}
+
+/// A size with more decimals than its field shows stays as it is when the field is only passed through.
+#[test]
+fn tab_over_the_font_size_of_a_text_box_writes_nothing() {
+    let pdf = b"%PDF-1.7
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Annots [4 0 R] >> endobj
+4 0 obj << /Type /Annot /Subtype /FreeText /Rect [40 60 240 120] /F 4 /Contents (Hello) /DA (0 g /Helv 12.34567 Tf) >> endobj
+trailer << /Root 1 0 R >>
+%%EOF";
+    let mut h = harness_with_bytes(pdf.to_vec(), |_| {});
+    let size = |h: &Harness<'static, LocalPDFApp>| {
+        let s = h.state();
+        s.session.get(s.views[0].id).unwrap().comment_props(0, 0).unwrap().font_size
+    };
+    assert_eq!(size(&h), Some(12.34567));
+    let before = written(&h);
+    h.state_mut().open_comment_props(0, 0);
+    h.run_steps(2);
+    assert!(h.state().comment_props.as_ref().expect("open").original.restylable, "the size can be changed");
+    h.get_by_role_and_label(Role::SpinButton, "Font size").focus();
+    h.run_steps(2);
+    assert!(h.get_by_role_and_label(Role::SpinButton, "Font size").is_focused(), "the field has the keyboard");
+    h.key_press(egui::Key::Tab);
+    h.run_steps(2);
+    assert!(!h.get_by_role_and_label(Role::SpinButton, "Font size").is_focused(), "Tab left the field");
+    h.get_by_label("OK").click();
+    h.run_steps(3);
+    assert!(h.state().comment_props.is_none(), "the dialog closed");
+    assert_eq!((size(&h), written(&h)), (Some(12.34567), before));
+}
+
+/// The Thickness slider moves in half points and ends at 12: a comment with another thickness keeps it until the slider moves.
+#[test]
+fn opening_comment_properties_keeps_a_thickness_the_slider_has_no_step_for() {
+    use localpdf_engine::{Edit, NewAnnotation, Shape};
+    let mut h = harness(|_| {});
+    for (index, width) in [1.25, 20.0].into_iter().enumerate() {
+        let shape = Shape::Rectangle { rect: [40.0, 40.0, 140.0, 100.0] };
+        let style = localpdf_engine::Style { width, ..Default::default() };
+        assert!(h.state_mut().apply_edit(Edit::AddAnnotation(NewAnnotation {
+            page: 0,
+            shape,
+            style,
+            contents: String::new(),
+            author: "Ada".into()
+        })));
+        h.run_steps(2);
+        let before = written(&h);
+        h.state_mut().open_comment_props(0, index);
+        h.run_steps(3);
+        assert_eq!(h.state().comment_props.as_ref().expect("open").edited.width, Some(width));
+        h.get_by_label("OK").click();
+        h.run_steps(3);
+        assert!(h.state().comment_props.is_none(), "the dialog closed");
+        assert_eq!(written(&h), before, "{width} pt: nothing was written");
+    }
+    // Moved, it is one of the slider's.
+    h.state_mut().open_comment_props(0, 0);
+    h.run_steps(2);
+    h.get_by_role_and_label(Role::Slider, "Thickness").focus();
+    h.run_steps(2);
+    h.key_press(egui::Key::ArrowRight);
+    h.run_steps(2);
+    let width = h.state().comment_props.as_ref().expect("open").edited.width.expect("a thickness");
+    assert!(width > 1.25 && (width * 2.0).fract() == 0.0, "moved to {width}");
+}
+
+/// The quick bar's Opacity and Line thickness: opening one is not choosing another default for the tool.
+#[test]
+fn opening_the_quick_bar_sliders_keeps_the_defaults_of_the_tool() {
+    use localpdf_ui_egui::comments::CommentTool;
+    // The quick bar with `name` open, and the defaults from before.
+    let open = |name: &str| {
+        let mut h = harness(|app| {
+            app.set_option("quick", "square").unwrap();
+            app.comment_prefs.set_width(CommentTool::Rectangle, 1.25);
+            app.comment_prefs.set_opacity(CommentTool::Rectangle, 0.37);
+        });
+        let style = h.state().comment_prefs.style(CommentTool::Rectangle);
+        h.get_by_role_and_label(Role::Button, name).click();
+        h.run_steps(3);
+        h.get_by_role_and_label(Role::Slider, name);
+        (h, style)
+    };
+    let (h, before) = open("Opacity");
+    assert_eq!(h.state().comment_prefs.style(CommentTool::Rectangle), before, "Opacity was only opened");
+    let (mut h, before) = open("Line thickness");
+    assert_eq!(h.state().comment_prefs.style(CommentTool::Rectangle), before, "Line thickness was only opened");
+    h.get_by_role_and_label(Role::Slider, "Line thickness").focus();
+    h.run_steps(2);
+    h.key_press(egui::Key::ArrowRight);
+    h.run_steps(2);
+    let width = h.state().comment_prefs.style(CommentTool::Rectangle).width;
+    assert!(width > 1.25 && (width * 2.0).fract() == 0.0, "moved to {width}");
+}
+
 #[test]
 fn text_box_and_callout_properties_include_fill_and_thickness() {
     use localpdf_engine::{Edit, LineEnding, NewAnnotation, Shape};

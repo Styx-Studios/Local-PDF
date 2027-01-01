@@ -1608,6 +1608,17 @@ fn pages_panel_thumbnail_zoom_is_bounded_independent_and_survives_reload() {
     assert!(empty.set_option("thumbnail-zoom", "100").is_err());
 }
 
+/// The size slider moves by whole percents: a size between two of them stays when the panel is drawn.
+#[test]
+fn the_pages_panel_keeps_a_thumbnail_size_between_two_percents() {
+    let mut h = pages_panel_harness(&[(200, 300); 2]);
+    h.state_mut().set_option("thumbnail-zoom", "55.5").unwrap();
+    let asked = h.state().views[0].thumbnail_zoom();
+    assert!((asked - 0.555).abs() < 1e-4, "{asked}");
+    h.run_steps(4);
+    assert_eq!(h.state().views[0].thumbnail_zoom(), asked);
+}
+
 #[test]
 fn pages_panel_thumbnail_zoom_keeps_a_far_current_page_visible() {
     let mut h = pages_panel_harness(&[(200, 300); 30]);

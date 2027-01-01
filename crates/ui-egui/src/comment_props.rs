@@ -224,8 +224,8 @@ pub(crate) fn body(ui: &mut egui::Ui, app: &mut LocalPDFApp, t: &Tokens) -> (boo
                         ui.end_row();
                     }
                     if let Some(size) = e.font_size.as_mut() {
-                        ui.label(tl!("Font size"));
-                        ui.add(egui::DragValue::new(size).range(1.0..=400.0).speed(0.5).suffix(" pt"));
+                        let label = ui.label(tl!("Font size"));
+                        ui.add(egui::DragValue::new(size).range(1.0..=400.0).speed(0.5).suffix(" pt")).labelled_by(label.id);
                         ui.end_row();
                     }
                     ui.label(tl!("Opacity"));
@@ -236,8 +236,8 @@ pub(crate) fn body(ui: &mut egui::Ui, app: &mut LocalPDFApp, t: &Tokens) -> (boo
                     ui.end_row();
                     let min_width = if e.font_size.is_some() { 0.0 } else { 0.5 };
                     if let Some(w) = e.width.as_mut() {
-                        ui.label(tl!("Thickness"));
-                        ui.add(egui::Slider::new(w, min_width..=12.0).step_by(0.5).suffix(" pt"));
+                        let label = ui.label(tl!("Thickness"));
+                        widgets::stepped(w, min_width..=12.0, 0.5, |slider| ui.add(slider.suffix(" pt")).labelled_by(label.id));
                         ui.end_row();
                     }
                     if let Some(ends) = e.endings.as_mut() {
