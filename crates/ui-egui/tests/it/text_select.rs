@@ -327,6 +327,13 @@ fn selected_text_copy_preserves_unicode_and_page_clipboard() {
     assert!(h.state_mut().execute("page.organize"));
     h.run_steps(2);
     assert!(!h.state_mut().execute("edit.copy"), "Organize retains page clipboard ownership");
+    // The key too: the text selected before would reach the clipboard after the pages.
+    assert_eq!(h.state().views[0].selected_text().as_deref(), Some("café"), "still selected");
+    h.event(Event::Copy);
+    for _ in 0..3 {
+        h.step();
+        assert!(!copied(&h, "café"), "Ctrl+C in Organize Pages copied the text");
+    }
     assert!(h.state_mut().execute("page.copy"));
     assert_eq!(h.state().page_clipboard.as_ref().map(|c| c.pages.clone()), Some(vec![0]));
 }

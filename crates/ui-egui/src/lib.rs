@@ -3258,11 +3258,13 @@ impl LocalPDFApp {
         false
     }
 
-    /// ⌘C copies the selected text, unless a text field has the keyboard (it copies its own).
+    /// ⌘C copies the selected text, unless a text field has the keyboard (it copies its own) or
+    /// Organize Pages is open: there it copies the pages, and the text, which reaches the system
+    /// after the frame, would take their place on the clipboard.
     fn copy_key(&mut self, i: usize, ctx: &egui::Context) {
         // ⌘C arrives as a Copy event on most platforms.
         let copy = ctx.input(|input| input.events.iter().any(|e| matches!(e, egui::Event::Copy)));
-        if !copy || ctx.egui_wants_keyboard_input() {
+        if !copy || ctx.egui_wants_keyboard_input() || self.views.get(i).is_some_and(|v| v.organize) {
             return;
         }
         self.copy_selected_text(i, ctx);
