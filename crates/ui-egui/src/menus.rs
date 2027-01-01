@@ -591,7 +591,7 @@ impl LocalPDFApp {
             Some(field) => KeysTo::Text(field),
             None => KeysTo::Document(self.active_ids().map(|(_, id)| id)),
         };
-        self.menu_keys.chosen.push_back(Chosen { events: events.into_iter().collect(), to });
+        self.menu_keys.chosen.push_back(Chosen { events: events.into_iter().collect(), to, at: ctx.input(|i| i.time) });
     }
 
     /// A click in the menu bar is not a click away from the text field in use, nor is the Esc that closes a menu for it:
@@ -622,8 +622,8 @@ impl LocalPDFApp {
 
     /// The keys that choices of a menu stand for, before anything reads this frame's: one choice a frame, in their order,
     /// as who hears them reads some keys before others. In the frame after the click the menu still has the keyboard, and
-    /// the document would not hear them ([`crate::doc_keys`]): they wait while a menu is open, and are forgotten when
-    /// something else came up over the document, as a key pressed then is.
+    /// the document would not hear them ([`crate::doc_keys`]): they wait while a menu is open, for [`CHOICE_WAITS`],
+    /// and are forgotten when something else came up over the document, as a key pressed then is.
     pub(crate) fn chosen_keys(&mut self, ctx: &egui::Context) {
         let Some(next) = self.menu_keys.chosen.front() else { return };
         let (there, wait) = match next.to {
@@ -633,17 +633,18 @@ impl LocalPDFApp {
                 (there, crate::doc_keys::kept(ctx))
             }
         };
-        if there && wait {
+        if there && wait && ctx.input(|i| i.time) - next.at < CHOICE_WAITS {
             // What closes an open menu draws a frame by itself; this is for the one after it.
             let soon = if egui::Popup::is_any_open(ctx) { std::time::Duration::from_millis(100) } else { std::time::Duration::ZERO };
             ctx.request_repaint_after(soon);
             return;
         }
-        let Some(Chosen { events, to }) = self.menu_keys.chosen.pop_front() else { return };
-        if there {
+        let Some(Chosen { events, to, .. }) = self.menu_keys.chosen.pop_front() else { return };
+        if there && !wait {
             ctx.input_mut(|i| i.events.extend(events));
         } else {
-            log::info!("a choice of the Edit menu was dropped: {to:?} no longer has the keyboard");
+            let why = if there { "a menu stayed open" } else { "it no longer has the keyboard" };
+            log::info!("a choice of the Edit menu was dropped, for {to:?}: {why}");
         }
         if !self.menu_keys.chosen.is_empty() {
             ctx.request_repaint();
@@ -718,10 +719,10 @@ impl LocalPDFApp {
 
 /// The commands of the menus that leave a text being typed open: the clipboard and the selection, which are the text's, what
 /// only changes how the document is seen, and Save, which finishes the text by itself and goes on with it. Any other one
-/// finishes it, a new one too.
+/// finishes it, a new one too, and so do those of View that leave the document or the tool the text is typed with.
 fn leaves_typing(id: &str) -> bool {
-    let another_tab = matches!(id, "view.next_tab" | "view.previous_tab");
-    matches!(id, "edit.copy" | CUT | PASTE | SELECT_ALL | DELETE | "file.save" | "file.save_as") || id.starts_with("view.") && !another_tab
+    let leaves_the_text = matches!(id, "view.next_tab" | "view.previous_tab" | "view.read_mode");
+    matches!(id, "edit.copy" | CUT | PASTE | SELECT_ALL | DELETE | "file.save" | "file.save_as") || id.starts_with("view.") && !leaves_the_text
 }
 
 /// Whether a menu of the bar is on the screen. [`craft_menu::bar::is_open`] goes on for two frames more.
@@ -729,13 +730,14 @@ fn menu_shown(ctx: &egui::Context) -> bool {
     craft_menu::bar::is_open(ctx) && egui::Popup::is_any_open(ctx)
 }
 
-/// Whether `event` writes in a text field or acts on it.
+/// Whether `event` writes in a text field or acts on it. What ends a composition is the field's: it began there, and without
+/// its end the field would go on composing.
 fn types(event: &egui::Event) -> bool {
     use egui::Event;
-    matches!(
-        event,
-        Event::Text(_) | Event::Ime(_) | Event::Copy | Event::Cut | Event::Paste(_) | Event::PasteImage(_) | Event::Key { pressed: true, .. }
-    )
+    if let Event::Ime(ime) = event {
+        return matches!(ime, egui::ImeEvent::Preedit { text, .. } if !text.is_empty());
+    }
+    matches!(event, Event::Text(_) | Event::Copy | Event::Cut | Event::Paste(_) | Event::PasteImage(_) | Event::Key { pressed: true, .. })
 }
 
 /// Who hears the keys a choice of a menu stands for: who had the keyboard at the click.
@@ -750,7 +752,12 @@ enum KeysTo {
 struct Chosen {
     events: Vec<egui::Event>,
     to: KeysTo,
+    /// When, in the time of egui.
+    at: f64,
 }
+
+/// For how many seconds a choice waits for the menus to close: past that, its key would come as a surprise.
+const CHOICE_WAITS: f64 = 1.0;
 
 /// What the menu bar leaves for the next frames.
 #[derive(Debug, Default)]

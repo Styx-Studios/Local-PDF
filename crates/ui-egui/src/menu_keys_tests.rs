@@ -602,6 +602,24 @@ fn a_key_with_a_menu_open_does_not_reach_the_text_field() {
     assert!(!h.ctx.text_edit_focused(), "the next Esc is the field's");
 }
 
+/// A composition began in the field: its end is the field's, with a menu open too, and a new one isn't.
+#[test]
+fn a_composition_ends_in_its_field_with_a_menu_open() {
+    let compose = |text: &str| Event::Ime(egui::ImeEvent::Preedit { text: text.into(), active_range_chars: None });
+    for (end, left) in [(Event::Ime(egui::ImeEvent::Commit("ka".into())), "thereka"), (compose(""), "there")] {
+        let mut h = finding("there");
+        h.event(compose("k"));
+        h.run_steps(2);
+        press(&mut h, Key::F10);
+        press(&mut h, Key::ArrowDown);
+        assert!(menu_shown(&h.ctx));
+        h.event(compose("other"));
+        h.event(end);
+        h.run_steps(2);
+        assert_eq!(found(&h), left);
+    }
+}
+
 #[test]
 fn another_document_between_the_choice_and_its_key_drops_it() {
     let mut h = organize();
@@ -620,7 +638,7 @@ fn another_document_between_the_choice_and_its_key_drops_it() {
     assert_eq!((pages(&h), other), (2, 2));
 }
 
-/// Each choice is heard by itself, in the order they were made, and waits for as long as a menu is open.
+/// Each choice is heard by itself, in the order they were made, and waits for a menu to close, but not for long.
 #[test]
 fn choices_are_pressed_one_by_one_once_no_menu_is_open() {
     let mut h = organize();
@@ -635,9 +653,18 @@ fn choices_are_pressed_one_by_one_once_no_menu_is_open() {
     click(&mut h, "Edit");
     h.run_steps(2);
     h.state_mut().run_menu_command(&ctx, &CommandRef::new(DELETE));
-    h.run_steps(10);
+    // A step is a quarter of a second.
+    h.key_press(Key::Escape);
+    h.run_steps(4);
+    assert_eq!(pages(&h), 1, "the menu closed in time");
+
+    let mut h = organize();
+    click(&mut h, "Edit");
+    h.run_steps(2);
+    h.state_mut().run_menu_command(&ctx, &CommandRef::new(DELETE));
+    h.run_steps(8);
     assert_eq!(pages(&h), 2, "a menu is open");
     press(&mut h, Key::Escape);
     h.run_steps(4);
-    assert_eq!(pages(&h), 1);
+    assert_eq!(pages(&h), 2, "too late for it");
 }
