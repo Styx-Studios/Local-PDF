@@ -211,7 +211,8 @@ fn blank_doc(a: &mut Automation) -> u64 {
 /// named `" "` would lose its trailing space and name `dir` itself, which would then be deleted.
 ///
 /// A file that another program has open is waited for: an antivirus reads the ones with such names. One the tools left open
-/// stays so, and fails.
+/// stays so, and fails. One the tools deleted while it was being read is listed until the reader lets go of it: gone by the
+/// time it is removed here, it is as wanted.
 fn empty_dir(dir: &Path) {
     let dir = dir.canonicalize().expect("the root exists");
     for entry in std::fs::read_dir(&dir).expect("read the root") {
@@ -228,7 +229,10 @@ fn empty_dir(dir: &Path) {
             std::thread::sleep(std::time::Duration::from_millis(50));
             removed = remove();
         }
-        removed.unwrap_or_else(|e| panic!("remove {} before the next tool: {e}", path.display()));
+        match removed {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => panic!("remove {} before the next tool: {e}", path.display()),
+            _ => {}
+        }
     }
 }
 
