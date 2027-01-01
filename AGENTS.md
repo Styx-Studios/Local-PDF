@@ -127,6 +127,8 @@ printers (`crates/automation` and `craft-print`).
 - **What holds the keyboard is drawn in full screen too:** that branch of `ui` has its own list of what it draws.
 - **The document hears plain keys through `doc_keys.rs` alone** (`free`, `kept`): never with a dialog or a menu open, even
   with nothing focused. A new `egui::Area` has to be placed in its lists, and one that is a menu calls `doc_keys::menu`.
+  What a menu item stands for (Edit ▸ Copy, Delete…) is pressed once the menu has closed (`chosen_keys` in `menus.rs`): in
+  the frame of the click the menu still has the keys. A text field keeps the focus while the menu bar is in use.
 - **`Esc` ends an edit on the page and keeps the text**, as a click outside does; undo gives it up. A form field is the
   exception: `Esc` there goes back to its value.
 - **Undo in a text field** (`field_undo.rs`): a button that writes in a field calls `TextEditState::record_edit`; every

@@ -479,7 +479,9 @@ impl LocalPDFApp {
                     self.active_ids().and_then(|(_, id)| self.session.get(id)).is_some_and(|d| d.allows_copying())
                 }
                 CUT => organize && enabled_id("page.cut"),
-                PASTE => organize && self.page_clipboard.is_some() && enabled_id("page.paste"),
+                PASTE if organize => self.page_clipboard.is_some() && enabled_id("page.paste"),
+                // What the clipboard has is not read for every frame: the paste says when it has nothing for the page.
+                PASTE => view.is_some_and(|v| v.forms.focus.is_none()) && !self.is_preparing() && enabled_id("edit.image"),
                 SELECT_ALL | DELETE => has_doc,
                 ACTUAL_SIZE | PAGE_LEVEL | FIT_WIDTH | FIT_HEIGHT | ZOOM_IN | ZOOM_OUT | ROTATE_CW | ROTATE_CCW => has_doc,
                 PANEL => panel(command).is_some(),
@@ -532,13 +534,13 @@ impl LocalPDFApp {
                     self.active = Some(i);
                 }
             }
-            "edit.copy" => self.menu_input.push(egui::Event::Copy),
-            CUT => self.menu_input.push(egui::Event::Cut),
+            "edit.copy" => self.press_from_menu(ctx, [egui::Event::Copy]),
+            CUT => self.press_from_menu(ctx, [egui::Event::Cut]),
             PASTE if ctx.text_edit_focused() => ctx.send_viewport_cmd(egui::ViewportCommand::RequestPaste),
             // The pages are never on the clipboard, and of an empty one `RequestPaste` says nothing: the key it is.
-            PASTE => self.menu_input.extend(key(egui::Key::V, egui::Modifiers::COMMAND)),
-            SELECT_ALL => self.menu_input.extend(key(egui::Key::A, egui::Modifiers::COMMAND)),
-            DELETE => self.menu_input.extend(key(egui::Key::Delete, egui::Modifiers::NONE)),
+            PASTE => self.press_from_menu(ctx, key(egui::Key::V, egui::Modifiers::COMMAND)),
+            SELECT_ALL => self.press_from_menu(ctx, key(egui::Key::A, egui::Modifiers::COMMAND)),
+            DELETE => self.press_from_menu(ctx, key(egui::Key::Delete, egui::Modifiers::NONE)),
             PANEL => self.choose_right_panel(panel(command)),
             ACTUAL_SIZE | PAGE_LEVEL | FIT_WIDTH | FIT_HEIGHT | ZOOM_IN | ZOOM_OUT | ROTATE_CW | ROTATE_CCW => {
                 let Some(v) = self.active.and_then(|i| self.views.get_mut(i)) else { return };
@@ -565,6 +567,58 @@ impl LocalPDFApp {
         ctx.request_repaint();
     }
 
+    /// A choice of a menu that acts as its key does: `events` are pressed in [`Self::chosen_keys`].
+    fn press_from_menu(&mut self, ctx: &egui::Context, events: impl IntoIterator<Item = egui::Event>) {
+        let to = if ctx.text_edit_focused() { KeysTo::Text } else { KeysTo::Document(self.active_ids().map(|(_, id)| id)) };
+        if self.menu_keys.to != to {
+            self.menu_keys.events.clear();
+        }
+        self.menu_keys.to = to;
+        self.menu_keys.waited = 0;
+        self.menu_keys.events.extend(events);
+    }
+
+    /// A click in the menu bar is not a click away from the text field in use: Edit ▸ Copy is for the field, as its key is.
+    /// Before anything is drawn, as the field gives the keyboard up when it is.
+    pub(crate) fn keep_the_field_under_a_menu(&self, ctx: &egui::Context) {
+        if !ctx.text_edit_focused() {
+            return;
+        }
+        let on_bar = ctx.input(|i| i.pointer.interact_pos()).is_some_and(|at| self.menu_keys.bar.is_some_and(|bar| bar.contains(at)));
+        let menu = craft_menu::bar::is_open(ctx) || on_bar && !self.modal_open();
+        ctx.memory_mut(|memory| {
+            let rule = if menu { egui::SurrenderFocusOn::Never } else { memory.options.input_options.surrender_focus_on };
+            if let Some(field) = memory.focused() {
+                memory.set_focus_surrender(field, rule);
+            }
+        });
+    }
+
+    /// The keys that choices of a menu stand for, before anything reads this frame's. In the frame after the click the menu
+    /// still has the keyboard, and the document would not hear them ([`crate::doc_keys`]): they wait for it to close, and
+    /// are forgotten when something else came up over the document, as a key pressed then is.
+    pub(crate) fn chosen_keys(&mut self, ctx: &egui::Context) {
+        if self.menu_keys.events.is_empty() {
+            return;
+        }
+        let heard = match self.menu_keys.to {
+            KeysTo::Text => ctx.text_edit_focused(),
+            KeysTo::Document(id) => {
+                let there = !self.modal_open() && !self.palette_open && self.active_ids().map(|(_, id)| id) == id;
+                if there && crate::doc_keys::kept(ctx) && self.menu_keys.waited < MENU_CLOSES_IN {
+                    self.menu_keys.waited += 1;
+                    ctx.request_repaint();
+                    return;
+                }
+                there && !crate::doc_keys::kept(ctx)
+            }
+        };
+        let events = std::mem::take(&mut self.menu_keys.events);
+        if heard {
+            ctx.input_mut(|i| i.events.extend(events));
+        }
+    }
+
     /// The menu bar drawn in the window (Windows, Linux, the web, and macOS when the native one
     /// couldn't be installed), where the top bar starts. Runs the commands chosen.
     pub(crate) fn menu_bar_ui(&mut self, ui: &mut egui::Ui) {
@@ -574,14 +628,17 @@ impl LocalPDFApp {
         // The mode tabs, search and buttons follow the bar in the same row: it takes its titles'
         // width, less when the row is short, where the menus that don't fit move into its "⋯".
         let fit = (ui.available_width() - ROW_AFTER_MENUS).max(MIN_MENUS_WIDTH);
-        let chosen = craft_menu::MenuBarUi::new(&bar)
-            .gate(gate)
-            .label(&translate)
-            .english(&english)
-            .id(egui::Id::unique("localpdf-menu-bar"))
-            .shrink_to_fit(fit)
-            .show(ui);
-        for command in chosen {
+        let shown = ui.scope(|ui| {
+            craft_menu::MenuBarUi::new(&bar)
+                .gate(gate)
+                .label(&translate)
+                .english(&english)
+                .id(egui::Id::unique("localpdf-menu-bar"))
+                .shrink_to_fit(fit)
+                .show(ui)
+        });
+        self.menu_keys.bar = Some(shown.response.rect);
+        for command in shown.inner {
             self.run_menu_command(&ctx, &command);
         }
     }
@@ -623,6 +680,28 @@ impl LocalPDFApp {
     }
 }
 
+/// How many frames a menu may take to close after a click in it: it does in one.
+const MENU_CLOSES_IN: u8 = 3;
+
+/// Who hears the keys a choice of a menu stands for: who had the keyboard at the click.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum KeysTo {
+    #[default]
+    Text,
+    Document(Option<localpdf_engine::DocId>),
+}
+
+/// The keys that choices of a menu stand for (⌘C, Delete…), until they are pressed.
+#[derive(Debug, Default)]
+pub(crate) struct MenuKeys {
+    events: Vec<egui::Event>,
+    to: KeysTo,
+    /// For how many frames they waited.
+    waited: u8,
+    /// Where the bar in the window was last drawn.
+    bar: Option<egui::Rect>,
+}
+
 /// A command's `{"index": n}` parameter.
 fn param_index(command: &CommandRef) -> Option<usize> {
     command.params.get("index").and_then(serde_json::Value::as_u64).and_then(|i| usize::try_from(i).ok())
@@ -633,6 +712,10 @@ fn panel(command: &CommandRef) -> Option<RightPanel> {
     let name = command.params.get("panel").and_then(serde_json::Value::as_str)?;
     PANELS.iter().find(|(_, n, _)| *n == name).map(|(p, ..)| *p)
 }
+
+#[cfg(test)]
+#[path = "menu_keys_tests.rs"]
+mod key_tests;
 
 #[cfg(test)]
 mod tests {

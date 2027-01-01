@@ -913,8 +913,7 @@ pub struct LocalPDFApp {
     deferred_commands: Vec<(&'static str, Option<DocId>)>,
     /// The native menu bar (macOS), while it is installed; the in-window bar shows otherwise.
     pub(crate) native_menu: Option<craft_menu::NativeMenu>,
-    /// Input a menu click stands for (⌘C, Delete…), added to the next frame's input in `logic`.
-    pub(crate) menu_input: Vec<egui::Event>,
+    pub(crate) menu_keys: menus::MenuKeys,
     /// The dialog seen at the last check, and a counter bumped whenever it changes (see
     /// [`Self::dialog_epoch`]).
     dialog_seen: Option<Dialog>,
@@ -1243,7 +1242,7 @@ impl LocalPDFApp {
             allow_quit: false,
             deferred_commands: Vec::new(),
             native_menu: None,
-            menu_input: Vec::new(),
+            menu_keys: menus::MenuKeys::default(),
             dialog_seen: None,
             dialog_epoch: 0,
             ctx: None,
@@ -3625,11 +3624,8 @@ impl eframe::App for LocalPDFApp {
         // Shortcuts deferred last frame: the text field has taken that frame's typing since.
         let deferred = std::mem::take(&mut self.deferred_commands);
         self.native_menu_clicks(ctx);
-        // The keys a menu click stands for (⌘C, Delete…), before anything reads this frame's keys.
-        if !self.menu_input.is_empty() {
-            let events = std::mem::take(&mut self.menu_input);
-            ctx.input_mut(|i| i.events.extend(events));
-        }
+        self.chosen_keys(ctx);
+        self.keep_the_field_under_a_menu(ctx);
         self.shortcuts(ctx);
         // Scrolling and group-drag previews are transient: never resume after changing tabs,
         // opening a modal/palette, or returning to a window that lost focus.
