@@ -2249,7 +2249,7 @@ pub(crate) fn quick_bar_controls(ui: &mut egui::Ui, tool: CommentTool, prefs: &m
         ui.set_min_width(180.0);
         let mut percent = (style.opacity * 100.0).round();
         let label = ui.label(egui::RichText::new(tl!("Opacity")).font(theme::semibold(12.0)));
-        if crate::widgets::stepped(&mut percent, 10.0..=100.0, 5.0, |slider| ui.add(slider.suffix(" %")).labelled_by(label.id)) {
+        if ui.add(crate::widgets::stepped(&mut percent, 10.0..=100.0, 5.0).suffix(" %")).labelled_by(label.id).changed() {
             prefs.set_opacity(tool, percent / 100.0);
         }
     });
@@ -2259,7 +2259,7 @@ pub(crate) fn quick_bar_controls(ui: &mut egui::Ui, tool: CommentTool, prefs: &m
             ui.set_min_width(180.0);
             let mut w = style.width;
             let label = ui.label(egui::RichText::new(tl!("Line thickness")).font(theme::semibold(12.0)));
-            if crate::widgets::stepped(&mut w, tool.min_width()..=12.0, 0.5, |slider| ui.add(slider.suffix(" pt")).labelled_by(label.id)) {
+            if ui.add(crate::widgets::stepped(&mut w, tool.min_width()..=12.0, 0.5).suffix(" pt")).labelled_by(label.id).changed() {
                 prefs.set_width(tool, w);
             }
         });

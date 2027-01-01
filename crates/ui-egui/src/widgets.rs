@@ -27,25 +27,10 @@ fn dialog_frame(ctx: &egui::Context) -> egui::Frame {
         .shadow(ctx.global_style().visuals.window_shadow)
 }
 
-/// A slider of `value` that moves in steps, drawn by `show`. egui rounds the number of such a slider to the step, and to its
-/// range, as soon as it draws it: here the value keeps what it is until the person moves the slider or types another
-/// number. Says whether it changed.
-pub(crate) fn stepped(
-    value: &mut f64,
-    range: std::ops::RangeInclusive<f64>,
-    step: f64,
-    show: impl FnOnce(egui::Slider<'_>) -> egui::Response,
-) -> bool {
-    let (start, end) = (*range.start(), *range.end());
-    let nearest = start + ((value.clamp(start, end) - start) / step).round() * step;
-    let mut shown = nearest;
-    let moved = show(egui::Slider::new(&mut shown, range).step_by(step)).dragged();
-    // A press on the handle where it is counts: that is the number the person sees and takes.
-    let changed = (shown != nearest || moved) && shown != *value;
-    if changed {
-        *value = shown;
-    }
-    changed
+/// A slider of `value` that moves in steps. egui's own rounds the number to the step and to the range as soon as it is
+/// drawn; this one shows, and tells a screen reader, the number there is, and only what the person does puts it on a step.
+pub(crate) fn stepped<N: egui::emath::Numeric>(value: &mut N, range: std::ops::RangeInclusive<N>, step: f64) -> egui::Slider<'_> {
+    egui::Slider::new(value, range).step_by(step).clamping(egui::SliderClamping::Edits)
 }
 
 /// A modal with the card fill, a 10-point corner and room around its contents.
@@ -703,6 +688,87 @@ pub fn icon_pill(ui: &mut egui::Ui, icon: &str, label: &str, primary: bool) -> R
 mod tests {
     use super::*;
     use egui::Pos2;
+    use egui::accesskit::{Action, ActionData, ActionRequest, Role};
+    use egui_kittest::Harness;
+    use egui_kittest::kittest::{NodeT, Queryable};
+
+    /// [`stepped`] as Comment properties has it, over `value`.
+    fn thickness(value: f64) -> Harness<'static, f64> {
+        let mut h = Harness::builder().build_ui_state(
+            |ui, value: &mut f64| {
+                ui.add(stepped(value, 0.5..=12.0, 0.5).suffix(" pt"));
+            },
+            value,
+        );
+        h.run_steps(3);
+        h
+    }
+
+    /// Where the handle is for `value`.
+    fn handle(h: &Harness<'static, f64>, value: f64) -> Pos2 {
+        let rail = h.get_by_role(Role::Slider).rect();
+        // Half a handle from each end, as egui draws it.
+        let ends = rail.x_range().shrink(rail.height() / 2.5 * 0.75);
+        egui::pos2(egui::remap(value as f32, 0.5..=12.0, ends.min..=ends.max), rail.center().y)
+    }
+
+    #[test]
+    fn a_stepped_slider_shows_and_says_the_number_there_is() {
+        for value in [1.25, 20.0] {
+            let mut h = thickness(value);
+            let slider = h.get_by_role(Role::Slider).accesskit_node().numeric_value();
+            let field = h.get_by_role(Role::SpinButton).accesskit_node();
+            assert_eq!((slider, field.numeric_value()), (Some(value), Some(value)), "what a screen reader is told");
+            let shown = field.value().unwrap_or_default();
+            assert_eq!(shown.trim_end_matches(" pt").parse::<f64>(), Ok(value), "{shown}");
+            h.get_by_role(Role::SpinButton).focus();
+            h.run_steps(2);
+            h.key_press(egui::Key::Tab);
+            h.run_steps(3);
+            assert_eq!(*h.state(), value, "passed through with Tab");
+        }
+    }
+
+    #[test]
+    fn a_stepped_slider_moves_by_steps_from_a_number_between_two() {
+        // A press on the handle where it is takes the step nearest to it.
+        let mut h = thickness(1.4);
+        let at = handle(&h, 1.4);
+        h.hover_at(at);
+        h.drag_at(at);
+        h.run_steps(2);
+        assert_eq!(*h.state(), 1.5, "pressed");
+        h.hover_at(handle(&h, 6.0));
+        h.run_steps(1);
+        h.drop_at(handle(&h, 6.0));
+        h.run_steps(2);
+        assert_eq!(*h.state(), 6.0, "dragged");
+    }
+
+    #[test]
+    fn a_stepped_slider_takes_the_number_typed() {
+        // 12 is where a 20 would be drawn, and still a number to type.
+        for (value, typed, taken) in [(1.25, "3", 3.0), (20.0, "12", 12.0)] {
+            let mut h = thickness(value);
+            h.get_by_role(Role::SpinButton).focus();
+            h.run_steps(2);
+            h.event(egui::Event::Text(typed.into()));
+            h.run_steps(1);
+            h.key_press(egui::Key::Enter);
+            h.run_steps(2);
+            assert_eq!(*h.state(), taken, "{typed} over {value}");
+        }
+    }
+
+    #[test]
+    fn a_stepped_slider_takes_the_number_a_screen_reader_sets() {
+        let mut h = thickness(1.25);
+        let (target_node, target_tree) = h.get_by_role(Role::Slider).accesskit_node().locate();
+        let data = Some(ActionData::NumericValue(3.2));
+        h.event(egui::Event::AccessKitActionRequest(ActionRequest { action: Action::SetValue, target_node, target_tree, data }));
+        h.run_steps(2);
+        assert_eq!(*h.state(), 3.0);
+    }
 
     #[test]
     fn search_placeholder_never_overlaps_the_shortcut() {

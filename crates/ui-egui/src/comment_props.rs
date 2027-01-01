@@ -237,7 +237,7 @@ pub(crate) fn body(ui: &mut egui::Ui, app: &mut LocalPDFApp, t: &Tokens) -> (boo
                     let min_width = if e.font_size.is_some() { 0.0 } else { 0.5 };
                     if let Some(w) = e.width.as_mut() {
                         let label = ui.label(tl!("Thickness"));
-                        widgets::stepped(w, min_width..=12.0, 0.5, |slider| ui.add(slider.suffix(" pt")).labelled_by(label.id));
+                        ui.add(widgets::stepped(w, min_width..=12.0, 0.5).suffix(" pt")).labelled_by(label.id);
                         ui.end_row();
                     }
                     if let Some(ends) = e.endings.as_mut() {
