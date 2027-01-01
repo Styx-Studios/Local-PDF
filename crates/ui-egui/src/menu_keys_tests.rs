@@ -98,7 +98,7 @@ fn click(h: &mut App, label: &str) {
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum By {
     Mouse,
-    /// F10, the arrows and Enter.
+    /// F10, the arrows and Enter, with an End that is of no use to the menu.
     Keys,
 }
 
@@ -117,7 +117,8 @@ fn choose(h: &mut App, by: By, label: &str) {
     let rows = bar.menus.iter().find(|menu| menu.title == "Edit").map(|menu| menu.children.clone()).unwrap();
     press(h, Key::F10);
     press(h, Key::ArrowRight);
-    press(h, Key::ArrowDown);
+    press(h, Key::Enter);
+    press(h, Key::End);
     let before = rows.iter().take_while(|node| !matches!(node, Node::Item(it) if it.label == label));
     for _ in before.filter(|node| !matches!(node, Node::Separator | Node::Item(Item { enabled: false, .. }))) {
         press(h, Key::ArrowDown);
@@ -224,6 +225,45 @@ fn the_edit_menu_acts_on_the_text_field_in_use() {
     }
 }
 
+/// What is selected in the middle of the field is still selected when the choice reaches it.
+#[test]
+fn the_edit_menu_acts_on_what_is_selected_in_the_field() {
+    for by in BOTH {
+        let selected = || {
+            let mut h = finding("abc def");
+            press(&mut h, Key::Home);
+            for (key, modifiers) in [(Key::ArrowRight, Modifiers::NONE); 2].into_iter().chain([(Key::ArrowRight, Modifiers::SHIFT); 3]) {
+                h.key_press_modifiers(modifiers, key);
+                h.run_steps(1);
+            }
+            h.run_steps(2);
+            h
+        };
+        let mut h = selected();
+        choose(&mut h, by, "Copy");
+        assert_eq!(asked(&mut h).0, [OutputCommand::CopyText("c d".into())], "{by:?}: Copy");
+        assert_eq!(found(&h), "abc def", "{by:?}: Copy");
+
+        let mut h = selected();
+        choose(&mut h, by, "Cut");
+        assert_eq!(asked(&mut h).0, [OutputCommand::CopyText("c d".into())], "{by:?}: Cut");
+        assert_eq!(found(&h), "abef", "{by:?}: Cut");
+
+        let mut h = selected();
+        choose(&mut h, by, "Delete");
+        h.run_steps(4);
+        assert_eq!(found(&h), "abef", "{by:?}: Delete");
+
+        let mut h = selected();
+        choose(&mut h, by, "Paste");
+        assert!(asked(&mut h).1.iter().any(|c| matches!(c, ViewportCommand::RequestPaste)), "{by:?}: Paste");
+        // What the window answers with.
+        h.event(Event::Paste("X".into()));
+        h.run_steps(2);
+        assert_eq!(found(&h), "abXef", "{by:?}: Paste");
+    }
+}
+
 /// What came up over the document in between has the keyboard now, and closing it doesn't bring the choice back.
 #[test]
 fn a_dialog_or_the_palette_right_after_the_choice_drops_it() {
@@ -256,4 +296,73 @@ fn paste_is_enabled_where_the_shortcut_pastes() {
     assert!(paste(&h), "a page copied");
     let (app, ctx) = (LocalPDFApp::new(), egui::Context::default());
     assert!(!app.menu_state(&ctx, &CommandRef::new(PASTE)).enabled, "no document");
+}
+
+/// An open menu has the keys it has no use for too: the field that kept the keyboard hears none, and goes on after Esc.
+#[test]
+fn a_key_with_a_menu_open_does_not_reach_the_text_field() {
+    let mut h = finding("there");
+    click(&mut h, "Edit");
+    h.run_steps(2);
+    let rows = h.query_all_by_role(egui::accesskit::Role::MenuItem).count();
+    for key in [Key::Backspace, Key::Delete, Key::Home] {
+        h.key_press(key);
+    }
+    h.key_press(Key::Num9);
+    for event in [Event::Text("9".into()), Event::Paste("pasted".into()), Event::Cut] {
+        h.event(event);
+    }
+    h.run_steps(3);
+    assert_eq!(found(&h), "there");
+    assert_eq!(h.query_all_by_role(egui::accesskit::Role::MenuItem).count(), rows, "the menu is still open");
+    press(&mut h, Key::Escape);
+    h.run_steps(2);
+    assert!(h.query_all_by_role(egui::accesskit::Role::MenuItem).count() < rows, "Esc closed the menu");
+    assert!(h.ctx.text_edit_focused(), "and only that");
+    h.event(Event::Text("!".into()));
+    h.run_steps(2);
+    assert_eq!(found(&h), "there!");
+    press(&mut h, Key::Escape);
+    h.run_steps(2);
+    assert!(!h.ctx.text_edit_focused(), "the next Esc is the field's");
+}
+
+#[test]
+fn another_document_between_the_choice_and_its_key_drops_it() {
+    let mut h = organize();
+    h.state_mut().open_bytes("other.pdf", None, crate::pickers::tests::text_pdf("Other")).unwrap();
+    assert!(h.state_mut().apply_edit(Edit::InsertBlankPage { at: 1, width: 200.0, height: 200.0 }));
+    h.state_mut().set_option("organize", "on").unwrap();
+    h.state_mut().views[1].select_pages(&[0]);
+    h.state_mut().active = Some(0);
+    h.run_steps(3);
+    choose(&mut h, By::Mouse, "Delete");
+    h.state_mut().active = Some(1);
+    h.run_steps(4);
+    h.state_mut().active = Some(0);
+    h.run_steps(4);
+    let other = h.state().session.get(h.state().views[1].id).unwrap().info.pages.len();
+    assert_eq!((pages(&h), other), (2, 2));
+}
+
+/// Each choice is heard by itself, in the order they were made, and waits for as long as a menu is open.
+#[test]
+fn choices_are_pressed_one_by_one_once_no_menu_is_open() {
+    let mut h = organize();
+    let ctx = h.ctx.clone();
+    for id in [DELETE, SELECT_ALL] {
+        h.state_mut().run_menu_command(&ctx, &CommandRef::new(id));
+    }
+    h.run_steps(4);
+    assert_eq!((pages(&h), h.state().views[0].selected.len()), (1, 1), "the page went, and then what is left was selected");
+
+    let mut h = organize();
+    click(&mut h, "Edit");
+    h.run_steps(2);
+    h.state_mut().run_menu_command(&ctx, &CommandRef::new(DELETE));
+    h.run_steps(10);
+    assert_eq!(pages(&h), 2, "a menu is open");
+    press(&mut h, Key::Escape);
+    h.run_steps(4);
+    assert_eq!(pages(&h), 1);
 }

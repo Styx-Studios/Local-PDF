@@ -534,6 +534,11 @@ impl LocalPDFApp {
                     self.active = Some(i);
                 }
             }
+            // The field's own, as the key is.
+            "edit.undo" if ctx.text_edit_focused() => self.press_from_menu(ctx, key(egui::Key::Z, egui::Modifiers::COMMAND)),
+            "edit.redo" if ctx.text_edit_focused() => {
+                self.press_from_menu(ctx, key(egui::Key::Z, egui::Modifiers::COMMAND | egui::Modifiers::SHIFT));
+            }
             "edit.copy" => self.press_from_menu(ctx, [egui::Event::Copy]),
             CUT => self.press_from_menu(ctx, [egui::Event::Cut]),
             PASTE if ctx.text_edit_focused() => ctx.send_viewport_cmd(egui::ViewportCommand::RequestPaste),
@@ -569,18 +574,25 @@ impl LocalPDFApp {
 
     /// A choice of a menu that acts as its key does: `events` are pressed in [`Self::chosen_keys`].
     fn press_from_menu(&mut self, ctx: &egui::Context, events: impl IntoIterator<Item = egui::Event>) {
-        let to = if ctx.text_edit_focused() { KeysTo::Text } else { KeysTo::Document(self.active_ids().map(|(_, id)| id)) };
-        if self.menu_keys.to != to {
-            self.menu_keys.events.clear();
-        }
-        self.menu_keys.to = to;
-        self.menu_keys.waited = 0;
-        self.menu_keys.events.extend(events);
+        let to = match ctx.memory(|memory| memory.focused()).filter(|_| ctx.text_edit_focused()) {
+            Some(field) => KeysTo::Text(field),
+            None => KeysTo::Document(self.active_ids().map(|(_, id)| id)),
+        };
+        self.menu_keys.chosen.push_back(Chosen { events: events.into_iter().collect(), to });
     }
 
-    /// A click in the menu bar is not a click away from the text field in use: Edit ▸ Copy is for the field, as its key is.
-    /// Before anything is drawn, as the field gives the keyboard up when it is.
-    pub(crate) fn keep_the_field_under_a_menu(&self, ctx: &egui::Context) {
+    /// A click in the menu bar is not a click away from the text field in use, nor is the Esc that closes a menu for it:
+    /// Edit ▸ Copy is for the field, as its key is. Before anything is drawn, as the field gives the keyboard up when it is.
+    pub(crate) fn keep_the_field_under_a_menu(&mut self, ctx: &egui::Context) {
+        let in_use = menu_shown(ctx) || craft_menu::bar::is_focused(ctx);
+        // At Esc egui takes the keyboard from a field before anything can say whose key it is.
+        if let Some(field) = self.menu_keys.field.take()
+            && in_use
+            && ctx.input(|i| i.key_pressed(egui::Key::Escape))
+            && ctx.memory(|memory| memory.focused().is_none())
+        {
+            ctx.memory_mut(|memory| memory.request_focus(field));
+        }
         if !ctx.text_edit_focused() {
             return;
         }
@@ -590,32 +602,38 @@ impl LocalPDFApp {
             let rule = if menu { egui::SurrenderFocusOn::Never } else { memory.options.input_options.surrender_focus_on };
             if let Some(field) = memory.focused() {
                 memory.set_focus_surrender(field, rule);
+                self.menu_keys.field = Some(field);
             }
         });
     }
 
-    /// The keys that choices of a menu stand for, before anything reads this frame's. In the frame after the click the menu
-    /// still has the keyboard, and the document would not hear them ([`crate::doc_keys`]): they wait for it to close, and
-    /// are forgotten when something else came up over the document, as a key pressed then is.
+    /// The keys that choices of a menu stand for, before anything reads this frame's: one choice a frame, in their order,
+    /// as who hears them reads some keys before others. In the frame after the click the menu still has the keyboard, and
+    /// the document would not hear them ([`crate::doc_keys`]): they wait while a menu is open, and are forgotten when
+    /// something else came up over the document, as a key pressed then is.
     pub(crate) fn chosen_keys(&mut self, ctx: &egui::Context) {
-        if self.menu_keys.events.is_empty() {
-            return;
-        }
-        let heard = match self.menu_keys.to {
-            KeysTo::Text => ctx.text_edit_focused(),
+        let Some(next) = self.menu_keys.chosen.front() else { return };
+        let (there, wait) = match next.to {
+            KeysTo::Text(field) => (ctx.memory(|memory| memory.focused()) == Some(field), menu_shown(ctx)),
             KeysTo::Document(id) => {
                 let there = !self.modal_open() && !self.palette_open && self.active_ids().map(|(_, id)| id) == id;
-                if there && crate::doc_keys::kept(ctx) && self.menu_keys.waited < MENU_CLOSES_IN {
-                    self.menu_keys.waited += 1;
-                    ctx.request_repaint();
-                    return;
-                }
-                there && !crate::doc_keys::kept(ctx)
+                (there, crate::doc_keys::kept(ctx))
             }
         };
-        let events = std::mem::take(&mut self.menu_keys.events);
-        if heard {
+        if there && wait {
+            // What closes an open menu draws a frame by itself; this is for the one after it.
+            let soon = if egui::Popup::is_any_open(ctx) { std::time::Duration::from_millis(100) } else { std::time::Duration::ZERO };
+            ctx.request_repaint_after(soon);
+            return;
+        }
+        let Some(Chosen { events, to }) = self.menu_keys.chosen.pop_front() else { return };
+        if there {
             ctx.input_mut(|i| i.events.extend(events));
+        } else {
+            log::info!("a choice of the Edit menu was dropped: {to:?} no longer has the keyboard");
+        }
+        if !self.menu_keys.chosen.is_empty() {
+            ctx.request_repaint();
         }
     }
 
@@ -628,6 +646,7 @@ impl LocalPDFApp {
         // The mode tabs, search and buttons follow the bar in the same row: it takes its titles'
         // width, less when the row is short, where the menus that don't fit move into its "⋯".
         let fit = (ui.available_width() - ROW_AFTER_MENUS).max(MIN_MENUS_WIDTH);
+        let before = menu_shown(&ctx);
         let shown = ui.scope(|ui| {
             craft_menu::MenuBarUi::new(&bar)
                 .gate(gate)
@@ -638,6 +657,10 @@ impl LocalPDFApp {
                 .show(ui)
         });
         self.menu_keys.bar = Some(shown.response.rect);
+        // An open menu has the keys, those it has no use for too: the text field that kept the keyboard is drawn after it.
+        if before || menu_shown(&ctx) {
+            ctx.input_mut(|i| i.events.retain(|event| !types(event)));
+        }
         for command in shown.inner {
             self.run_menu_command(&ctx, &command);
         }
@@ -680,24 +703,41 @@ impl LocalPDFApp {
     }
 }
 
-/// How many frames a menu may take to close after a click in it: it does in one.
-const MENU_CLOSES_IN: u8 = 3;
+/// Whether a menu of the bar is on the screen. [`craft_menu::bar::is_open`] goes on for two frames more.
+fn menu_shown(ctx: &egui::Context) -> bool {
+    craft_menu::bar::is_open(ctx) && egui::Popup::is_any_open(ctx)
+}
+
+/// Whether `event` writes in a text field or acts on it.
+fn types(event: &egui::Event) -> bool {
+    use egui::Event;
+    matches!(
+        event,
+        Event::Text(_) | Event::Ime(_) | Event::Copy | Event::Cut | Event::Paste(_) | Event::PasteImage(_) | Event::Key { pressed: true, .. }
+    )
+}
 
 /// Who hears the keys a choice of a menu stands for: who had the keyboard at the click.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum KeysTo {
-    #[default]
-    Text,
+    Text(egui::Id),
     Document(Option<localpdf_engine::DocId>),
 }
 
-/// The keys that choices of a menu stand for (⌘C, Delete…), until they are pressed.
-#[derive(Debug, Default)]
-pub(crate) struct MenuKeys {
+/// The keys that a choice of a menu stands for (⌘C, Delete…).
+#[derive(Debug)]
+struct Chosen {
     events: Vec<egui::Event>,
     to: KeysTo,
-    /// For how many frames they waited.
-    waited: u8,
+}
+
+/// What the menu bar leaves for the next frames.
+#[derive(Debug, Default)]
+pub(crate) struct MenuKeys {
+    /// The choices not pressed yet, in their order.
+    chosen: std::collections::VecDeque<Chosen>,
+    /// The text field that had the keyboard in the last frame.
+    field: Option<egui::Id>,
     /// Where the bar in the window was last drawn.
     bar: Option<egui::Rect>,
 }
