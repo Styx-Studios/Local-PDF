@@ -142,14 +142,15 @@ pub(crate) fn panel(app: &mut LocalPDFApp, ui: &mut egui::Ui, t: &Tokens) {
             act = Some(Act::Command("edit.bates"));
         }
         divider(ui, t);
-        for (icon, label, availability, command) in [
-            ("square-dashed-mouse-pointer", "Set page boxes", Availability::Ready, Some("page.boxes")),
-            ("crop", "Crop pages", Availability::Ready, Some("page.crop")),
-            ("presentation", "Page transitions", Availability::Later, Some("page.transitions")),
-            ("file-text", "Page templates", Availability::Later, None),
-            ("printer", "Print pages", Availability::Ready, Some("print.dialog")),
-        ] {
-            if row(ui, t, icon, tl!(label), availability, false).clicked()
+        let tools = [
+            ("square-dashed-mouse-pointer", tl!("Set page boxes"), Availability::Ready, Some("page.boxes")),
+            ("crop", tl!("Crop pages"), Availability::Ready, Some("page.crop")),
+            ("presentation", tl!("Page transitions"), Availability::Later, Some("page.transitions")),
+            ("file-text", tl!("Page templates"), Availability::Later, None),
+            ("printer", tl!("Print pages"), Availability::Ready, Some("print.dialog")),
+        ];
+        for (icon, label, availability, command) in tools {
+            if row(ui, t, icon, label, availability, false).clicked()
                 && let Some(command) = command
             {
                 act = Some(Act::Command(command));
@@ -224,4 +225,18 @@ fn divider(ui: &mut egui::Ui, t: &Tokens) {
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.0), Sense::hover());
     ui.painter().rect_filled(r, CornerRadius::ZERO, t.divider);
     ui.add_space(6.0);
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::i18n::{Lang, has};
+
+    #[test]
+    fn the_page_tools_are_in_every_language() {
+        for lang in Lang::all().filter(|lang| lang.code() != "en") {
+            for label in ["Set page boxes", "Crop pages", "Page transitions", "Page templates", "Print pages"] {
+                assert!(has(lang, label), "{label} in {}", lang.code());
+            }
+        }
+    }
 }
