@@ -729,14 +729,19 @@ pub(crate) fn type_box(ctx: &egui::Context, view: &mut DocView, info: &DocInfo, 
             let Some(t) = view.fill_text.as_mut() else { return };
             // The box is white in every theme, so the caret must not follow the theme (pale in dark mode) (#655).
             ui.visuals_mut().text_cursor.stroke.color = crate::edit_text_ui::caret_color_on(Color32::WHITE);
-            let width = ((t.text.chars().count().max(8) as f32) * t.size as f32 * 0.6 * zoom).clamp(60.0, 600.0);
+            let font = egui::FontId::proportional((t.size as f32 * zoom).max(8.0));
+            // As wide as the text drawn, and with room for the letter typed in this frame: in a narrower box the text scrolls,
+            // and hides its first letters.
+            let drawn = ui.fonts_mut(|f| f.layout_no_wrap(t.text.clone(), font.clone(), Color32::BLACK).size().x);
+            let margin = ui.spacing().button_padding.x + ui.visuals().widgets.active.bg_stroke.width;
+            let width = (drawn + 2.0 * font.size).max(8.0 * 0.6 * font.size).clamp(60.0, 600.0) + 2.0 * margin;
             // The area's max rect is last frame's size, which caps the edit's width; widen it so the
             // box grows as text is typed.
             ui.set_min_width(width);
             let r = ui
                 .add(
                     egui::TextEdit::singleline(&mut t.text)
-                        .font(egui::FontId::proportional((t.size as f32 * zoom).max(8.0)))
+                        .font(font)
                         .desired_width(width)
                         .background_color(Color32::from_rgba_unmultiplied(255, 255, 255, 230))
                         .text_color(Color32::BLACK)

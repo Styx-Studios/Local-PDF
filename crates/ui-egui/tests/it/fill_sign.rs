@@ -265,18 +265,21 @@ fn fill_text_size_resizes_the_selected_text() {
 
 /// The font sizes of the texts `text` drawn in the last frame.
 fn drawn_sizes(h: &Harness<'static, LocalPDFApp>, text: &str) -> Vec<f32> {
-    fn walk(shape: &egui::Shape, text: &str, out: &mut Vec<f32>) {
+    drawn(h, text).iter().filter_map(|(_, t)| t.galley.job.sections.first().map(|s| s.format.font_id.size)).collect()
+}
+
+/// Each place where `text` is drawn, with the rectangle it is clipped to.
+fn drawn(h: &Harness<'static, LocalPDFApp>, text: &str) -> Vec<(egui::Rect, egui::epaint::TextShape)> {
+    fn walk(shape: &egui::Shape, text: &str, clip: egui::Rect, out: &mut Vec<(egui::Rect, egui::epaint::TextShape)>) {
         match shape {
-            egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| walk(s, text, out)),
-            egui::Shape::Text(t) if t.galley.text() == text => {
-                out.extend(t.galley.job.sections.first().map(|s| s.format.font_id.size));
-            }
+            egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| walk(s, text, clip, out)),
+            egui::Shape::Text(t) if t.galley.text() == text => out.push((clip, t.clone())),
             _ => {}
         }
     }
     let mut out = Vec::new();
     for clipped in &h.output().shapes {
-        walk(&clipped.shape, text, &mut out);
+        walk(&clipped.shape, text, clipped.clip_rect, &mut out);
     }
     out
 }
@@ -319,6 +322,29 @@ fn the_type_box_grows_as_text_is_typed() {
     h.run_steps(3);
     let full = type_box_rect(&h).width();
     assert!(full > empty * 2.0, "the box widens with its text: {empty} -> {full}");
+}
+
+/// The box as it was typed in was narrower than its text, which scrolled and hid its first letters.
+#[test]
+fn the_type_box_shows_the_first_letter_while_typing() {
+    for zoom in ["75", "90", "150"] {
+        let mut h = harness();
+        h.state_mut().set_option("zoom", zoom).unwrap();
+        h.state_mut().execute("sign.fill.text");
+        h.run_steps(5);
+        click(&mut h, 50.0, 250.0);
+        h.run_steps(2);
+        let mut typed = String::new();
+        for c in "digitando WWWWWWWWWW".chars() {
+            typed.push(c);
+            h.event(egui::Event::Text(c.into()));
+            // The frame of the first letter still shows the hint.
+            h.run_steps(if typed.len() == 1 { 2 } else { 1 });
+            let hidden: Vec<f32> = drawn(&h, &typed).iter().map(|(box_rect, text)| box_rect.left() - text.pos.x).collect();
+            assert!(!hidden.is_empty(), "{zoom}%: {typed:?} is drawn");
+            assert!(hidden.iter().all(|left| *left <= 0.0), "{zoom}%: {typed:?} starts {hidden:?} points outside its box");
+        }
+    }
 }
 
 #[test]
