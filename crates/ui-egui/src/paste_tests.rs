@@ -166,15 +166,35 @@ fn an_empty_clipboard_says_so_and_places_nothing() {
 }
 
 #[test]
-fn a_dialog_keeps_the_paste_from_the_page() {
-    let mut h = open();
-    h.state_mut().dialog = Some(crate::Dialog::About);
-    h.run_steps(3);
-    h.state_mut().clipboard_override = Some(Clip::Files(vec![picture_file("shot.png")]));
-    press(&mut h, Key::V, CTRL);
-    h.event(image_event());
-    h.run_steps(3);
-    assert_eq!(added(&h), 0);
+fn a_dialog_a_menu_or_a_text_field_keeps_the_paste_from_the_page() {
+    for (over, placed) in [("a dialog", 0), ("a menu", 0), ("a text field", 0), ("nothing", 2)] {
+        let mut h = open();
+        match over {
+            "a dialog" => h.state_mut().dialog = Some(crate::Dialog::About),
+            "a menu" => {
+                let pos = h.state().views[0].page_screen_rect(0).unwrap().center();
+                h.hover_at(pos);
+                h.run_steps(1);
+                for pressed in [true, false] {
+                    h.event(Event::PointerButton { pos, button: egui::PointerButton::Secondary, pressed, modifiers: Modifiers::NONE });
+                }
+                h.run_steps(3);
+                assert!(egui::Popup::is_any_open(&h.ctx), "the menu of the page");
+            }
+            "a text field" => {
+                assert!(h.state_mut().execute("edit.find"));
+                h.run_steps(3);
+                assert!(h.ctx.egui_wants_keyboard_input(), "Find has the keyboard");
+            }
+            _ => {}
+        }
+        h.run_steps(3);
+        h.state_mut().clipboard_override = Some(Clip::Files(vec![picture_file("shot.png")]));
+        press(&mut h, Key::V, CTRL);
+        h.event(image_event());
+        h.run_steps(3);
+        assert_eq!(added(&h), placed, "under {over}");
+    }
 }
 
 /// Ctrl let go in the same frame as V went down: the frame ends with no modifier, and V is still Ctrl+V.
