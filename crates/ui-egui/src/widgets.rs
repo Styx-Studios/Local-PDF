@@ -696,6 +696,8 @@ mod tests {
     fn thickness(value: f64) -> Harness<'static, f64> {
         let mut h = Harness::builder().build_ui_state(
             |ui, value: &mut f64| {
+                // Long enough for a point of the rail to be far less than a step: a short one finds the round numbers by itself.
+                ui.spacing_mut().slider_width = 400.0;
                 let label = ui.label("Thickness");
                 ui.add(stepped(value, 0.5..=12.0, 0.5).suffix(" pt")).labelled_by(label.id);
             },
@@ -739,17 +741,17 @@ mod tests {
         h.drag_at(at);
         h.run_steps(2);
         assert_eq!(*h.state(), 1.5, "pressed");
-        h.hover_at(handle(&h, 6.0));
+        h.hover_at(handle(&h, 6.2));
         h.run_steps(1);
-        h.drop_at(handle(&h, 6.0));
+        h.drop_at(handle(&h, 6.2));
         h.run_steps(2);
         assert_eq!(*h.state(), 6.0, "dragged");
     }
 
     #[test]
     fn a_stepped_slider_takes_the_number_typed() {
-        // 12 is where a 20 would be drawn, and still a number to type.
-        for (value, typed, taken) in [(1.25, "3", 3.0), (20.0, "12", 12.0)] {
+        // What is typed goes to its step; 12 is where a 20 would be drawn, and still a number to type.
+        for (value, typed, taken) in [(1.25, "3.2", 3.0), (20.0, "12", 12.0)] {
             let mut h = thickness(value);
             h.get_by_role(Role::SpinButton).focus();
             h.run_steps(2);
