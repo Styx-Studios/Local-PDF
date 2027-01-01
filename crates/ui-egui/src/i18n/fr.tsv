@@ -1716,6 +1716,10 @@
 	The clipboard couldn't be emptied: {e}	Impossible de vider le presse-papiers : {e}
 	Only {max} images are pasted at once. Left out: {n}	Seules {max} images sont collées à la fois. Ignorées : {n}
 	not a file	ce n'est pas un fichier
+	Another program is using the clipboard. Try again.	Un autre programme utilise le presse-papiers. Réessayez.
+	Only images can be pasted on the page	Seules des images peuvent être collées sur la page
+	not an image	ce n'est pas une image
+	Files not pasted: {n}	Fichiers non collés : {n}
 	larger than {n} MB	plus de {n} Mo
 	Couldn't save {name}: {e}	Impossible d'enregistrer {name} : {e}
 	Saved {name}	{name} enregistré

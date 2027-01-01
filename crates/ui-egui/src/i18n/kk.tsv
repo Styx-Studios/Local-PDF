@@ -1714,6 +1714,10 @@
 	The clipboard couldn't be emptied: {e}	Алмасу буферін босату мүмкін болмады: {e}
 	Only {max} images are pasted at once. Left out: {n}	Бір жолда тек {max} сурет қойылады. Қалдырылғаны: {n}
 	not a file	файл емес
+	Another program is using the clipboard. Try again.	Алмасу буферін басқа бағдарлама пайдаланып жатыр. Қайталап көріңіз.
+	Only images can be pasted on the page	Бетке тек суреттерді қоюға болады
+	not an image	сурет емес
+	Files not pasted: {n}	Қойылмаған файлдар: {n}
 	larger than {n} MB	{n} МБ-тан үлкен
 	Couldn't save {name}: {e}	«{name}» сақталмады: {e}
 	Saved {name}	«{name}» сақталды

@@ -1940,6 +1940,10 @@
 	The clipboard couldn't be emptied: {e}	Utklippstavlen kunne ikke tømmes: {e}
 	Only {max} images are pasted at once. Left out: {n}	Bare {max} bilder limes inn om gangen. Utelatt: {n}
 	not a file	ikke en fil
+	Another program is using the clipboard. Try again.	Et annet program bruker utklippstavlen. Prøv igjen.
+	Only images can be pasted on the page	Bare bilder kan limes inn på siden
+	not an image	ikke et bilde
+	Files not pasted: {n}	Filer som ikke ble limt inn: {n}
 	larger than {n} MB	større enn {n} MB
 	Could not save: {e}	Kunne ikke lagre: {e}
 	Couldn't add {name}: {e}	Kunne ikke legge til {name}: {e}

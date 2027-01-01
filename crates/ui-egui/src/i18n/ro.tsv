@@ -1947,6 +1947,10 @@ comment menu	Edit	Editare
 	The clipboard couldn't be emptied: {e}	Clipboardul nu a putut fi golit: {e}
 	Only {max} images are pasted at once. Left out: {n}	Se lipesc cel mult {max} imagini odată. Omise: {n}
 	not a file	nu este un fișier
+	Another program is using the clipboard. Try again.	Alt program folosește clipboardul. Încercați din nou.
+	Only images can be pasted on the page	Pe pagină se pot lipi doar imagini
+	not an image	nu este o imagine
+	Files not pasted: {n}	Fișiere nelipite: {n}
 	larger than {n} MB	mai mare de {n} MB
 	Could not save: {e}	Nu s-a putut salva: {e}
 	Couldn't add {name}: {e}	Nu s-a putut adăuga {name}: {e}

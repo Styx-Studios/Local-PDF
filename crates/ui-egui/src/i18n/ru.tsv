@@ -1785,6 +1785,10 @@
 	The clipboard couldn't be emptied: {e}	Не удалось очистить буфер обмена: {e}
 	Only {max} images are pasted at once. Left out: {n}	За один раз вставляется не более {max} изображений. Пропущено: {n}
 	not a file	это не файл
+	Another program is using the clipboard. Try again.	Буфер обмена занят другой программой. Повторите попытку.
+	Only images can be pasted on the page	На страницу можно вставлять только изображения
+	not an image	это не изображение
+	Files not pasted: {n}	Не вставлено файлов: {n}
 	larger than {n} MB	больше {n} МБ
 	Couldn't save {name}: {e}	Не удалось сохранить {name}: {e}
 	Saved {name}	Сохранено: {name}

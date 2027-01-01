@@ -1779,6 +1779,10 @@
 	The clipboard couldn't be emptied: {e}	Nie udało się opróżnić schowka: {e}
 	Only {max} images are pasted at once. Left out: {n}	Jednorazowo wklejanych jest najwyżej {max} obrazów. Pominięto: {n}
 	not a file	to nie jest plik
+	Another program is using the clipboard. Try again.	Inny program używa schowka. Spróbuj ponownie.
+	Only images can be pasted on the page	Na stronie można wklejać tylko obrazy
+	not an image	to nie jest obraz
+	Files not pasted: {n}	Niewklejone pliki: {n}
 	larger than {n} MB	większy niż {n} MB
 	Couldn't save {name}: {e}	Nie można zapisać {name}: {e}
 	Saved {name}	Zapisano {name}

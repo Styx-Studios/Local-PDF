@@ -1936,6 +1936,10 @@ comment menu	Edit	Edit
 	The clipboard couldn't be emptied: {e}	Papan klip tidak dapat dikosongkan: {e}
 	Only {max} images are pasted at once. Left out: {n}	Hanya {max} gambar yang ditempel sekaligus. Dilewati: {n}
 	not a file	bukan file
+	Another program is using the clipboard. Try again.	Program lain sedang menggunakan papan klip. Coba lagi.
+	Only images can be pasted on the page	Hanya gambar yang dapat ditempel di halaman
+	not an image	bukan gambar
+	Files not pasted: {n}	File yang tidak ditempel: {n}
 	larger than {n} MB	lebih besar dari {n} MB
 	Could not save: {e}	Tidak dapat menyimpan: {e}
 	Couldn't add {name}: {e}	Tidak dapat menambahkan {name}: {e}

@@ -1706,6 +1706,10 @@
 	The clipboard couldn't be emptied: {e}	A vágólapot nem sikerült kiüríteni: {e}
 	Only {max} images are pasted at once. Left out: {n}	Egyszerre legfeljebb {max} kép illeszthető be. Kihagyva: {n}
 	not a file	nem fájl
+	Another program is using the clipboard. Try again.	Egy másik program használja a vágólapot. Próbálja újra.
+	Only images can be pasted on the page	Az oldalra csak képek illeszthetők be
+	not an image	nem kép
+	Files not pasted: {n}	Be nem illesztett fájlok: {n}
 	larger than {n} MB	nagyobb, mint {n} MB
 	Couldn't save {name}: {e}	{name} mentése nem sikerült: {e}
 	Saved {name}	{name} mentve

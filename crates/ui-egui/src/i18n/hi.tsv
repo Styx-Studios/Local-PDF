@@ -1707,6 +1707,10 @@
 	The clipboard couldn't be emptied: {e}	क्लिपबोर्ड खाली नहीं किया जा सका: {e}
 	Only {max} images are pasted at once. Left out: {n}	एक बार में केवल {max} तस्वीरें पेस्ट होती हैं। छोड़ी गईं: {n}
 	not a file	फ़ाइल नहीं है
+	Another program is using the clipboard. Try again.	कोई दूसरा प्रोग्राम क्लिपबोर्ड का उपयोग कर रहा है। फिर से कोशिश करें।
+	Only images can be pasted on the page	पृष्ठ पर केवल तस्वीरें पेस्ट की जा सकती हैं
+	not an image	तस्वीर नहीं है
+	Files not pasted: {n}	पेस्ट नहीं हुई फ़ाइलें: {n}
 	larger than {n} MB	{n} MB से बड़ी
 	Couldn't save {name}: {e}	{name} सहेजा नहीं जा सका: {e}
 	Saved {name}	{name} सहेजा गया

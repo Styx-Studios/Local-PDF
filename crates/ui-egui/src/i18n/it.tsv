@@ -1791,6 +1791,10 @@
 	The clipboard couldn't be emptied: {e}	Impossibile svuotare gli appunti: {e}
 	Only {max} images are pasted at once. Left out: {n}	Si incollano solo {max} immagini alla volta. Escluse: {n}
 	not a file	non è un file
+	Another program is using the clipboard. Try again.	Un altro programma sta usando gli appunti. Riprova.
+	Only images can be pasted on the page	Nella pagina si possono incollare solo immagini
+	not an image	non è un'immagine
+	Files not pasted: {n}	File non incollati: {n}
 	larger than {n} MB	più grande di {n} MB
 	Couldn't save {name}: {e}	Impossibile salvare {name}: {e}
 	Saved {name}	{name} salvato

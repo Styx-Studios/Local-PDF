@@ -1724,6 +1724,10 @@
 	The clipboard couldn't be emptied: {e}	Leikepöytää ei voitu tyhjentää: {e}
 	Only {max} images are pasted at once. Left out: {n}	Kerralla liitetään enintään {max} kuvaa. Jätettiin pois: {n}
 	not a file	ei ole tiedosto
+	Another program is using the clipboard. Try again.	Toinen ohjelma käyttää leikepöytää. Yritä uudelleen.
+	Only images can be pasted on the page	Sivulle voi liittää vain kuvia
+	not an image	ei ole kuva
+	Files not pasted: {n}	Liittämättä jääneet tiedostot: {n}
 	larger than {n} MB	suurempi kuin {n} Mt
 	Couldn't save {name}: {e}	Tiedoston {name} tallennus epäonnistui: {e}
 	Saved {name}	Tallennettiin {name}

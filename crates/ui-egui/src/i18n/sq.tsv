@@ -449,6 +449,10 @@
 	The clipboard couldn't be emptied: {e}	Kujtesa e fragmenteve nuk u zbraz dot: {e}
 	Only {max} images are pasted at once. Left out: {n}	Ngjiten vetëm {max} imazhe njëherësh. Të lëna jashtë: {n}
 	not a file	nuk është skedar
+	Another program is using the clipboard. Try again.	Një program tjetër po përdor kujtesën e fragmenteve. Provoni përsëri.
+	Only images can be pasted on the page	Në faqe mund të ngjiten vetëm imazhe
+	not an image	nuk është imazh
+	Files not pasted: {n}	Skedarë të pangjitur: {n}
 	larger than {n} MB	më i madh se {n} MB
 	Copy pages	Kopjo faqet
 	Copy selected text	Kopjo tekstin e zgjedhur

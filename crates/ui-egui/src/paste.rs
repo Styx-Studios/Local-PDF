@@ -13,6 +13,7 @@ use std::sync::Arc;
 use egui::{Event, Key, Modifiers};
 
 use crate::create_ui::{Clip, png_from_rgba};
+use crate::system::ClipboardBusy;
 use crate::{LocalPDFApp, doc_keys};
 
 /// The picture files the app takes, by extension.
@@ -21,6 +22,8 @@ pub(crate) const PICTURES: [&str; 10] = ["png", "jpg", "jpeg", "tif", "tiff", "g
 const MAX_FILES: usize = 20;
 /// The largest picture file pasted, in MB.
 const MAX_FILE_MB: u64 = 200;
+/// The clipboard has something, and nothing for the page.
+const ONLY_IMAGES: &str = "Only images can be pasted on the page";
 
 /// What the paste shortcut brought.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -69,7 +72,7 @@ impl LastCopy {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ClipboardCount {
     pub changes: u32,
-    /// Another program has the clipboard open: it can't be emptied.
+    /// Another program has the clipboard open: it can't be read or emptied.
     pub busy: bool,
 }
 
@@ -151,7 +154,8 @@ impl LocalPDFApp {
             self.notify_fmt("To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.", &args);
             return;
         }
-        let found = if came == Came::Picture { picture(ctx) } else { self.clipboard() };
+        let found = if came == Came::Picture { Ok(picture(ctx)) } else { self.clipboard() };
+        let Ok(found) = found.map_err(|busy| self.notify(busy.message())) else { return };
         match found {
             Some(Clip::Image { width, height, rgba }) => match png_from_rgba(width, height, &rgba) {
                 Ok(png) => {
@@ -160,38 +164,54 @@ impl LocalPDFApp {
                 Err(e) => self.notify_fmt("Couldn't read {name}: {e}", &[("name", tl!("Clipboard")), ("e", &e)]),
             },
             Some(Clip::Files(files)) => self.add_picture_files(files),
-            // The clipboard changed since the key was pressed.
-            Some(Clip::Text(_)) => {}
+            // From the menu: the shortcut comes as an event of its own.
+            Some(Clip::Text(_)) => self.notify_tr(ONLY_IMAGES),
             None => self.notify_tr("The clipboard has no image or text"),
         }
     }
 
-    /// Places the pictures among the copied `files` on the current page, each as a step to undo.
+    /// Places the pictures among the copied `files` on the current page, each as a step to undo, and says which files were
+    /// not placed: the first and why, and how many.
     fn add_picture_files(&mut self, files: Vec<PathBuf>) {
-        let mut pictures: Vec<PathBuf> = files.into_iter().filter(|path| is_picture_file(path)).collect();
-        let left_out = pictures.len().saturating_sub(MAX_FILES);
-        pictures.truncate(MAX_FILES);
-        if pictures.is_empty() {
-            self.notify_tr("The clipboard has no image or text");
+        if !files.iter().any(|path| is_picture_file(path)) {
+            self.notify_tr(ONLY_IMAGES);
+            return;
         }
-        for path in pictures {
-            match read_picture(&path) {
-                Ok(bytes) => {
-                    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                    // Why it was refused is on the screen, and the next one would cover it.
-                    if !self.add_image(name, bytes) {
-                        return;
-                    }
-                }
-                Err(e) => {
-                    self.notify_fmt("Couldn't read {name}: {e}", &[("name", &path.display().to_string()), ("e", &e)]);
-                    return;
+        // A document that takes no picture refuses them all for the same reason.
+        if localpdf_engine::commands::command("edit.image").is_some_and(|add| !self.command_enabled(add)) {
+            self.execute("edit.image");
+            return;
+        }
+        let (mut tried, mut left_out) = (0, 0);
+        let mut missed: Vec<(String, String)> = Vec::new();
+        for path in files {
+            let name = path.file_name().map_or_else(|| path.display().to_string(), |name| name.to_string_lossy().into_owned());
+            if !is_picture_file(&path) {
+                missed.push((name, tl!("not an image").to_string()));
+            } else if tried == MAX_FILES {
+                left_out += 1;
+            } else {
+                tried += 1;
+                if let Err(e) = read_picture(&path).and_then(|bytes| self.place_image(name.clone(), bytes)) {
+                    missed.push((name, e));
                 }
             }
         }
+        let mut said = Vec::new();
+        if let Some((name, e)) = missed.first() {
+            // What reads the picture names it too.
+            let e = e.strip_prefix(&format!("{name}: ")).unwrap_or(e);
+            said.push(crate::i18n::fmt(tl!("Couldn't read {name}: {e}"), &[("name", name), ("e", e)]));
+        }
+        if missed.len() > 1 {
+            said.push(crate::i18n::fmt(tl!("Files not pasted: {n}"), &[("n", &missed.len().to_string())]));
+        }
         if left_out > 0 {
-            let args = [("max", MAX_FILES.to_string()), ("n", left_out.to_string())];
-            self.notify_fmt("Only {max} images are pasted at once. Left out: {n}", &args.each_ref().map(|(name, n)| (*name, n.as_str())));
+            let args = [("max", &*MAX_FILES.to_string()), ("n", &*left_out.to_string())];
+            said.push(crate::i18n::fmt(tl!("Only {max} images are pasted at once. Left out: {n}"), &args));
+        }
+        if !said.is_empty() {
+            self.notify(said.join("\n"));
         }
     }
 
@@ -215,11 +235,11 @@ impl LocalPDFApp {
             && match self.last_copy {
                 LastCopy::Count => self.pages_count.is_some() && self.pages_count == self.clipboard_count(),
                 // Copied in this frame, they have yet to take the clipboard.
-                LastCopy::EmptyText => self.pages_copied || (came == Came::Key && self.clipboard().is_none()),
+                LastCopy::EmptyText => self.pages_copied || (came == Came::Key && self.clipboard() == Ok(None)),
                 LastCopy::Unknown => match came {
                     Came::Text => true,
                     Came::Picture => false,
-                    Came::Key => !matches!(self.clipboard(), Some(Clip::Image { .. } | Clip::Files(_))),
+                    Came::Key => !matches!(self.clipboard(), Ok(Some(Clip::Image { .. } | Clip::Files(_)))),
                 },
             }
     }
@@ -233,7 +253,7 @@ impl LocalPDFApp {
             LastCopy::Count => {
                 let before = self.clipboard_count();
                 let emptied = match (&mut self.clipboard_count_override, self.system) {
-                    (Some(count), _) if count.busy => Err("busy".to_string()),
+                    (Some(count), _) if count.busy => Err(ClipboardBusy.message().to_owned()),
                     (Some(count), _) => {
                         count.changes += 1;
                         Ok(())

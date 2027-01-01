@@ -456,6 +456,10 @@
 	The clipboard couldn't be emptied: {e}	Odložišča ni bilo mogoče izprazniti: {e}
 	Only {max} images are pasted at once. Left out: {n}	Naenkrat se prilepi največ {max} slik. Izpuščeno: {n}
 	not a file	ni datoteka
+	Another program is using the clipboard. Try again.	Odložišče uporablja drug program. Poskusite znova.
+	Only images can be pasted on the page	Na stran je mogoče prilepiti samo slike
+	not an image	ni slika
+	Files not pasted: {n}	Neprilepljene datoteke: {n}
 	larger than {n} MB	večje od {n} MB
 	Copy pages	Kopiraj strani
 	Copy selected text	Kopiraj izbrano besedilo

@@ -1991,6 +1991,10 @@ comment menu	Edit	Sửa
 	The clipboard couldn't be emptied: {e}	Không thể xóa trống bảng tạm: {e}
 	Only {max} images are pasted at once. Left out: {n}	Mỗi lần chỉ dán {max} hình ảnh. Bỏ qua: {n}
 	not a file	không phải là tệp
+	Another program is using the clipboard. Try again.	Một chương trình khác đang dùng bảng tạm. Hãy thử lại.
+	Only images can be pasted on the page	Chỉ có thể dán hình ảnh vào trang
+	not an image	không phải là hình ảnh
+	Files not pasted: {n}	Tệp chưa được dán: {n}
 	larger than {n} MB	lớn hơn {n} MB
 	Could not save: {e}	Không thể lưu: {e}
 	Couldn't add {name}: {e}	Không thể thêm {name}: {e}

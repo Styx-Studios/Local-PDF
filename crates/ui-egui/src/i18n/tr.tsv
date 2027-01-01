@@ -1686,6 +1686,10 @@
 	The clipboard couldn't be emptied: {e}	Pano boşaltılamadı: {e}
 	Only {max} images are pasted at once. Left out: {n}	Tek seferde yalnızca {max} resim yapıştırılır. Dışarıda kalan: {n}
 	not a file	dosya değil
+	Another program is using the clipboard. Try again.	Panoyu başka bir program kullanıyor. Yeniden deneyin.
+	Only images can be pasted on the page	Sayfaya yalnızca resim yapıştırılabilir
+	not an image	resim değil
+	Files not pasted: {n}	Yapıştırılmayan dosyalar: {n}
 	larger than {n} MB	{n} MB'den büyük
 	Couldn't save {name}: {e}	{name} kaydedilemedi: {e}
 	Saved {name}	{name} kaydedildi

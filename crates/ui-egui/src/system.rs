@@ -40,22 +40,67 @@ pub(crate) fn updater() -> craft_update::updater::Updater {
     craft_update::updater::Updater::new(&craft_update::suite::LOCALPDF, env!("CARGO_PKG_VERSION"))
 }
 
+/// Another program has the clipboard open, so nobody else can read or change it: it says nothing about what is there.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct ClipboardBusy;
+
+impl ClipboardBusy {
+    pub(crate) fn message(self) -> &'static str {
+        tl!("Another program is using the clipboard. Try again.")
+    }
+}
+
+/// How many more times a busy clipboard is read, and the wait before each. The window waits too, so it is short: `arboard`
+/// itself tries for some 25 ms each time.
+const CLIPBOARD_RETRIES: usize = 3;
+const CLIPBOARD_WAIT: std::time::Duration = std::time::Duration::from_millis(30);
+
+/// What a read of one kind found: nothing of that kind is no error.
+fn found<T>(read: Result<T, arboard::Error>) -> Result<Option<T>, ClipboardBusy> {
+    match read {
+        Ok(there) => Ok(Some(there)),
+        Err(arboard::Error::ClipboardOccupied) => Err(ClipboardBusy),
+        Err(_) => Ok(None),
+    }
+}
+
+fn read(cb: &mut arboard::Clipboard) -> Result<Option<Clip>, ClipboardBusy> {
+    if let Some(img) = found(cb.get_image())? {
+        return Ok(Some(Clip::Image { width: img.width, height: img.height, rgba: img.bytes.into_owned() }));
+    }
+    if let Some(text) = found(cb.get_text())?.filter(|text| !text.trim().is_empty()) {
+        return Ok(Some(Clip::Text(text)));
+    }
+    Ok(found(cb.get().file_list())?.filter(|files| !files.is_empty()).map(Clip::Files))
+}
+
+/// Why the clipboard was not changed.
+fn refusal(e: arboard::Error) -> String {
+    match e {
+        arboard::Error::ClipboardOccupied => ClipboardBusy.message().to_owned(),
+        e => e.to_string(),
+    }
+}
+
 impl System {
     /// An image on the clipboard, or else its text, or else the files copied.
-    pub(crate) fn read_clipboard(self) -> Option<Clip> {
-        let mut cb = arboard::Clipboard::new().ok()?;
-        if let Ok(img) = cb.get_image() {
-            return Some(Clip::Image { width: img.width, height: img.height, rgba: img.bytes.into_owned() });
+    pub(crate) fn read_clipboard(self) -> Result<Option<Clip>, ClipboardBusy> {
+        let Ok(mut cb) = arboard::Clipboard::new() else { return Ok(None) };
+        let mut tries = 0;
+        loop {
+            match read(&mut cb) {
+                Err(ClipboardBusy) if tries < CLIPBOARD_RETRIES => {
+                    tries += 1;
+                    std::thread::sleep(CLIPBOARD_WAIT);
+                }
+                found => return found,
+            }
         }
-        if let Some(text) = cb.get_text().ok().filter(|t| !t.trim().is_empty()) {
-            return Some(Clip::Text(text));
-        }
-        cb.get().file_list().ok().filter(|files| !files.is_empty()).map(Clip::Files)
     }
 
     /// Leaves the clipboard with nothing.
     pub(crate) fn empty_clipboard(self) -> Result<(), String> {
-        arboard::Clipboard::new().and_then(|mut c| c.clear()).map_err(|e| e.to_string())
+        arboard::Clipboard::new().and_then(|mut c| c.clear()).map_err(refusal)
     }
 
     /// How many times the clipboard changed since the person signed in, whichever program did it. Only Windows counts.
@@ -69,14 +114,14 @@ impl System {
     /// Puts a picture on the clipboard.
     pub(crate) fn copy_image(self, width: u32, height: u32, rgba: &[u8]) -> Result<(), String> {
         let img = arboard::ImageData { width: width as usize, height: height as usize, bytes: std::borrow::Cow::Borrowed(rgba) };
-        arboard::Clipboard::new().and_then(|mut c| c.set_image(img)).map_err(|e| e.to_string())
+        arboard::Clipboard::new().and_then(|mut c| c.set_image(img)).map_err(refusal)
     }
 
     /// Puts `bytes` on the clipboard as a file called `name`, kept in the app's own clipboard folder.
     pub(crate) fn copy_file(self, name: &str, bytes: &[u8]) -> Result<(), String> {
         let dir = crate::image_pick::clipboard_dir().ok_or("there is no folder for the copied file")?;
         let path = crate::image_pick::write_clipboard_file(&dir, name, bytes)?;
-        arboard::Clipboard::new().and_then(|mut c| c.set().file_list(&[path])).map_err(|e| e.to_string())
+        arboard::Clipboard::new().and_then(|mut c| c.set().file_list(&[path])).map_err(refusal)
     }
 
     /// Shows a native file dialog. On macOS the call itself shows it, so it is made on the main thread; the future only

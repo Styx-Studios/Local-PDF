@@ -1796,6 +1796,10 @@ action wizard	Start	Iniciar
 	The clipboard couldn't be emptied: {e}	No se pudo vaciar el portapapeles: {e}
 	Only {max} images are pasted at once. Left out: {n}	Solo se pegan {max} imágenes a la vez. Omitidas: {n}
 	not a file	no es un archivo
+	Another program is using the clipboard. Try again.	Otro programa está usando el portapapeles. Inténtelo de nuevo.
+	Only images can be pasted on the page	En la página solo se pueden pegar imágenes
+	not an image	no es una imagen
+	Files not pasted: {n}	Archivos no pegados: {n}
 	larger than {n} MB	más de {n} MB
 	Couldn't save {name}: {e}	No se pudo guardar {name}: {e}
 	Saved {name}	{name} guardado

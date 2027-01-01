@@ -1839,6 +1839,10 @@ key	Space	Mezerník
 	The clipboard couldn't be emptied: {e}	Schránku se nepodařilo vyprázdnit: {e}
 	Only {max} images are pasted at once. Left out: {n}	Najednou se vloží nejvýše {max} obrázků. Vynecháno: {n}
 	not a file	není to soubor
+	Another program is using the clipboard. Try again.	Schránku používá jiný program. Zkuste to znovu.
+	Only images can be pasted on the page	Na stránku lze vložit jen obrázky
+	not an image	není to obrázek
+	Files not pasted: {n}	Nevložené soubory: {n}
 	larger than {n} MB	větší než {n} MB
 	Couldn't save {name}: {e}	{name} nelze uložit: {e}
 	Saved {name}	Uloženo: {name}

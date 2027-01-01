@@ -1798,6 +1798,10 @@ action wizard	Start	شروع
 	The clipboard couldn't be emptied: {e}	بریده‌دان خالی نشد: {e}
 	Only {max} images are pasted at once. Left out: {n}	هر بار فقط {max} تصویر چسبانده می‌شود. کنار گذاشته‌شده: {n}
 	not a file	پرونده نیست
+	Another program is using the clipboard. Try again.	برنامهٔ دیگری از بریده‌دان استفاده می‌کند. دوباره تلاش کنید.
+	Only images can be pasted on the page	فقط تصویر را می‌توان در صفحه چسباند
+	not an image	تصویر نیست
+	Files not pasted: {n}	پرونده‌های چسبانده‌نشده: {n}
 	larger than {n} MB	بزرگ‌تر از {n} مگابایت
 	Couldn't save {name}: {e}	ذخیره {name} ممکن نشد: {e}
 	Saved {name}	{name} ذخیره شد

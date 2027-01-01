@@ -49,6 +49,19 @@ impl LocalPDFApp {
     pub fn apply_edit(&mut self, edit: Edit) -> bool {
         let Some((i, id)) = self.active_ids() else { return false };
         let label = edit.label();
+        let applied = self.try_edit(i, id, edit);
+        if let Err(e) = &applied {
+            self.edit_failed(&label, e);
+        }
+        applied.is_ok()
+    }
+
+    pub(crate) fn edit_failed(&mut self, label: &localpdf_engine::Label, e: &str) {
+        self.notify_fmt("{label} failed: {e}", &[("label", &crate::i18n::edit_label(label)), ("e", e)]);
+    }
+
+    /// Applies `edit` to document `id`, in tab `i`. What went wrong is for the caller to say.
+    pub(crate) fn try_edit(&mut self, i: usize, id: localpdf_engine::DocId, edit: Edit) -> Result<(), String> {
         let (form_before, page_count_before, had_xfa) = if let Some(d) = self.session.get(id) {
             (Some(std::sync::Arc::clone(&d.form)), d.info.pages.len(), d.xfa.is_some())
         } else {
@@ -56,7 +69,7 @@ impl LocalPDFApp {
         };
         match self.session.apply(id, edit.clone()) {
             Ok(()) => {
-                let Some(doc) = self.session.get(id) else { return true };
+                let Some(doc) = self.session.get(id) else { return Ok(()) };
                 let info = &doc.info;
                 let view = &mut self.views[i];
                 view.applied_editor = None;
@@ -186,7 +199,7 @@ impl LocalPDFApp {
                 }
                 let out = self.session.take_js_output(id);
                 self.handle_js(id, out);
-                true
+                Ok(())
             }
             Err(e) => {
                 if let Some(view) = self.views.get_mut(i) {
@@ -202,9 +215,7 @@ impl LocalPDFApp {
                         view.pending_text_open = None;
                     }
                 }
-                let message = if matches!(edit, Edit::MoveObjects { .. }) { crate::object_ui::move_error(&e) } else { e.to_string() };
-                self.notify_fmt("{label} failed: {e}", &[("label", &crate::i18n::edit_label(&label)), ("e", &message)]);
-                false
+                Err(if matches!(edit, Edit::MoveObjects { .. }) { crate::object_ui::move_error(&e) } else { e.to_string() })
             }
         }
     }

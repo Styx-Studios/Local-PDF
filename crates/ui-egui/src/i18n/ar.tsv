@@ -1784,6 +1784,10 @@
 	The clipboard couldn't be emptied: {e}	تعذّر إفراغ الحافظة: {e}
 	Only {max} images are pasted at once. Left out: {n}	يتم لصق {max} صورة فقط في المرة الواحدة. لم يُلصق: {n}
 	not a file	ليس ملفًا
+	Another program is using the clipboard. Try again.	يستخدم برنامج آخر الحافظة. حاول مرة أخرى.
+	Only images can be pasted on the page	يمكن لصق الصور فقط في الصفحة
+	not an image	ليس صورة
+	Files not pasted: {n}	الملفات التي لم تُلصق: {n}
 	larger than {n} MB	أكبر من {n} ميغابايت
 	Couldn't save {name}: {e}	تعذّر حفظ {name}: {e}
 	Saved {name}	تم حفظ {name}

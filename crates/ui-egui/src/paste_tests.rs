@@ -11,6 +11,8 @@ type App = Harness<'static, LocalPDFApp>;
 
 const CTRL: Modifiers = Modifiers { ctrl: true, command: true, ..Modifiers::NONE };
 const NOTHING: &str = "The clipboard has no image or text";
+const ONLY_IMAGES: &str = "Only images can be pasted on the page";
+const BUSY: &str = "Another program is using the clipboard. Try again.";
 const NEWER: &str = "Something else was copied after the pages. “Paste after” still pastes them.";
 const WHERE: &str = "To paste the copied pages, open “Organize pages” or use “Paste after” on a page thumbnail.";
 
@@ -113,11 +115,35 @@ fn of_the_copied_files_only_the_pictures_are_placed() {
     let mut h = open();
     h.state_mut().clipboard_override = Some(Clip::Files(vec![notes.clone(), picture_file("one.png"), picture_file("two.png")]));
     press(&mut h, Key::V, CTRL);
-    assert_eq!(added(&h), 2);
+    assert_eq!((added(&h), notice(&h)), (2, Some("Couldn't read notes.txt: not an image")));
     let mut h = open();
     h.state_mut().clipboard_override = Some(Clip::Files(vec![notes]));
     press(&mut h, Key::V, CTRL);
-    assert_eq!((added(&h), notice(&h)), (0, Some(NOTHING)));
+    assert_eq!((added(&h), notice(&h)), (0, Some(ONLY_IMAGES)));
+}
+
+/// Edit ▸ Paste is enabled with a text copied too, and a text has no place on the page.
+#[test]
+fn the_paste_of_the_edit_menu_says_when_a_text_was_copied() {
+    let mut h = open();
+    h.state_mut().clipboard_override = Some(Clip::Text("hello".into()));
+    let ctx = h.ctx.clone();
+    h.state_mut().run_menu_command(&ctx, &craft_menu::CommandRef::new(crate::menus::PASTE));
+    h.run_steps(3);
+    assert_eq!((added(&h), notice(&h)), (0, Some(ONLY_IMAGES)));
+}
+
+/// A clipboard another program holds open is not an empty one.
+#[test]
+fn a_busy_clipboard_is_not_said_to_be_empty() {
+    let mut h = open();
+    h.state_mut().clipboard_override = Some(Clip::Files(vec![picture_file("shot.png")]));
+    h.state_mut().clipboard_count_override = Some(ClipboardCount { changes: 1, busy: true });
+    press(&mut h, Key::V, CTRL);
+    assert_eq!((added(&h), notice(&h)), (0, Some(BUSY)));
+    h.state_mut().toast = None;
+    h.state_mut().create_from_clipboard();
+    assert_eq!((h.state().views.len(), notice(&h)), (1, Some(BUSY)), "Create a PDF from the clipboard");
 }
 
 #[test]
@@ -132,9 +158,25 @@ fn a_copied_file_that_is_gone_or_is_no_picture_inside_says_so() {
         h.state_mut().toast = None;
         h.state_mut().clipboard_override = Some(Clip::Files(vec![path.clone(), picture_file("after.png")]));
         press(&mut h, Key::V, CTRL);
-        assert_eq!(added(&h), 0, "{}: it stops there", path.display());
-        assert!(notice(&h).is_some_and(|text| text != NOTHING), "{}: {:?}", path.display(), notice(&h));
+        assert_eq!(added(&h), 1, "{}: the next one is placed", path.display());
+        let name = path.file_name().unwrap().to_string_lossy();
+        let said = notice(&h).unwrap_or_default();
+        assert!(said.starts_with(&format!("Couldn't read {name}: ")) && !said.contains('\n'), "{said}");
     }
+}
+
+#[test]
+fn of_many_files_not_placed_the_first_is_named_and_all_are_counted() {
+    let dir = crate::test_temp::temp_dir();
+    let broken = dir.join("broken.png");
+    std::fs::write(&broken, "text").unwrap();
+    let files = vec![picture_file("one.png"), broken, dir.join("notes.txt"), picture_file("two.png"), dir.join("gone.png")];
+    let mut h = open();
+    h.state_mut().clipboard_override = Some(Clip::Files(files));
+    press(&mut h, Key::V, CTRL);
+    assert_eq!(added(&h), 2);
+    let said = notice(&h).unwrap_or_default();
+    assert!(said.starts_with("Couldn't read broken.png: use a PNG") && said.ends_with("\nFiles not pasted: 3"), "{said}");
 }
 
 #[test]
@@ -290,7 +332,7 @@ fn a_clipboard_that_cannot_be_emptied_is_said_when_copying() {
     h.state_mut().clipboard_override = Some(Clip::Text("before".into()));
     h.state_mut().clipboard_count_override = Some(ClipboardCount { changes: 7, busy: true });
     assert!(h.state_mut().execute("page.copy"));
-    assert_eq!(notice(&h), Some("Copied 1 page\nThe clipboard couldn't be emptied: busy"));
+    assert_eq!(notice(&h), Some(format!("Copied 1 page\nThe clipboard couldn't be emptied: {BUSY}").as_str()));
     h.event(Event::Paste("before".into()));
     h.run_steps(3);
     assert_eq!(pages(&h), 2);

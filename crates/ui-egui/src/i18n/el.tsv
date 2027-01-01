@@ -2106,6 +2106,10 @@
 	The clipboard couldn't be emptied: {e}	Δεν ήταν δυνατό το άδειασμα του προχείρου: {e}
 	Only {max} images are pasted at once. Left out: {n}	Επικολλώνται μόνο {max} εικόνες τη φορά. Παραλείφθηκαν: {n}
 	not a file	δεν είναι αρχείο
+	Another program is using the clipboard. Try again.	Ένα άλλο πρόγραμμα χρησιμοποιεί το πρόχειρο. Δοκιμάστε ξανά.
+	Only images can be pasted on the page	Στη σελίδα επικολλώνται μόνο εικόνες
+	not an image	δεν είναι εικόνα
+	Files not pasted: {n}	Αρχεία που δεν επικολλήθηκαν: {n}
 	larger than {n} MB	μεγαλύτερο από {n} MB
 	Couldn't save {name}: {e}	Δεν ήταν δυνατή η αποθήκευση του {name}: {e}
 	Saved {name}	Αποθηκεύτηκε το {name}

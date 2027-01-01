@@ -1707,6 +1707,10 @@
 	The clipboard couldn't be emptied: {e}	클립보드를 비울 수 없습니다: {e}
 	Only {max} images are pasted at once. Left out: {n}	한 번에 이미지 {max}개까지만 붙여넣습니다. 제외됨: {n}
 	not a file	파일이 아닙니다
+	Another program is using the clipboard. Try again.	다른 프로그램이 클립보드를 사용하고 있습니다. 다시 시도하세요.
+	Only images can be pasted on the page	페이지에는 이미지만 붙여넣을 수 있습니다
+	not an image	이미지가 아닙니다
+	Files not pasted: {n}	붙여넣지 못한 파일: {n}
 	larger than {n} MB	{n} MB보다 큽니다
 	Couldn't save {name}: {e}	{name}을(를) 저장할 수 없습니다: {e}
 	Saved {name}	{name}을(를) 저장했습니다

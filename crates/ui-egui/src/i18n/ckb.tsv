@@ -1749,6 +1749,10 @@
 	The clipboard couldn't be emptied: {e}	نەتوانرا کلیپبۆرد بەتاڵ بکرێت: {e}
 	Only {max} images are pasted at once. Left out: {n}	هەر جارێک تەنها {max} وێنە دەلکێنرێت. لێدەرکراو: {n}
 	not a file	فایل نییە
+	Another program is using the clipboard. Try again.	بەرنامەیەکی تر کلیپبۆرد بەکاردەهێنێت. دووبارە هەوڵ بدەرەوە.
+	Only images can be pasted on the page	تەنها وێنە دەتوانرێت لەسەر پەڕەکە بلکێنرێت
+	not an image	وێنە نییە
+	Files not pasted: {n}	فایلە نەلکێنراوەکان: {n}
 	larger than {n} MB	گەورەترە لە {n} مێگابایت
 	Couldn't save {name}: {e}	نەتوانرا {name} پاشەکەوت بکرێت: {e}
 	Saved {name}	{name} پاشەکەوتکرا

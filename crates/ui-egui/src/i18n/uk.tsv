@@ -1782,6 +1782,10 @@
 	The clipboard couldn't be emptied: {e}	Не вдалося очистити буфер обміну: {e}
 	Only {max} images are pasted at once. Left out: {n}	За один раз вставляється не більше {max} зображень. Пропущено: {n}
 	not a file	це не файл
+	Another program is using the clipboard. Try again.	Буфер обміну використовує інша програма. Спробуйте ще раз.
+	Only images can be pasted on the page	На сторінку можна вставляти лише зображення
+	not an image	це не зображення
+	Files not pasted: {n}	Не вставлено файлів: {n}
 	larger than {n} MB	більше {n} МБ
 	Couldn't save {name}: {e}	Не вдалося зберегти {name}: {e}
 	Saved {name}	Збережено {name}

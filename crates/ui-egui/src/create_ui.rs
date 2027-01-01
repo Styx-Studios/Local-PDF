@@ -4,6 +4,7 @@
 use std::sync::Arc;
 
 use crate::LocalPDFApp;
+use crate::system::ClipboardBusy;
 use crate::widgets;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -108,8 +109,9 @@ impl LocalPDFApp {
     /// the clipboard, as Acrobat does.
     pub(crate) fn create_from_clipboard(&mut self) {
         match self.clipboard() {
-            Some(Clip::Files(_)) | None => self.notify_tr("The clipboard has no image or text"),
-            Some(c) => {
+            Err(busy) => self.notify(busy.message()),
+            Ok(Some(Clip::Files(_)) | None) => self.notify_tr("The clipboard has no image or text"),
+            Ok(Some(c)) => {
                 if let Err(e) = self.create_from_clip(c) {
                     self.notify_fmt("Couldn't create a PDF: {e}", &[("e", &e.to_string())]);
                 }
@@ -118,8 +120,15 @@ impl LocalPDFApp {
     }
 
     /// What the clipboard holds: `clipboard_override` (tests), else that of the person at the window.
-    pub(crate) fn clipboard(&self) -> Option<Clip> {
-        self.clipboard_override.clone().or_else(|| self.system?.read_clipboard())
+    pub(crate) fn clipboard(&self) -> Result<Option<Clip>, ClipboardBusy> {
+        if self.clipboard_count_override.is_some_and(|count| count.busy) {
+            return Err(ClipboardBusy);
+        }
+        match (&self.clipboard_override, self.system) {
+            (Some(clip), _) => Ok(Some(clip.clone())),
+            (None, Some(system)) => system.read_clipboard(),
+            (None, None) => Ok(None),
+        }
     }
 
     /// Create a new document from clipboard contents.

@@ -1743,6 +1743,10 @@ action wizard	Start	Inicia
 	The clipboard couldn't be emptied: {e}	No s'ha pogut buidar el porta-retalls: {e}
 	Only {max} images are pasted at once. Left out: {n}	Només s'enganxen {max} imatges alhora. Omeses: {n}
 	not a file	no és un fitxer
+	Another program is using the clipboard. Try again.	Un altre programa està fent servir el porta-retalls. Torneu-ho a provar.
+	Only images can be pasted on the page	Només es poden enganxar imatges a la pàgina
+	not an image	no és una imatge
+	Files not pasted: {n}	Fitxers no enganxats: {n}
 	larger than {n} MB	més gran de {n} MB
 	Couldn't save {name}: {e}	No s'ha pogut desar {name}: {e}
 	Saved {name}	S'ha desat {name}

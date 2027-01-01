@@ -1705,6 +1705,10 @@ action wizard	Start	ప్రారంభించు
 	The clipboard couldn't be emptied: {e}	క్లిప్‌బోర్డ్‌ను ఖాళీ చేయడం సాధ్యం కాలేదు: {e}
 	Only {max} images are pasted at once. Left out: {n}	ఒకేసారి {max} చిత్రాలు మాత్రమే అతికించబడతాయి. వదిలేసినవి: {n}
 	not a file	ఫైల్ కాదు
+	Another program is using the clipboard. Try again.	మరో ప్రోగ్రామ్ క్లిప్‌బోర్డ్‌ను ఉపయోగిస్తోంది. మళ్లీ ప్రయత్నించండి.
+	Only images can be pasted on the page	పేజీలో చిత్రాలను మాత్రమే అతికించవచ్చు
+	not an image	చిత్రం కాదు
+	Files not pasted: {n}	అతికించని ఫైల్‌లు: {n}
 	larger than {n} MB	{n} MB కంటే పెద్దది
 	Couldn't save {name}: {e}	{name}ను సేవ్ చేయడం సాధ్యం కాలేదు: {e}
 	Saved {name}	{name} సేవ్ చేయబడింది

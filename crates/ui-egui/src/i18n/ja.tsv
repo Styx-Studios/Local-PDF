@@ -1795,6 +1795,10 @@
 	The clipboard couldn't be emptied: {e}	クリップボードを空にできませんでした: {e}
 	Only {max} images are pasted at once. Left out: {n}	一度に貼り付けられる画像は {max} 個までです。除外: {n}
 	not a file	ファイルではありません
+	Another program is using the clipboard. Try again.	別のプログラムがクリップボードを使用しています。もう一度お試しください。
+	Only images can be pasted on the page	ページに貼り付けられるのは画像だけです
+	not an image	画像ではありません
+	Files not pasted: {n}	貼り付けられなかったファイル: {n}
 	larger than {n} MB	{n} MB を超えています
 	Couldn't save {name}: {e}	{name} を保存できませんでした: {e}
 	Saved {name}	{name} を保存しました

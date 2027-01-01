@@ -1737,6 +1737,10 @@
 	The clipboard couldn't be emptied: {e}	Клипбордът не можа да бъде изпразнен: {e}
 	Only {max} images are pasted at once. Left out: {n}	Наведнъж се поставят само {max} изображения. Пропуснати: {n}
 	not a file	не е файл
+	Another program is using the clipboard. Try again.	Друга програма използва клипборда. Опитайте отново.
+	Only images can be pasted on the page	На страницата могат да се поставят само изображения
+	not an image	не е изображение
+	Files not pasted: {n}	Непоставени файлове: {n}
 	larger than {n} MB	по-голям от {n} MB
 	Couldn't save {name}: {e}	{name} не можа да бъде записан: {e}
 	Saved {name}	Записан: {name}

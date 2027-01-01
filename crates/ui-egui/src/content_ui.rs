@@ -882,16 +882,26 @@ impl crate::LocalPDFApp {
     /// Place image `bytes` in the middle of the current page and select it. `false` when it was refused, which the person
     /// has been told.
     pub fn add_image(&mut self, name: String, bytes: Vec<u8>) -> bool {
-        let Some((i, id)) = self.active_ids() else { return false };
+        if self.active.is_none() {
+            return false;
+        }
+        let placed = self.place_image(name, bytes);
+        if let Err(e) = &placed {
+            self.edit_failed(&localpdf_engine::Label::of("Add image"), e);
+        }
+        placed.is_ok()
+    }
+
+    /// [`Self::add_image`], which leaves what went wrong for the caller to say.
+    pub(crate) fn place_image(&mut self, name: String, bytes: Vec<u8>) -> Result<(), String> {
+        let Some((i, id)) = self.active_ids() else { return Ok(()) };
         let page = self.views[i].current;
         let before = self.session.get(id).map_or(0, |d| d.added().iter().filter(|a| a.page == page).count());
-        let placed = self.apply_edit(Edit::AddImage { page, rect: None, name, bytes: std::sync::Arc::new(bytes) });
-        if placed {
-            self.views[i].content.select_added = Some((page, before));
-            self.left = crate::LeftPanel::Tool("edit");
-            self.left_open = true;
-        }
-        placed
+        self.try_edit(i, id, Edit::AddImage { page, rect: None, name, bytes: std::sync::Arc::new(bytes) })?;
+        self.views[i].content.select_added = Some((page, before));
+        self.left = crate::LeftPanel::Tool("edit");
+        self.left_open = true;
+        Ok(())
     }
 }
 

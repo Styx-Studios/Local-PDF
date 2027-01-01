@@ -2003,6 +2003,10 @@ comment menu	Edit	Redaguoti
 	The clipboard couldn't be emptied: {e}	Nepavyko ištuštinti iškarpinės: {e}
 	Only {max} images are pasted at once. Left out: {n}	Vienu metu įdedama ne daugiau kaip {max} paveikslėlių. Praleista: {n}
 	not a file	ne failas
+	Another program is using the clipboard. Try again.	Iškarpinę naudoja kita programa. Bandykite dar kartą.
+	Only images can be pasted on the page	Į puslapį galima įdėti tik paveikslėlius
+	not an image	ne paveikslėlis
+	Files not pasted: {n}	Neįdėti failai: {n}
 	larger than {n} MB	didesnis nei {n} MB
 	Could not save: {e}	Nepavyko įrašyti: {e}
 	Couldn't add {name}: {e}	Nepavyko pridėti {name}: {e}

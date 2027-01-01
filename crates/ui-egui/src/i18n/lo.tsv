@@ -1758,6 +1758,10 @@
 	The clipboard couldn't be emptied: {e}	ບໍ່ສາມາດລ້າງຄລິບບອດໄດ້: {e}
 	Only {max} images are pasted at once. Left out: {n}	ວາງໄດ້ພຽງ {max} ຮູບພາບຕໍ່ຄັ້ງ. ບໍ່ໄດ້ວາງ: {n}
 	not a file	ບໍ່ແມ່ນໄຟລ໌
+	Another program is using the clipboard. Try again.	ໂປຣແກຣມອື່ນກຳລັງໃຊ້ຄລິບບອດຢູ່. ກະລຸນາລອງໃໝ່.
+	Only images can be pasted on the page	ວາງໃສ່ໜ້າໄດ້ສະເພາະຮູບພາບ
+	not an image	ບໍ່ແມ່ນຮູບພາບ
+	Files not pasted: {n}	ໄຟລ໌ທີ່ບໍ່ໄດ້ວາງ: {n}
 	larger than {n} MB	ໃຫຍ່ກວ່າ {n} MB
 	Couldn't save {name}: {e}	ບໍ່ສາມາດບັນທຶກ {name} ໄດ້: {e}
 	Saved {name}	ບັນທຶກ {name} ແລ້ວ

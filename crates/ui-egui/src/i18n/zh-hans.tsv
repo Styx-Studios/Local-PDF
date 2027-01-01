@@ -1744,6 +1744,10 @@
 	The clipboard couldn't be emptied: {e}	无法清空剪贴板：{e}
 	Only {max} images are pasted at once. Left out: {n}	一次最多粘贴 {max} 张图像。未粘贴：{n}
 	not a file	不是文件
+	Another program is using the clipboard. Try again.	另一个程序正在使用剪贴板。请重试。
+	Only images can be pasted on the page	页面上只能粘贴图像
+	not an image	不是图像
+	Files not pasted: {n}	未粘贴的文件：{n}
 	larger than {n} MB	大于 {n} MB
 	Couldn't save {name}: {e}	无法保存{name}：{e}
 	Saved {name}	已保存{name}
