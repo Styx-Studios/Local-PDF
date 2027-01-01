@@ -130,6 +130,9 @@ printers (`crates/automation` and `craft-print`).
   What a menu item stands for (Edit ▸ Copy, Delete…) is pressed once the menu has closed (`chosen_keys` in `menus.rs`): in
   the frame of the click the menu still has the keys. A text field keeps the focus while the menu bar is in use, `Esc`
   included, and hears no key while a menu is open.
+- **What is being typed is known by its page's number**, so it goes into the document (`commit_typing`) before anything that
+  could move it or read without it: every command of the menus but those of `leaves_typing`, every edit that reaches past one
+  page (`apply_edit`), undo and redo, and every reader of the document's bytes. Refused, the command doesn't run.
 - **`Esc` ends an edit on the page and keeps the text**, as a click outside does; undo gives it up. A form field is the
   exception: `Esc` there goes back to its value.
 - **Undo in a text field** (`field_undo.rs`): a button that writes in a field calls `TextEditState::record_edit`; every

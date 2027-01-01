@@ -2562,6 +2562,12 @@ impl LocalPDFApp {
     pub(crate) fn add_open_documents(&mut self, tabs: &[usize]) {
         let mut incoming = Vec::new();
         for &i in tabs {
+            let (active, id) = (self.active, self.views.get(i).map(|v| v.id));
+            // Refused, it is shown in its tab.
+            if id.is_some_and(|id| !self.commit_typing_in(id)) {
+                return;
+            }
+            self.active = active;
             let Some(doc) = self.views.get(i).and_then(|v| self.session.get(v.id)) else { continue };
             if self.combine_draft.iter().any(|f| f.open_doc == Some(doc.id)) {
                 continue;

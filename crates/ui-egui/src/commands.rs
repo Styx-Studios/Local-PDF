@@ -342,7 +342,7 @@ impl LocalPDFApp {
             }
             "form.flatten" => {
                 // Flatten what's typed in a field too (#166); a refused value flattens nothing.
-                if self.commit_form_typing() {
+                if self.commit_typing() {
                     self.apply_edit(Edit::Flatten { comments: false, fields: true });
                 }
             }
@@ -764,16 +764,30 @@ impl LocalPDFApp {
         }
     }
 
-    /// Run a registry command from its shortcut or a menu, which share this path.
-    pub(crate) fn dispatch_command(&mut self, ctx: &egui::Context, id: &'static str) {
+    /// Run a registry command from its shortcut.
+    fn dispatch_command(&mut self, ctx: &egui::Context, id: &'static str) {
+        self.dispatch(ctx, id, false);
+    }
+
+    /// Run a registry command chosen in a menu: as from its shortcut, once what is being typed is in the document.
+    pub(crate) fn dispatch_from_menu(&mut self, ctx: &egui::Context, id: &'static str) {
+        self.dispatch(ctx, id, true);
+    }
+
+    fn dispatch(&mut self, ctx: &egui::Context, id: &'static str, menu: bool) {
         let active = self.active_ids();
         let form_typing = active.and_then(|(i, _)| self.views.get(i)).is_some_and(|v| v.forms.focus.is_some());
         if form_typing {
             // A form field has the keyboard: let it take this frame's typing (and Escape) first,
             // so ⌘S saves what's on screen (#166). Runs next frame, for this document only.
-            self.deferred_commands.push((id, active.map(|(_, id)| id)));
+            self.deferred_commands.push(crate::Deferred { command: id, document: active.map(|(_, id)| id), menu });
             ctx.request_repaint();
-        } else if id == "file.close" && active.is_none() && crate::commands::mac_shortcuts(ctx) {
+            return;
+        }
+        if menu && !self.typing_lets_run(id) {
+            return;
+        }
+        if id == "file.close" && active.is_none() && crate::commands::mac_shortcuts(ctx) {
             // macOS ⌘W closes the last window when no document tabs remain (#869). Route through
             // the normal viewport-close path (and its quit guard), not the disabled document-only
             // `file.close` command.

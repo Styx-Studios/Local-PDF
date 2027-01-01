@@ -963,10 +963,12 @@ impl DocView {
         let last = self.page_count.saturating_sub(1);
         self.current = self.current.min(last);
         self.selected.retain(|p| *p <= last);
-        // Text being typed on a page that no longer exists goes with the page.
-        if self.content.draft.as_ref().is_some_and(|d| d.page > last || self.page_count == 0) {
-            self.content.draft = None;
-        }
+        // What is being typed went into the document before its pages changed (`finish_typing_before`). Were a page to go
+        // all the same, its text goes with it.
+        let gone = |page: usize| page > last || info.pages.is_empty();
+        self.content.draft.take_if(|d| gone(d.page));
+        self.fill_text.take_if(|t| gone(t.page));
+        self.line_editor.take_if(|ed| gone(ed.page));
         if self.select_anchor.is_some_and(|a| a > last) {
             self.select_anchor = None;
         }
@@ -978,6 +980,13 @@ impl DocView {
         self.panel_drag = None;
         self.org_drag = None;
         self.reset_coarse_state();
+    }
+
+    /// The pages are about to change places: a paragraph open and not changed closes, and nothing added to a page stays
+    /// selected, or the next Delete would be for what took its place.
+    pub(crate) fn forget_places(&mut self) {
+        self.line_editor = None;
+        (self.content.selected, self.content.select_added) = (None, None);
     }
 
     /// The document was replaced by a newer version of its file (#431). The reader's place

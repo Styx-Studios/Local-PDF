@@ -610,6 +610,15 @@ pub struct RecentFile {
     pub size: usize,
 }
 
+/// A command chosen while a form field had the keyboard: the field takes that frame's typing first.
+struct Deferred {
+    command: &'static str,
+    /// The document it was for.
+    document: Option<DocId>,
+    /// From a menu, whose commands finish what is being typed.
+    menu: bool,
+}
+
 pub struct LocalPDFApp {
     /// Tools side and pane widths; which panes are open is `left_open` and `right`.
     pub side_panels: side_panels::SidePanels,
@@ -910,7 +919,7 @@ pub struct LocalPDFApp {
     allow_quit: bool,
     /// Shortcuts pressed while a text field had the keyboard, run on the next frame (see
     /// `registry_shortcuts`).
-    deferred_commands: Vec<(&'static str, Option<DocId>)>,
+    deferred_commands: Vec<Deferred>,
     /// The native menu bar (macOS), while it is installed; the in-window bar shows otherwise.
     pub(crate) native_menu: Option<craft_menu::NativeMenu>,
     pub(crate) menu_keys: menus::MenuKeys,
@@ -3639,10 +3648,10 @@ impl eframe::App for LocalPDFApp {
         // A field that refused its value this frame keeps the shortcut from saving or printing
         // behind the user's back; so does a save prompt opened since.
         if self.process_pending_edits() && self.close_request.is_none() {
-            for (id, doc) in deferred {
+            for Deferred { command, document, menu } in deferred {
                 // Only in the document the shortcut was pressed in.
-                if self.active_ids().map(|(_, active)| active) == doc {
-                    self.execute(id);
+                if self.active_ids().map(|(_, active)| active) == document && (!menu || self.typing_lets_run(command)) {
+                    self.execute(command);
                 }
             }
         }

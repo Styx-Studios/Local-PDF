@@ -48,12 +48,27 @@ impl LocalPDFApp {
     /// Apply an edit to the active document. Returns `true` on success; failures are shown.
     pub fn apply_edit(&mut self, edit: Edit) -> bool {
         let Some((i, id)) = self.active_ids() else { return false };
+        // Text that can't be drawn can't be finished, and goes with its page when that is deleted.
+        let goes = self.views.get_mut(i).and_then(|v| {
+            let Edit::DeletePages { pages } = &edit else { return None };
+            v.content.blocked()?;
+            v.content.draft.take_if(|draft| pages.contains(&draft.page))
+        });
         let label = edit.label();
-        let applied = self.try_edit(i, id, edit);
-        if let Err(e) = &applied {
-            self.edit_failed(&label, e);
+        let applied = self.finish_typing_before(id, &edit) && {
+            let applied = self.try_edit(i, id, edit);
+            if let Err(e) = &applied {
+                self.edit_failed(&label, e);
+            }
+            applied.is_ok()
+        };
+        if !applied
+            && goes.is_some()
+            && let Some(view) = self.views.get_mut(i)
+        {
+            view.content.draft = goes;
         }
-        applied.is_ok()
+        applied
     }
 
     pub(crate) fn edit_failed(&mut self, label: &localpdf_engine::Label, e: &str) {
@@ -246,6 +261,19 @@ impl LocalPDFApp {
 
     fn history_step(&mut self, undo: bool) {
         let Some((i, id)) = self.active_ids() else { return };
+        // A text being typed again is known by its place among the others, which the step may change. Finished, it is the
+        // step that Undo takes back.
+        if !self.commit_typing() {
+            return;
+        }
+        let whole = self.session.get(id).is_some_and(|doc| if undo { doc.undoes_whole_document() } else { doc.redoes_whole_document() });
+        if whole && !self.commit_page_drafts() {
+            return;
+        }
+        if whole {
+            self.views[i].forget_places();
+        }
+        self.views[i].line_editor = None;
         let result = if undo { self.session.undo(id) } else { self.session.redo(id) };
         match result {
             Ok(label) => {
@@ -412,7 +440,7 @@ impl LocalPDFApp {
     /// deletes them (one page always stays). As any copy, it takes the place of what was on the clipboard.
     pub fn copy_pages(&mut self, cut: bool) {
         // What's typed in a form field is part of the document (#166).
-        if !self.commit_form_typing() {
+        if !self.commit_typing() {
             return;
         }
         let Some((i, id)) = self.active_ids() else { return };
@@ -463,14 +491,12 @@ impl LocalPDFApp {
 
     /// Make the active document say what its form shows (#166): apply an edit still queued on
     /// its tab, then commit the text in a field's open editor, which otherwise commits only on
-    /// Enter, Tab or clicking away (the editor closes, as clicking away would). Run before
-    /// anything reads the document: Save, Print, Export, Optimize, Sign, Extract, Split, Copy
-    /// pages and button scripts.
+    /// Enter, Tab or clicking away (the editor closes, as clicking away would).
     ///
     /// Returns false when the field rejects the value (a validation script or format; the user
     /// is told why). The editor stays open with the text, and the caller must stop: nothing is
     /// saved, printed or exported without it.
-    pub(crate) fn commit_form_typing(&mut self) -> bool {
+    fn commit_form_typing(&mut self) -> bool {
         let Some((i, id)) = self.active_ids() else { return true };
         if !self.apply_queued_edit(i) {
             return false;
@@ -491,6 +517,37 @@ impl LocalPDFApp {
             view.forms.focus = Some(draft);
         }
         false
+    }
+
+    /// Everything being typed in the active document goes into it: a form field, the text boxes of Edit a PDF and of Fill &
+    /// Sign, and the paragraph open for editing. Run before anything reads the document (Print, Export, Optimize, Sign,
+    /// Extract, Split, Copy pages, button scripts) and before a command of the menus.
+    ///
+    /// Returns false when the document refuses it: the text stays open, the person was told why, and the caller must stop.
+    pub(crate) fn commit_typing(&mut self) -> bool {
+        self.active_ids().is_none_or(|(_, id)| self.commit_typing_in(id))
+    }
+
+    /// What is being typed is known by the number of its page and its place there. Before an edit that reaches past one
+    /// page it goes into the document, whoever asked for the edit: left open, it would end on the page that took the number.
+    fn finish_typing_before(&mut self, id: localpdf_engine::DocId, edit: &Edit) -> bool {
+        if in_one_place(edit) {
+            return true;
+        }
+        if !self.commit_typing_in(id) {
+            return false;
+        }
+        if !moves_pages(edit) {
+            return true;
+        }
+        // The comments being written and the measurement have their page by its number too.
+        if !self.commit_page_drafts() {
+            return false;
+        }
+        if let Some(view) = self.views.iter_mut().find(|v| v.id == id) {
+            view.forget_places();
+        }
+        true
     }
 
     /// Apply the edit queued on tab `i` (the active one). Returns false only when it was a
@@ -882,6 +939,11 @@ impl LocalPDFApp {
                     view.forms.committed = None;
                     view.forms.unbaked.clear();
                     view.pending_edit = None;
+                    view.content.draft = None;
+                    view.fill_text = None;
+                    view.comments.composer = None;
+                    view.comments.editing = None;
+                    view.forget_places();
                 }
                 self.notify_tr("Reverted to the last saved version");
             }
@@ -1095,6 +1157,26 @@ fn comment_page(edit: &Edit) -> Option<usize> {
         | Edit::FontSizeAnnotation { page, .. }
         | Edit::SetAnnotationInfo { page, .. } => Some(*page),
         _ => None,
+    }
+}
+
+/// Whether `edit` changes one page only, or fields, which are known by their names.
+fn in_one_place(edit: &Edit) -> bool {
+    comment_page(edit).is_some() || content_page(edit).is_some() || is_form_edit(edit)
+}
+
+/// Whether pages change places with `edit`, or come or go.
+fn moves_pages(edit: &Edit) -> bool {
+    match edit {
+        Edit::DeletePages { .. }
+        | Edit::MovePages { .. }
+        | Edit::ReversePages { .. }
+        | Edit::InsertBlankPage { .. }
+        | Edit::DuplicatePages { .. }
+        | Edit::ReplacePages { .. }
+        | Edit::InsertPagesFrom { .. } => true,
+        Edit::Batch { edits, .. } => edits.iter().any(moves_pages),
+        _ => false,
     }
 }
 

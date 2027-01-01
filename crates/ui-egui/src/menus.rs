@@ -507,10 +507,13 @@ impl LocalPDFApp {
     }
 
     /// Run a command chosen in either menu bar. Registry commands go through
-    /// [`LocalPDFApp::dispatch_command`], as their shortcuts do; the clipboard items act as
+    /// [`LocalPDFApp::dispatch_from_menu`], as their shortcuts do; the clipboard items act as
     /// their keys would (⌘C is a Copy event, Delete a key press), so every place that handles the
     /// key handles the click. A command that can't run now (a dialog opened since the menu was
     /// drawn) does nothing.
+    ///
+    /// The bar leaves the keyboard with the text field in use, so a text can still be open here: every command finishes it
+    /// first ([`Self::typing_lets_run`]), but for those of [`leaves_typing`].
     pub fn run_menu_command(&mut self, ctx: &egui::Context, command: &CommandRef) {
         // Both menu bars run Quit and Minimize themselves; Hide and Hide Others are AppKit's.
         if Builtin::of(command).is_some() {
@@ -525,12 +528,16 @@ impl LocalPDFApp {
         };
         match command.id.as_str() {
             "file.open_recent" if index.is_some() => {
-                if let Some(path) = index.and_then(|i| self.recent.get(i)).map(|r| r.path.clone()) {
+                if let Some(path) = index.and_then(|i| self.recent.get(i)).map(|r| r.path.clone())
+                    && self.typing_lets_run("file.open_recent")
+                {
                     self.open_recent(&path);
                 }
             }
             DOCUMENT => {
-                if let Some(i) = index.filter(|&i| i < self.views.len()) {
+                if let Some(i) = index.filter(|&i| i < self.views.len())
+                    && self.typing_lets_run(DOCUMENT)
+                {
                     self.active = Some(i);
                 }
             }
@@ -565,11 +572,17 @@ impl LocalPDFApp {
             }
             id => {
                 if let Some(spec) = commands::command(id) {
-                    self.dispatch_command(ctx, spec.id);
+                    self.dispatch_from_menu(ctx, spec.id);
                 }
             }
         }
         ctx.request_repaint();
+    }
+
+    /// Finishes what is being typed before the command `id` of a menu. `false` when the document refuses it: the text stays
+    /// open, the person was told why, and the command doesn't run.
+    pub(crate) fn typing_lets_run(&mut self, id: &str) -> bool {
+        leaves_typing(id) || self.commit_typing()
     }
 
     /// A choice of a menu that acts as its key does: `events` are pressed in [`Self::chosen_keys`].
@@ -701,6 +714,14 @@ impl LocalPDFApp {
             }
         }
     }
+}
+
+/// The commands of the menus that leave a text being typed open: the clipboard and the selection, which are the text's, what
+/// only changes how the document is seen, and Save, which finishes the text by itself and goes on with it. Any other one
+/// finishes it, a new one too.
+fn leaves_typing(id: &str) -> bool {
+    let another_tab = matches!(id, "view.next_tab" | "view.previous_tab");
+    matches!(id, "edit.copy" | CUT | PASTE | SELECT_ALL | DELETE | "file.save" | "file.save_as") || id.starts_with("view.") && !another_tab
 }
 
 /// Whether a menu of the bar is on the screen. [`craft_menu::bar::is_open`] goes on for two frames more.

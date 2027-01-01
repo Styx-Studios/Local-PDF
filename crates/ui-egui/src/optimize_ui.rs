@@ -368,7 +368,7 @@ impl LocalPDFApp {
     /// the web), showing its progress; the copy is saved when it is done.
     pub(crate) fn start_optimize(&mut self, kind: OptimizeKind, settings: &Settings, discard: &[Hidden]) {
         // What's typed in a form field is part of the document (#166).
-        if !self.commit_form_typing() {
+        if !self.commit_typing() {
             return;
         }
         let Some((_, id)) = self.active_ids() else { return };

@@ -54,6 +54,16 @@ impl LocalPDFApp {
     /// Makes the edits of [`Self::drafted`] in the active tab, as one step to undo. `false` when the document refused them:
     /// everything stays as it was, and the reason was shown.
     pub(crate) fn commit_drafts(&mut self) -> bool {
+        self.commit_drafts_of(true)
+    }
+
+    /// [`Self::commit_drafts`] before pages change places, for what has a page already. The box of the Comments panel has
+    /// none until its note is made: it goes on.
+    pub(crate) fn commit_page_drafts(&mut self) -> bool {
+        self.commit_drafts_of(false)
+    }
+
+    fn commit_drafts_of(&mut self, closing: bool) -> bool {
         let Some((index, _)) = self.active_ids() else { return true };
         if !self.drafted(index) {
             return true;
@@ -85,7 +95,7 @@ impl LocalPDFApp {
                 edits.push((edit, Draft::Composer(composer, quads)));
             }
         }
-        if panel && typed(&comments.add_box) {
+        if closing && panel && typed(&comments.add_box) {
             let page = view.current.min(info.pages.len().saturating_sub(1));
             if let Some(at) = info.pages.get(page).map(|p| p.view_to_user(p.width - 44.0, 24.0)) {
                 let text = std::mem::take(&mut comments.add_box);

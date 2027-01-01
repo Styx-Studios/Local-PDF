@@ -196,6 +196,11 @@ impl LocalPDFApp {
     pub fn run_compare(&mut self) {
         let Some((i, new)) = self.active_ids() else { return };
         let Some(old) = self.compare_old else { return };
+        // As they are now, with what is being typed. Refused, it is shown in its tab.
+        if !self.commit_typing_in(old) || !self.commit_typing_in(new) {
+            return;
+        }
+        self.active = Some(i);
         match self.session.compare(old, new) {
             Ok(result) => {
                 let visual = self.session.compare_visual(old, new, 72.0).unwrap_or_default();

@@ -1885,6 +1885,27 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// A paragraph stays open over a click in a panel: its page may go, or move, from there.
+    #[test]
+    fn a_page_that_goes_takes_the_paragraph_open_on_it() {
+        let text = |app: &crate::LocalPDFApp, page: usize| {
+            app.session.get(app.views[0].id).unwrap().text_lines(page).iter().map(|l| l.text.as_str()).collect::<String>()
+        };
+        for changed in [true, false] {
+            let (mut app, mut ed) = preview_app();
+            assert!(app.apply_edit(Edit::DuplicatePages { pages: vec![0], at: None }));
+            let typed = if changed { "Text preview" } else { "Preview text" };
+            ed.text = typed.into();
+            app.views[0].line_editor = Some(ed);
+            app.views[0].select_pages(&[0]);
+            assert!(app.execute("page.delete"));
+            assert!(app.views[0].line_editor.is_none(), "changed: {changed}");
+            assert_eq!(text(&app, 0), "Preview text", "changed: {changed}: the other page is as it was");
+            app.undo();
+            assert_eq!((text(&app, 0).as_str(), text(&app, 1).as_str()), (typed, "Preview text"), "changed: {changed}");
+        }
+    }
+
     #[test]
     fn a_refused_text_box_does_not_lose_the_open_paragraph() {
         let (mut app, mut ed) = preview_app();

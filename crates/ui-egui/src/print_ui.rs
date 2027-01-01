@@ -598,7 +598,7 @@ impl LocalPDFApp {
     /// later frame, when the user has chosen where.
     pub fn print_now(&mut self) -> bool {
         // What's typed in a form field is part of what's printed (#166).
-        if !self.commit_form_typing() {
+        if !self.commit_typing() {
             return false;
         }
         let Some((_, id)) = self.active_ids() else { return false };

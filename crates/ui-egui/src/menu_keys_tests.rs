@@ -298,6 +298,281 @@ fn paste_is_enabled_where_the_shortcut_pastes() {
     assert!(!app.menu_state(&ctx, &CommandRef::new(PASTE)).enabled, "no document");
 }
 
+const TYPED: &str = "Typed here";
+
+/// The text boxes a person types in on the page.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum TextBox {
+    /// Edit a PDF ▸ Text.
+    Content,
+    FillSign,
+}
+
+const BOXES: [TextBox; 2] = [TextBox::Content, TextBox::FillSign];
+
+/// Two pages, and [`TYPED`] being typed in a box on the first.
+fn typing(text_box: TextBox) -> App {
+    let mut h = with_box(text_box, "", true);
+    write(&mut h, TYPED);
+    h
+}
+
+/// The same with the keyboard elsewhere, as after a click in the panel that formats the text.
+fn left_open(text_box: TextBox) -> App {
+    let h = with_box(text_box, TYPED, false);
+    assert!(!h.ctx.text_edit_focused());
+    h
+}
+
+fn with_box(text_box: TextBox, text: &str, focus: bool) -> App {
+    let mut h = open();
+    let view = &mut h.state_mut().views[0];
+    view.content.selected = None;
+    view.select_pages(&[0]);
+    match text_box {
+        TextBox::Content => view.content.draft = Some(crate::content_ui::TextDraft { focus, ..draft(None, text) }),
+        TextBox::FillSign => {
+            view.fill_text = Some(crate::fill_sign::TypeBox { page: 0, at: [60.0, 150.0], text: text.into(), size: 10.0, focus });
+        }
+    }
+    h.run_steps(2);
+    h
+}
+
+fn draft(index: Option<usize>, text: &str) -> crate::content_ui::TextDraft {
+    let rect = [20.0, 20.0, 120.0, 40.0];
+    let style = AddedText { rect, text: text.into(), ..crate::content_ui::default_style() };
+    crate::content_ui::TextDraft { page: 0, index, rect, text: text.into(), style, focus: true }
+}
+
+/// Types `text` in the field that was just opened.
+fn write(h: &mut App, text: &str) {
+    h.run_steps(3);
+    assert!(h.ctx.text_edit_focused(), "the text box has the keyboard");
+    h.event(Event::Text(text.into()));
+    h.run_steps(3);
+}
+
+/// The text added to the pages and written in comments, by page, once what is still open is finished where it is.
+fn written(h: &mut App) -> Vec<(usize, String)> {
+    assert!(h.state_mut().commit_typing());
+    let doc = h.state().session.get(h.state().views[0].id).unwrap();
+    let added = doc.added().iter().filter_map(|a| match &a.content {
+        localpdf_engine::AddedContent::Text(text) => Some((a.page, text.text.clone())),
+        localpdf_engine::AddedContent::Image { .. } => None,
+    });
+    let comments = doc.info.annotations.iter().filter_map(|a| Some((a.page, a.contents.clone()?)));
+    added.chain(comments).collect()
+}
+
+fn here(page: usize, text: &str) -> (usize, String) {
+    (page, text.to_owned())
+}
+
+/// Runs a command of the menus that is in a submenu, as its row does.
+fn run(h: &mut App, command: &str) {
+    let ctx = h.ctx.clone();
+    h.state_mut().run_menu_command(&ctx, &CommandRef::new(command));
+    h.run_steps(4);
+}
+
+#[test]
+fn a_command_on_the_pages_leaves_the_open_text_on_its_own_page() {
+    for text_box in BOXES {
+        let mut h = typing(text_box);
+        run(&mut h, "page.delete");
+        assert_eq!(pages(&h), 1, "{text_box:?}");
+        assert_eq!(written(&mut h), [], "{text_box:?}: the text was of the page that went");
+        h.state_mut().undo();
+        assert_eq!(written(&mut h), [here(0, "Added"), here(0, TYPED)], "{text_box:?}: and came back with it");
+
+        let mut h = typing(text_box);
+        h.state_mut().views[0].selected.clear();
+        run(&mut h, "page.reverse");
+        assert_eq!(written(&mut h), [here(1, "Added"), here(1, TYPED)], "{text_box:?}: reversed");
+
+        let mut h = typing(text_box);
+        run(&mut h, "page.duplicate");
+        let both = written(&mut h).iter().filter(|(_, text)| text == TYPED).count();
+        assert_eq!((pages(&h), both), (3, 2), "{text_box:?}: the copy of the page has it too");
+    }
+}
+
+/// The key acts in Organize Pages, where the box isn't drawn; the palette runs the command by its name.
+#[test]
+fn a_shortcut_or_the_palette_leaves_the_open_text_on_its_own_page() {
+    for text_box in BOXES {
+        for key in [true, false] {
+            let mut h = left_open(text_box);
+            if key {
+                h.state_mut().set_option("organize", "on").unwrap();
+                h.run_steps(2);
+                h.state_mut().views[0].select_pages(&[0]);
+                h.run_steps(2);
+                press(&mut h, Key::Delete);
+            } else {
+                h.state_mut().execute("page.delete");
+            }
+            h.run_steps(2);
+            assert_eq!(pages(&h), 1, "{text_box:?}, the key: {key}");
+            assert_eq!(written(&mut h), [], "{text_box:?}, the key: {key}");
+            h.state_mut().undo();
+            assert_eq!(written(&mut h), [here(0, "Added"), here(0, TYPED)], "{text_box:?}, the key: {key}");
+        }
+    }
+}
+
+/// A drag ends no text, as a click does, and the page goes with the box still open. Delete there is the key with the pointer
+/// over the panel.
+#[test]
+fn the_pages_panel_leaves_the_open_text_on_its_own_page() {
+    for text_box in BOXES {
+        for drag in [true, false] {
+            let mut h = if drag { typing(text_box) } else { left_open(text_box) };
+            h.state_mut().right = Some(RightPanel::Pages);
+            h.run_steps(4);
+            // The panel is on the right; the document may label its pages too.
+            let thumbnail = |h: &App, label: &str| {
+                h.get_all_by_label(label).map(|n| n.rect()).max_by(|a, b| a.left().total_cmp(&b.left())).expect("the thumbnail")
+            };
+            let (first, second) = (thumbnail(&h, "Page 1"), thumbnail(&h, "Page 2"));
+            h.hover_at(first.center());
+            h.run_steps(1);
+            if drag {
+                let button = |pos, pressed| Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
+                h.event(button(first.center(), true));
+                h.run_steps(1);
+                let below = second.center_bottom() - egui::vec2(0.0, 4.0);
+                for pos in [first.center() + egui::vec2(0.0, 20.0), second.center(), below] {
+                    h.hover_at(pos);
+                    h.run_steps(1);
+                }
+                h.event(button(below, false));
+                h.run_steps(4);
+                assert_eq!(written(&mut h), [here(1, "Added"), here(1, TYPED)], "{text_box:?}: dragged");
+            } else {
+                press(&mut h, Key::Delete);
+                h.run_steps(2);
+                assert_eq!((pages(&h), written(&mut h)), (1, vec![]), "{text_box:?}: deleted");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_comment_being_written_goes_to_its_own_page_before_the_pages_move() {
+    use crate::comments::{Composer, ComposerKind};
+    let mut h = open();
+    let note = Composer { page: 0, at: [50.0, 50.0], kind: ComposerKind::Note, text: TYPED.into(), focus: false };
+    h.state_mut().views[0].comments.composer = Some(note);
+    h.run_steps(2);
+    assert!(h.state_mut().apply_edit(Edit::InsertBlankPage { at: 0, width: 200.0, height: 200.0 }));
+    h.run_steps(2);
+    assert!(h.state().views[0].comments.composer.is_none());
+    assert_eq!(written(&mut h), [here(1, "Added"), here(1, TYPED)]);
+}
+
+/// Undo in the menu is the field's while a text is typed; anywhere else it finishes the text, and takes that back.
+#[test]
+fn undo_with_a_text_open_again_takes_back_the_typing_and_not_the_document() {
+    for by in BOTH {
+        let mut h = open();
+        h.state_mut().views[0].content.draft = Some(draft(Some(0), "Added"));
+        write(&mut h, " more");
+        let text = |h: &App| h.state().views[0].content.draft.as_ref().map(|d| d.text.clone());
+        let typed = text(&h).unwrap();
+        assert_ne!(typed, "Added");
+        let label = |h: &App, id: &str| {
+            let Node::Item(item) = h.state().menu_item(commands::command(id).unwrap().id, None) else { panic!("a command is an item") };
+            item.label
+        };
+        let undo = label(&h, "edit.undo");
+        choose(&mut h, by, &undo);
+        h.run_steps(4);
+        assert_eq!(text(&h).as_deref(), Some("Added"), "{by:?}");
+        let redo = label(&h, "edit.redo");
+        choose(&mut h, by, &redo);
+        h.run_steps(4);
+        assert_eq!(text(&h), Some(typed.clone()), "{by:?}");
+        assert!(h.ctx.text_edit_focused());
+        assert_eq!(added(&h), 1, "{by:?}: the document has what it had");
+        h.state_mut().undo();
+        h.run_steps(2);
+        assert_eq!(written(&mut h), [here(0, "Added")], "{by:?}");
+        h.state_mut().redo();
+        assert_eq!(written(&mut h), [here(0, &typed)], "{by:?}: nothing typed was lost");
+    }
+}
+
+#[test]
+fn an_export_and_a_smaller_copy_have_the_open_text() {
+    type Export = fn(&mut App);
+    let exports: [(&str, Export); 4] = [
+        ("the menu", |h| run(h, "export.docx")),
+        ("the palette", |h| {
+            h.state_mut().execute("export.docx");
+        }),
+        ("Reduce file size, the menu", |h| run(h, "optimize.reduce")),
+        ("Reduce file size, the palette", |h| {
+            h.state_mut().execute("optimize.reduce");
+        }),
+    ];
+    for text_box in BOXES {
+        for (way, export) in exports {
+            let mut h = typing(text_box);
+            let out = crate::test_temp::temp_dir().join("out");
+            let _ = std::fs::remove_file(&out);
+            h.state_mut().run_inline = true;
+            h.state_mut().save_override = Some(out.to_string_lossy().into_owned());
+            export(&mut h);
+            let view = &h.state().views[0];
+            assert!(view.content.draft.is_none() && view.fill_text.is_none(), "{text_box:?}, {way}: still open");
+            if way.starts_with("Reduce") {
+                continue;
+            }
+            let doc = h.state().session.get(view.id).unwrap();
+            let whole = doc.export_office(localpdf_engine::compare::OfficeFormat::Docx);
+            assert_eq!(std::fs::read(&out).unwrap().len(), whole.len(), "{text_box:?}, {way}: the file has the document as it is now");
+            assert!(written(&mut h).contains(&here(0, TYPED)), "{text_box:?}, {way}");
+        }
+    }
+}
+
+/// Another document of the Window menu finds the text in its own; text that can't be drawn keeps the command from running.
+#[test]
+fn another_document_waits_for_the_open_text() {
+    for drawable in [true, false] {
+        let mut h = typing(TextBox::Content);
+        h.state_mut().open_bytes("other.pdf", None, crate::pickers::tests::text_pdf("Other")).unwrap();
+        h.state_mut().active = Some(0);
+        h.run_steps(2);
+        if !drawable {
+            h.state_mut().views[0].content.draft = Some(draft(None, "\u{4e2d}"));
+            h.run_steps(2);
+        }
+        let ctx = h.ctx.clone();
+        h.state_mut().run_menu_command(&ctx, &CommandRef::with_params(DOCUMENT, serde_json::json!({ "index": 1 })));
+        h.run_steps(2);
+        assert_eq!(h.state().active, Some(usize::from(drawable)));
+        assert_eq!(h.state().views[0].content.draft.is_some(), !drawable);
+        assert_eq!(added(&h), if drawable { 2 } else { 1 });
+    }
+}
+
+/// It goes with its own page, and stays open when another one is to go or the pages can't be deleted.
+#[test]
+fn a_text_that_cannot_be_drawn_goes_only_with_its_page() {
+    for (pages_to_go, goes) in [(vec![0], true), (vec![1], false), (vec![0, 1], false)] {
+        let mut h = open();
+        h.state_mut().views[0].content.draft = Some(draft(None, "\u{4e2d}"));
+        h.run_steps(2);
+        assert_eq!(h.state_mut().apply_edit(Edit::DeletePages { pages: pages_to_go.clone() }), goes, "{pages_to_go:?}");
+        h.run_steps(2);
+        assert_eq!(h.state().views[0].content.draft.is_none(), goes, "{pages_to_go:?}");
+        assert_eq!(pages(&h), if goes { 1 } else { 2 }, "{pages_to_go:?}");
+    }
+}
+
 /// An open menu has the keys it has no use for too: the field that kept the keyboard hears none, and goes on after Esc.
 #[test]
 fn a_key_with_a_menu_open_does_not_reach_the_text_field() {

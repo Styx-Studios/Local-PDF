@@ -396,7 +396,7 @@ impl LocalPDFApp {
     fn finish_signing(&mut self) -> Result<(), String> {
         // What's typed in a form field is signed with the document (#166). A rejected value keeps
         // the dialog open; the notice says why.
-        if !self.commit_form_typing() {
+        if !self.commit_typing() {
             return Err(String::new());
         }
         let Some((_, doc_id)) = self.active_ids() else { return Err("no document".into()) };

@@ -699,6 +699,16 @@ impl Document {
         self.redo_label().map(Label::as_str)
     }
 
+    /// Whether Undo's step may change any part of the document, its pages among them.
+    pub fn undoes_whole_document(&self) -> bool {
+        self.editor.as_ref().and_then(|e| e.undo.last()).is_some_and(|(.., scope)| *scope == Scope::Full)
+    }
+
+    /// The same of Redo's.
+    pub fn redoes_whole_document(&self) -> bool {
+        self.editor.as_ref().and_then(|e| e.redo.last()).is_some_and(|(.., scope)| *scope == Scope::Full)
+    }
+
     /// What Undo would undo, in parts, for an interface that says it in another language.
     pub fn undo_label(&self) -> Option<&Label> {
         self.editor.as_ref().and_then(|e| e.undo.last()).map(|(l, ..)| l)

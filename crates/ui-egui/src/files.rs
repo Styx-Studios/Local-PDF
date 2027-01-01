@@ -593,7 +593,7 @@ impl LocalPDFApp {
     /// a new unsaved document tab.
     pub fn extract_selection(&mut self) {
         // What's typed in a form field is part of the document (#166).
-        if !self.commit_form_typing() {
+        if !self.commit_typing() {
             return;
         }
         let Some((i, id)) = self.active_ids() else { return };
@@ -728,7 +728,7 @@ impl LocalPDFApp {
     /// a later frame once the user has chosen it).
     pub fn split_active(&mut self, plan: &SplitPlan) {
         // What's typed in a form field is part of the document (#166).
-        if !self.commit_form_typing() {
+        if !self.commit_typing() {
             return;
         }
         let Some((_, id)) = self.active_ids() else { return };
@@ -776,6 +776,10 @@ impl LocalPDFApp {
 
     /// Summarize Comments: make the summary and open it as a new document.
     pub fn summarize_comments(&mut self) {
+        // A text of Fill & Sign is a comment too.
+        if !self.commit_typing() {
+            return;
+        }
         let Some((_, id)) = self.active_ids() else { return };
         let stem =
             self.session.get(id).map(|d| std::path::Path::new(&d.name).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default());
@@ -837,7 +841,7 @@ impl LocalPDFApp {
     /// Export a PDF ▸ Word, HTML or RTF: ask where (`save_override` in tests), then write.
     pub fn export_office_dialog(&mut self, format: localpdf_engine::compare::OfficeFormat) {
         // What's typed in a form field is part of the document (#166).
-        if !self.commit_form_typing() {
+        if !self.commit_typing() {
             return;
         }
         let Some((_, id)) = self.active_ids() else { return };
@@ -926,7 +930,7 @@ impl LocalPDFApp {
 
     pub fn export_data_dialog(&mut self, comments: bool, fields: bool) {
         // What's typed in a form field is part of the document (#166).
-        if !self.commit_form_typing() {
+        if !self.commit_typing() {
             return;
         }
         let Some((_, id)) = self.active_ids() else { return };
