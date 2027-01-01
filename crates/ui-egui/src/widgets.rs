@@ -696,7 +696,8 @@ mod tests {
     fn thickness(value: f64) -> Harness<'static, f64> {
         let mut h = Harness::builder().build_ui_state(
             |ui, value: &mut f64| {
-                ui.add(stepped(value, 0.5..=12.0, 0.5).suffix(" pt"));
+                let label = ui.label("Thickness");
+                ui.add(stepped(value, 0.5..=12.0, 0.5).suffix(" pt")).labelled_by(label.id);
             },
             value,
         );
