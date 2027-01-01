@@ -1772,6 +1772,12 @@
 	1 page	1 strona
 	{n} pages	Liczba stron: {n}
 	Copy or cut pages first	Najpierw skopiuj lub wytnij strony
+	Something else was copied after the pages. “{command}” still pastes them.	Po stronach skopiowano coś innego. „{command}” nadal je wkleja.
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	Aby wkleić skopiowane strony, otwórz „{place}” lub użyj „{command}” na miniaturze strony.
+	The clipboard couldn't be emptied: {e}	Nie udało się opróżnić schowka: {e}
+	Only {max} images are pasted at once. Left out: {n}	Jednorazowo wklejanych jest najwyżej {max} obrazów. Pominięto: {n}
+	not a file	to nie jest plik
+	larger than {n} MB	większy niż {n} MB
 	Couldn't save {name}: {e}	Nie można zapisać {name}: {e}
 	Saved {name}	Zapisano {name}
 	Saved, but reopening failed: {e}	Zapisano, ale ponowne otwarcie nie powiodło się: {e}

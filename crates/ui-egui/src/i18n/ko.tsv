@@ -1700,6 +1700,12 @@
 	1 page	페이지 1개
 	{n} pages	페이지 {n}개
 	Copy or cut pages first	먼저 페이지를 복사하거나 잘라내세요
+	Something else was copied after the pages. “{command}” still pastes them.	페이지 다음에 다른 것이 복사되었습니다. “{command}”로 페이지를 계속 붙여넣을 수 있습니다.
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	복사한 페이지를 붙여넣으려면 “{place}”를 열거나 페이지 축소판에서 “{command}”를 사용하세요.
+	The clipboard couldn't be emptied: {e}	클립보드를 비울 수 없습니다: {e}
+	Only {max} images are pasted at once. Left out: {n}	한 번에 이미지 {max}개까지만 붙여넣습니다. 제외됨: {n}
+	not a file	파일이 아닙니다
+	larger than {n} MB	{n} MB보다 큽니다
 	Couldn't save {name}: {e}	{name}을(를) 저장할 수 없습니다: {e}
 	Saved {name}	{name}을(를) 저장했습니다
 	Saved, but reopening failed: {e}	저장했지만 다시 여는 데 실패했습니다: {e}

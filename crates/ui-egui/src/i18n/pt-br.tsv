@@ -1603,6 +1603,12 @@
 	1 page	1 página
 	{n} pages	{n} páginas
 	Copy or cut pages first	Copie ou recorte as páginas primeiro
+	Something else was copied after the pages. “{command}” still pastes them.	Outra coisa foi copiada depois das páginas. “{command}” ainda as cola.
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	Para colar as páginas copiadas, abra “{place}” ou use “{command}” na miniatura de uma página.
+	The clipboard couldn't be emptied: {e}	Não foi possível esvaziar a área de transferência: {e}
+	Only {max} images are pasted at once. Left out: {n}	Só {max} imagens são coladas de uma vez. Ficaram de fora: {n}
+	not a file	não é um arquivo
+	larger than {n} MB	maior que {n} MB
 	Couldn't save {name}: {e}	Não foi possível salvar {name}: {e}
 	Saved {name}	{name} salvo
 	Saved, but reopening failed: {e}	Salvo, mas a reabertura falhou: {e}

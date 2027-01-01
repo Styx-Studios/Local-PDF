@@ -1737,6 +1737,12 @@
 	1 page	1 页
 	{n} pages	{n} 页
 	Copy or cut pages first	请先复制或剪切页面
+	Something else was copied after the pages. “{command}” still pastes them.	复制页面后又复制了其他内容。“{command}”仍可粘贴这些页面。
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	要粘贴已复制的页面，请打开“{place}”，或在页面缩略图上使用“{command}”。
+	The clipboard couldn't be emptied: {e}	无法清空剪贴板：{e}
+	Only {max} images are pasted at once. Left out: {n}	一次最多粘贴 {max} 张图像。未粘贴：{n}
+	not a file	不是文件
+	larger than {n} MB	大于 {n} MB
 	Couldn't save {name}: {e}	无法保存{name}：{e}
 	Saved {name}	已保存{name}
 	Saved, but reopening failed: {e}	已保存，但重新打开失败：{e}

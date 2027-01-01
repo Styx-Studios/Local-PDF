@@ -116,6 +116,7 @@ mod pageboxes;
 mod palette;
 mod panels;
 mod paste;
+pub use paste::ClipboardCount;
 mod pickers;
 mod prefs_save;
 pub mod prepare;
@@ -883,10 +884,13 @@ pub struct LocalPDFApp {
     pub(crate) system: Option<system::System>,
     /// What ⌘V and Create ▸ Clipboard read instead of the system clipboard (tests).
     pub clipboard_override: Option<create_ui::Clip>,
-    /// Pages were copied in this frame: the clipboard is emptied for them at its end.
+    /// What counts the changes of the clipboard instead of Windows (tests).
+    pub clipboard_count_override: Option<ClipboardCount>,
+    last_copy: paste::LastCopy,
+    /// [`paste::LastCopy::EmptyText`]: pages were copied in this frame, and at its end the clipboard gets an empty text.
     pages_copied: bool,
-    /// See [`paste::empty_text_comes_as_the_key`].
-    empty_text_comes_as_the_key: bool,
+    /// [`paste::LastCopy::Count`]: the count of the clipboard when the pages were copied.
+    pages_count: Option<u32>,
     /// Attach file: the file to attach instead of asking (tests, automation).
     pub attach_override: Option<(String, Vec<u8>)>,
     /// Duplicate Field: which field and onto which pages.
@@ -1222,8 +1226,10 @@ impl LocalPDFApp {
             last_copied_file: None,
             system: None,
             clipboard_override: None,
+            clipboard_count_override: None,
+            last_copy: paste::LastCopy::of_this_system(),
             pages_copied: false,
-            empty_text_comes_as_the_key: paste::empty_text_comes_as_the_key(),
+            pages_count: None,
             attach_override: None,
             duplicate_draft: None,
             field_table_draft: None,
@@ -3756,7 +3762,7 @@ impl eframe::App for LocalPDFApp {
 
 impl LocalPDFApp {
     fn finish_render_frame(&mut self, ctx: &egui::Context) {
-        self.empty_clipboard_for_pages(ctx);
+        self.leave_empty_text_for_pages(ctx);
         self.finish_document_copy(ctx);
         // The Combine grid's thumbnails, whichever tab shows (renders under way still finish).
         self.combine_thumbs_frame(ctx);

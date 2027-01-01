@@ -1751,6 +1751,12 @@
 	1 page	1 ໜ້າ
 	{n} pages	{n} ໜ້າ
 	Copy or cut pages first	ສຳເນົາ ຫຼື ຕັດໜ້າກ່ອນ
+	Something else was copied after the pages. “{command}” still pastes them.	ມີສິ່ງອື່ນຖືກສຳເນົາຫຼັງຈາກໜ້າ. “{command}” ຍັງວາງໜ້າເຫຼົ່ານັ້ນໄດ້.
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	ເພື່ອວາງໜ້າທີ່ສຳເນົາ, ເປີດ “{place}” ຫຼື ໃຊ້ “{command}” ໃນຮູບຫຍໍ້ຂອງໜ້າ.
+	The clipboard couldn't be emptied: {e}	ບໍ່ສາມາດລ້າງຄລິບບອດໄດ້: {e}
+	Only {max} images are pasted at once. Left out: {n}	ວາງໄດ້ພຽງ {max} ຮູບພາບຕໍ່ຄັ້ງ. ບໍ່ໄດ້ວາງ: {n}
+	not a file	ບໍ່ແມ່ນໄຟລ໌
+	larger than {n} MB	ໃຫຍ່ກວ່າ {n} MB
 	Couldn't save {name}: {e}	ບໍ່ສາມາດບັນທຶກ {name} ໄດ້: {e}
 	Saved {name}	ບັນທຶກ {name} ແລ້ວ
 	Saved, but reopening failed: {e}	ບັນທຶກແລ້ວ, ແຕ່ການເປີດຄືນໃໝ່ບໍ່ສຳເລັດ: {e}

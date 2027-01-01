@@ -307,10 +307,9 @@ fn a_picture_on_the_clipboard_is_pasted_onto_the_page() {
         let s = h.state();
         assert_eq!(s.session.get(s.views[0].id).unwrap().can_undo(), Some("Add image"));
     }
-    // What came with the event does, when the clipboard can't be read again.
     h.state_mut().clipboard_override = None;
     paste(&mut h);
-    assert_eq!(images(&h), 2, "the pixels of the event");
+    assert_eq!(images(&h), 2, "pasted again");
     // A text field with the keyboard keeps ⌘V for itself.
     assert!(h.state_mut().execute("edit.find"));
     h.run_steps(3);

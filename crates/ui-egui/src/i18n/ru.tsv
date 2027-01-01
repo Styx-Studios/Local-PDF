@@ -1778,6 +1778,12 @@
 	1 page	1 страница
 	{n} pages	{n} страниц
 	Copy or cut pages first	Сначала скопируйте или вырежьте страницы
+	Something else was copied after the pages. “{command}” still pastes them.	После страниц было скопировано что-то другое. «{command}» по-прежнему вставляет их.
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	Чтобы вставить скопированные страницы, откройте «{place}» или используйте «{command}» на миниатюре страницы.
+	The clipboard couldn't be emptied: {e}	Не удалось очистить буфер обмена: {e}
+	Only {max} images are pasted at once. Left out: {n}	За один раз вставляется не более {max} изображений. Пропущено: {n}
+	not a file	это не файл
+	larger than {n} MB	больше {n} МБ
 	Couldn't save {name}: {e}	Не удалось сохранить {name}: {e}
 	Saved {name}	Сохранено: {name}
 	Saved, but reopening failed: {e}	Сохранено, но повторное открытие не удалось: {e}

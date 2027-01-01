@@ -1,9 +1,11 @@
 //! ⌘V / Ctrl+V over the document: a picture goes on the page, and in Organize Pages the copied pages go in.
 //!
 //! egui turns the shortcut into an event of what it found, text or a picture, and only when it found neither does the key
-//! itself come (`PATCHES.md` of the egui fork, S5): files copied in the file manager, the empty text that
-//! [`LocalPDFApp::copy_pages`] leaves, or nothing. One press is an event or a key, never both, and the release says
-//! nothing: it does not come after an event.
+//! itself come (`PATCHES.md` of the egui fork, S5): files copied in the file manager, or nothing. One press is an event or
+//! a key, never both, and the release says nothing: it does not come after an event.
+//!
+//! Pages copied here can't go on the clipboard, so they are pasted only while nothing was copied after them, which
+//! [`LastCopy`] is the way to know.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -17,16 +19,58 @@ use crate::{LocalPDFApp, doc_keys};
 pub(crate) const PICTURES: [&str; 10] = ["png", "jpg", "jpeg", "tif", "tiff", "gif", "bmp", "jp2", "j2k", "jpx"];
 /// The most copied files one paste places.
 const MAX_FILES: usize = 20;
-/// The largest picture file pasted.
-const MAX_FILE_BYTES: u64 = 200 << 20;
+/// The largest picture file pasted, in MB.
+const MAX_FILE_MB: u64 = 200;
 
 /// What the paste shortcut brought.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Came {
+pub(crate) enum Came {
     Text,
     Picture,
     /// The key alone: egui found nothing it has an event for.
     Key,
+}
+
+/// A clipboard key pressed in Organize Pages.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum PageKey {
+    Copy,
+    Cut,
+    Paste(Came),
+}
+
+/// How the app knows whether something was copied after the pages it holds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum LastCopy {
+    /// Windows counts the changes of the clipboard. Copying pages empties it and keeps the count, and they are the last
+    /// copy until it is another: an empty clipboard says nothing, other programs empty it too.
+    Count,
+    /// X11: copying pages leaves an empty text, and they are the last copy while the clipboard has nothing.
+    EmptyText,
+    /// Wayland, where the clipboard answers too late for an empty text to come as the key, and macOS, where the shortcut is
+    /// the menu bar's. The clipboard is left alone, and only a picture or files are known to be newer.
+    Unknown,
+}
+
+impl LastCopy {
+    pub(crate) fn of_this_system() -> LastCopy {
+        let wayland = || ["WAYLAND_DISPLAY", "WAYLAND_SOCKET"].iter().any(|name| std::env::var_os(name).is_some_and(|v| !v.is_empty()));
+        if cfg!(windows) {
+            LastCopy::Count
+        } else if cfg!(target_os = "macos") || wayland() {
+            LastCopy::Unknown
+        } else {
+            LastCopy::EmptyText
+        }
+    }
+}
+
+/// Stands in for the clipboard's count of its changes (tests).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ClipboardCount {
+    pub changes: u32,
+    /// Another program has the clipboard open: it can't be emptied.
+    pub busy: bool,
 }
 
 /// Whether `key` with `modifiers` is the paste shortcut, as egui takes it: ⌘V or Ctrl+V, Shift+Insert, the Paste key.
@@ -40,16 +84,28 @@ fn is_paste(key: Key, modifiers: Modifiers) -> bool {
         }
 }
 
-/// The paste asked for in this pass. A key held down asks once.
-pub(crate) fn came(ctx: &egui::Context) -> Option<Came> {
-    ctx.input(|i| {
-        i.events.iter().find_map(|e| match e {
-            Event::Paste(_) => Some(Came::Text),
-            Event::PasteImage(_) => Some(Came::Picture),
-            Event::Key { key, pressed: true, repeat: false, modifiers, .. } if is_paste(*key, *modifiers) => Some(Came::Key),
-            _ => None,
-        })
-    })
+/// The paste `event` asks for. A key held down asks once; a text comes again for as long as the key is held.
+fn paste(event: &Event) -> Option<Came> {
+    match event {
+        Event::Paste(_) => Some(Came::Text),
+        Event::PasteImage(_) => Some(Came::Picture),
+        Event::Key { key, pressed: true, repeat: false, modifiers, .. } if is_paste(*key, *modifiers) => Some(Came::Key),
+        _ => None,
+    }
+}
+
+/// The clipboard keys of this pass, in the order they were pressed: a copy and its paste can come in one.
+pub(crate) fn page_keys(ctx: &egui::Context) -> Vec<PageKey> {
+    let mut keys: Vec<PageKey> = ctx.input(|i| {
+        let key = |event: &Event| match event {
+            Event::Copy => Some(PageKey::Copy),
+            Event::Cut => Some(PageKey::Cut),
+            event => paste(event).map(PageKey::Paste),
+        };
+        i.events.iter().filter_map(key).collect()
+    });
+    keys.dedup();
+    keys
 }
 
 /// The pixels that came with the shortcut.
@@ -64,13 +120,6 @@ fn picture(ctx: &egui::Context) -> Option<Clip> {
     Some(Clip::Image { width, height, rgba: image.pixels.iter().flat_map(egui::Color32::to_srgba_unmultiplied).collect() })
 }
 
-/// Whether a paste that finds an empty text comes as the key. Not on Wayland, where the clipboard answers too late for it,
-/// nor on macOS, where ⌘V is the menu bar's.
-pub(crate) fn empty_text_comes_as_the_key() -> bool {
-    let wayland = || ["WAYLAND_DISPLAY", "WAYLAND_SOCKET"].iter().any(|name| std::env::var_os(name).is_some_and(|v| !v.is_empty()));
-    !cfg!(target_os = "macos") && (cfg!(windows) || !wayland())
-}
-
 fn is_picture_file(path: &Path) -> bool {
     path.extension().and_then(|e| e.to_str()).is_some_and(|e| PICTURES.iter().any(|p| p.eq_ignore_ascii_case(e)))
 }
@@ -79,10 +128,10 @@ fn is_picture_file(path: &Path) -> bool {
 fn read_picture(path: &Path) -> Result<Vec<u8>, String> {
     let about = std::fs::metadata(path).map_err(|e| e.to_string())?;
     if !about.is_file() {
-        return Err("not a file".into());
+        return Err(tl!("not a file").to_string());
     }
-    if about.len() > MAX_FILE_BYTES {
-        return Err("larger than 200 MB".into());
+    if about.len() > MAX_FILE_MB << 20 {
+        return Err(crate::i18n::fmt(tl!("larger than {n} MB"), &[("n", &MAX_FILE_MB.to_string())]));
     }
     std::fs::read(path).map_err(|e| e.to_string())
 }
@@ -92,17 +141,17 @@ impl LocalPDFApp {
     /// copied picture files are placed on the current page, as Add Image does. Text has no place there.
     /// Organize Pages keeps the shortcut for pages, Prepare Form for fields, and text fields for text.
     pub(crate) fn paste_on_page(&mut self, i: usize, ctx: &egui::Context) {
-        let Some(came) = came(ctx).filter(|came| *came != Came::Text) else { return };
+        let Some(came) = ctx.input(|i| i.events.iter().find_map(paste)).filter(|came| *came != Came::Text) else { return };
         let Some(view) = self.views.get(i) else { return };
         if !doc_keys::free(ctx) || view.organize || view.forms.focus.is_some() || self.is_preparing() {
             return;
         }
-        // The pixels of the event are second best: egui's colours lose some of a translucent one.
-        let found = match (came, self.clipboard()) {
-            (Came::Picture, Some(image @ Clip::Image { .. })) => Some(image),
-            (Came::Picture, _) => picture(ctx),
-            (_, found) => found,
-        };
+        if self.pages_are_the_last_copy(came) {
+            let args = [("place", tl!("Organize pages")), ("command", tl!("Paste after"))];
+            self.notify_fmt("To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.", &args);
+            return;
+        }
+        let found = if came == Came::Picture { picture(ctx) } else { self.clipboard() };
         match found {
             Some(Clip::Image { width, height, rgba }) => match png_from_rgba(width, height, &rgba) {
                 Ok(png) => {
@@ -119,7 +168,9 @@ impl LocalPDFApp {
 
     /// Places the pictures among the copied `files` on the current page, each as a step to undo.
     fn add_picture_files(&mut self, files: Vec<PathBuf>) {
-        let pictures: Vec<PathBuf> = files.into_iter().filter(|path| is_picture_file(path)).take(MAX_FILES).collect();
+        let mut pictures: Vec<PathBuf> = files.into_iter().filter(|path| is_picture_file(path)).collect();
+        let left_out = pictures.len().saturating_sub(MAX_FILES);
+        pictures.truncate(MAX_FILES);
         if pictures.is_empty() {
             self.notify_tr("The clipboard has no image or text");
         }
@@ -138,22 +189,78 @@ impl LocalPDFApp {
                 }
             }
         }
-    }
-
-    /// The paste shortcut in Organize Pages: the pages copied here, unless something else was copied since. Copying them
-    /// left the clipboard with an empty text, so whatever is there now is newer.
-    pub(crate) fn paste_pages_key(&mut self, came: Came) {
-        let ours = if self.empty_text_comes_as_the_key { came == Came::Key && self.clipboard().is_none() } else { came != Came::Picture };
-        if ours {
-            self.paste_pages();
-        } else {
-            self.notify_tr("Copy or cut pages first");
+        if left_out > 0 {
+            let args = [("max", MAX_FILES.to_string()), ("n", left_out.to_string())];
+            self.notify_fmt("Only {max} images are pasted at once. Left out: {n}", &args.each_ref().map(|(name, n)| (*name, n.as_str())));
         }
     }
 
-    /// End of a frame: empties the clipboard for the pages just copied, which it can't hold.
-    pub(crate) fn empty_clipboard_for_pages(&mut self, ctx: &egui::Context) {
-        if std::mem::take(&mut self.pages_copied) && self.empty_text_comes_as_the_key {
+    /// The clipboard keys pressed in Organize Pages.
+    pub(crate) fn run_page_key(&mut self, key: PageKey) {
+        match key {
+            PageKey::Copy => self.copy_pages(false),
+            PageKey::Cut => self.copy_pages(true),
+            // With none copied, `paste_pages` says so.
+            PageKey::Paste(came) if self.page_clipboard.is_none() || self.pages_are_the_last_copy(came) => self.paste_pages(),
+            PageKey::Paste(_) => {
+                let args = [("command", tl!("Paste after"))];
+                self.notify_fmt("Something else was copied after the pages. “{command}” still pastes them.", &args);
+            }
+        }
+    }
+
+    /// Whether pages were copied here and nothing was copied since, in any program.
+    fn pages_are_the_last_copy(&self, came: Came) -> bool {
+        self.page_clipboard.is_some()
+            && match self.last_copy {
+                LastCopy::Count => self.pages_count.is_some() && self.pages_count == self.clipboard_count(),
+                // Copied in this frame, they have yet to take the clipboard.
+                LastCopy::EmptyText => self.pages_copied || (came == Came::Key && self.clipboard().is_none()),
+                LastCopy::Unknown => match came {
+                    Came::Text => true,
+                    Came::Picture => false,
+                    Came::Key => !matches!(self.clipboard(), Some(Clip::Image { .. } | Clip::Files(_))),
+                },
+            }
+    }
+
+    /// The pages just copied take the place of what was on the clipboard, which can't hold them: it is emptied. An error
+    /// says that it still has what it had.
+    pub(crate) fn take_clipboard_for_pages(&mut self) -> Result<(), String> {
+        // A newer copy wins over a whole-document copy still reading its pages.
+        self.document_copy = None;
+        match self.last_copy {
+            LastCopy::Count => {
+                let before = self.clipboard_count();
+                let emptied = match (&mut self.clipboard_count_override, self.system) {
+                    (Some(count), _) if count.busy => Err("busy".to_string()),
+                    (Some(count), _) => {
+                        count.changes += 1;
+                        Ok(())
+                    }
+                    (None, Some(system)) => system.empty_clipboard(),
+                    (None, None) => Ok(()),
+                };
+                // Refused, the count is the one from before: what the other program puts there is newer than the pages.
+                self.pages_count = if emptied.is_ok() { self.clipboard_count() } else { before };
+                emptied
+            }
+            LastCopy::EmptyText => {
+                self.pages_copied = true;
+                Ok(())
+            }
+            LastCopy::Unknown => Ok(()),
+        }
+    }
+
+    /// How many times the clipboard changed: `clipboard_count_override` (tests), else that of the person at the window.
+    fn clipboard_count(&self) -> Option<u32> {
+        self.clipboard_count_override.map(|count| count.changes).or_else(|| self.system?.clipboard_count())
+    }
+
+    /// End of a frame: the empty text of the pages just copied ([`LastCopy::EmptyText`]).
+    pub(crate) fn leave_empty_text_for_pages(&mut self, ctx: &egui::Context) {
+        if std::mem::take(&mut self.pages_copied) {
             ctx.copy_text(String::new());
         }
     }

@@ -1700,6 +1700,12 @@
 	1 page	1 पृष्ठ
 	{n} pages	{n} पृष्ठ
 	Copy or cut pages first	पहले पृष्ठ कॉपी करें या काटें
+	Something else was copied after the pages. “{command}” still pastes them.	पृष्ठों के बाद कुछ और कॉपी किया गया। “{command}” से वे अब भी पेस्ट होते हैं।
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	कॉपी किए गए पृष्ठ पेस्ट करने के लिए “{place}” खोलें या किसी पृष्ठ के थंबनेल पर “{command}” का उपयोग करें।
+	The clipboard couldn't be emptied: {e}	क्लिपबोर्ड खाली नहीं किया जा सका: {e}
+	Only {max} images are pasted at once. Left out: {n}	एक बार में केवल {max} तस्वीरें पेस्ट होती हैं। छोड़ी गईं: {n}
+	not a file	फ़ाइल नहीं है
+	larger than {n} MB	{n} MB से बड़ी
 	Couldn't save {name}: {e}	{name} सहेजा नहीं जा सका: {e}
 	Saved {name}	{name} सहेजा गया
 	Saved, but reopening failed: {e}	सहेजा गया, लेकिन दोबारा खोलना विफल रहा: {e}

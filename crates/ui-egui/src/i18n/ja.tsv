@@ -1788,6 +1788,12 @@
 	1 page	1 ページ
 	{n} pages	{n} ページ
 	Copy or cut pages first	先にページをコピーまたは切り取ってください
+	Something else was copied after the pages. “{command}” still pastes them.	ページの後に別のものがコピーされました。「{command}」では引き続きページを貼り付けられます。
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	コピーしたページを貼り付けるには、「{place}」を開くか、ページのサムネイルで「{command}」を使ってください。
+	The clipboard couldn't be emptied: {e}	クリップボードを空にできませんでした: {e}
+	Only {max} images are pasted at once. Left out: {n}	一度に貼り付けられる画像は {max} 個までです。除外: {n}
+	not a file	ファイルではありません
+	larger than {n} MB	{n} MB を超えています
 	Couldn't save {name}: {e}	{name} を保存できませんでした: {e}
 	Saved {name}	{name} を保存しました
 	Saved, but reopening failed: {e}	保存しましたが、再度開けませんでした: {e}

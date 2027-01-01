@@ -1791,6 +1791,12 @@ action wizard	Start	شروع
 	1 page	۱ صفحه
 	{n} pages	{n} صفحه
 	Copy or cut pages first	ابتدا صفحه‌ها را رونوشت یا ببرید
+	Something else was copied after the pages. “{command}” still pastes them.	پس از صفحه‌ها چیز دیگری رونوشت شد. «{command}» هنوز آن‌ها را می‌چسباند.
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	برای چسباندن صفحه‌های رونوشت‌شده، «{place}» را باز کنید یا «{command}» را روی بندانگشتی یک صفحه به کار ببرید.
+	The clipboard couldn't be emptied: {e}	بریده‌دان خالی نشد: {e}
+	Only {max} images are pasted at once. Left out: {n}	هر بار فقط {max} تصویر چسبانده می‌شود. کنار گذاشته‌شده: {n}
+	not a file	پرونده نیست
+	larger than {n} MB	بزرگ‌تر از {n} مگابایت
 	Couldn't save {name}: {e}	ذخیره {name} ممکن نشد: {e}
 	Saved {name}	{name} ذخیره شد
 	Saved, but reopening failed: {e}	ذخیره شد، اما باز‌گشایی مجدد ناموفق بود: {e}

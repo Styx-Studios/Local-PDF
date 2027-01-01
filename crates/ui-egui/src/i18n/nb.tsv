@@ -1933,6 +1933,12 @@
 	Contributors	Bidragsytere
 	Copied {what}	Kopierte {what}
 	Copy or cut pages first	Kopier eller klipp ut sider først
+	Something else was copied after the pages. “{command}” still pastes them.	Noe annet ble kopiert etter sidene. «{command}» limer dem fortsatt inn.
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	For å lime inn de kopierte sidene, åpne «{place}» eller bruk «{command}» på et miniatyrbilde av en side.
+	The clipboard couldn't be emptied: {e}	Utklippstavlen kunne ikke tømmes: {e}
+	Only {max} images are pasted at once. Left out: {n}	Bare {max} bilder limes inn om gangen. Utelatt: {n}
+	not a file	ikke en fil
+	larger than {n} MB	større enn {n} MB
 	Could not save: {e}	Kunne ikke lagre: {e}
 	Couldn't add {name}: {e}	Kunne ikke legge til {name}: {e}
 	Couldn't combine files: {e}	Kunne ikke slå sammen filene: {e}

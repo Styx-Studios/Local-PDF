@@ -14,10 +14,11 @@ const MAIN: &str = "apps/localpdf/src/main.rs";
 const INSTANCE: &str = "apps/localpdf/src/single_instance.rs";
 
 /// What reaches the system, as whole words of the Rust that says it, and the only files that may.
-const REACHES: [(&str, &[&str]); 47] = [
+const REACHES: [(&str, &[&str]); 48] = [
     ("System(())", &[SYSTEM]),
     // The clipboard.
     ("arboard", &[SYSTEM]),
+    ("clipboard_win", &[SYSTEM]),
     // The native file dialogs. `AsyncFileDialog::new` only describes one.
     (".pick_file()", &[SYSTEM]),
     (".pick_files()", &[SYSTEM]),
@@ -197,8 +198,9 @@ fn says(line: &str, what: &str) -> bool {
 /// The names of what reaches the system that a `use` of `code` gives another name, or takes out of their module: under
 /// either, nothing here would be recognised.
 fn renamed(code: &str) -> Vec<String> {
-    const WATCHED: [&str; 26] = [
+    const WATCHED: [&str; 27] = [
         "arboard",
+        "clipboard_win",
         "rfd",
         "spool",
         "craft_print",
@@ -308,6 +310,8 @@ fn the_scan_sees_other_names_and_every_test_file() {
         ("crates/ui-egui/src/view.rs", "let mut c = arboard::Clipboard::new();"),
         ("crates/ui-egui/src/view.rs", "use arboard as paste;"),
         ("crates/ui-egui/src/view.rs", "use {arboard as paste};"),
+        ("crates/ui-egui/src/view.rs", "let n = clipboard_win::raw::seq_num();"),
+        ("crates/ui-egui/src/view.rs", "use clipboard_win as board;"),
         ("crates/ui-egui/src/view.rs", "use rfd::{AsyncFileDialog as Panel};"),
         ("crates/ui-egui/src/view.rs", "let pick = dialog.pick_file().await;"),
         ("crates/ui-egui/src/view.rs", "use localpdf_engine::print::spool as jobs;"),

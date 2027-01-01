@@ -1984,6 +1984,12 @@ comment menu	Edit	Sửa
 	Contributors	Người đóng góp
 	Copied {what}	Đã sao chép {what}
 	Copy or cut pages first	Hãy sao chép hoặc cắt trang trước
+	Something else was copied after the pages. “{command}” still pastes them.	Một nội dung khác đã được sao chép sau các trang. “{command}” vẫn dán được các trang đó.
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	Để dán các trang đã sao chép, hãy mở “{place}” hoặc dùng “{command}” trên hình thu nhỏ của trang.
+	The clipboard couldn't be emptied: {e}	Không thể xóa trống bảng tạm: {e}
+	Only {max} images are pasted at once. Left out: {n}	Mỗi lần chỉ dán {max} hình ảnh. Bỏ qua: {n}
+	not a file	không phải là tệp
+	larger than {n} MB	lớn hơn {n} MB
 	Could not save: {e}	Không thể lưu: {e}
 	Couldn't add {name}: {e}	Không thể thêm {name}: {e}
 	Couldn't combine files: {e}	Không thể kết hợp các tệp: {e}

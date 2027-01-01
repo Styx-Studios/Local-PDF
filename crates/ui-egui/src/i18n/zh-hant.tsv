@@ -1680,6 +1680,12 @@
 	1 page	1 頁
 	{n} pages	{n} 頁
 	Copy or cut pages first	請先複製或剪下頁面
+	Something else was copied after the pages. “{command}” still pastes them.	複製頁面後又複製了其他內容。「{command}」仍可貼上這些頁面。
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	若要貼上已複製的頁面，請開啟「{place}」，或在頁面縮圖上使用「{command}」。
+	The clipboard couldn't be emptied: {e}	無法清空剪貼簿：{e}
+	Only {max} images are pasted at once. Left out: {n}	一次最多貼上 {max} 張圖片。未貼上：{n}
+	not a file	不是檔案
+	larger than {n} MB	大於 {n} MB
 	Couldn't save {name}: {e}	無法儲存{name}：{e}
 	Saved {name}	已儲存{name}
 	Saved, but reopening failed: {e}	已儲存，但重新開啟失敗：{e}

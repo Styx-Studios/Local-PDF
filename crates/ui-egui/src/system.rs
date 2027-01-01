@@ -53,6 +53,19 @@ impl System {
         cb.get().file_list().ok().filter(|files| !files.is_empty()).map(Clip::Files)
     }
 
+    /// Leaves the clipboard with nothing.
+    pub(crate) fn empty_clipboard(self) -> Result<(), String> {
+        arboard::Clipboard::new().and_then(|mut c| c.clear()).map_err(|e| e.to_string())
+    }
+
+    /// How many times the clipboard changed since the person signed in, whichever program did it. Only Windows counts.
+    pub(crate) fn clipboard_count(self) -> Option<u32> {
+        #[cfg(windows)]
+        return clipboard_win::raw::seq_num().map(std::num::NonZeroU32::get);
+        #[cfg(not(windows))]
+        None
+    }
+
     /// Puts a picture on the clipboard.
     pub(crate) fn copy_image(self, width: u32, height: u32, rgba: &[u8]) -> Result<(), String> {
         let img = arboard::ImageData { width: width as usize, height: height as usize, bytes: std::borrow::Cow::Borrowed(rgba) };

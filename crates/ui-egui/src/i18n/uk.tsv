@@ -1775,6 +1775,12 @@
 	1 page	1 сторінка
 	{n} pages	Сторінок: {n}
 	Copy or cut pages first	Спочатку скопіюйте або виріжте сторінки
+	Something else was copied after the pages. “{command}” still pastes them.	Після сторінок було скопійовано щось інше. «{command}» усе ще вставляє їх.
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	Щоб вставити скопійовані сторінки, відкрийте «{place}» або скористайтеся «{command}» на мініатюрі сторінки.
+	The clipboard couldn't be emptied: {e}	Не вдалося очистити буфер обміну: {e}
+	Only {max} images are pasted at once. Left out: {n}	За один раз вставляється не більше {max} зображень. Пропущено: {n}
+	not a file	це не файл
+	larger than {n} MB	більше {n} МБ
 	Couldn't save {name}: {e}	Не вдалося зберегти {name}: {e}
 	Saved {name}	Збережено {name}
 	Saved, but reopening failed: {e}	Збережено, але не вдалося відкрити повторно: {e}

@@ -1722,6 +1722,12 @@
 	1 page	1 หน้า
 	{n} pages	{n} หน้า
 	Copy or cut pages first	คัดลอกหรือตัดหน้าก่อน
+	Something else was copied after the pages. “{command}” still pastes them.	มีสิ่งอื่นถูกคัดลอกหลังจากหน้า “{command}” ยังคงวางหน้าเหล่านั้นได้
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	หากต้องการวางหน้าที่คัดลอก ให้เปิด “{place}” หรือใช้ “{command}” บนภาพขนาดย่อของหน้า
+	The clipboard couldn't be emptied: {e}	ล้างคลิปบอร์ดไม่ได้: {e}
+	Only {max} images are pasted at once. Left out: {n}	วางได้ครั้งละ {max} รูปภาพเท่านั้น ไม่ได้วาง: {n}
+	not a file	ไม่ใช่ไฟล์
+	larger than {n} MB	ใหญ่กว่า {n} MB
 	Couldn't save {name}: {e}	บันทึก {name} ไม่ได้: {e}
 	Saved {name}	บันทึก {name} แล้ว
 	Saved, but reopening failed: {e}	บันทึกแล้ว แต่เปิดใหม่ไม่สำเร็จ: {e}

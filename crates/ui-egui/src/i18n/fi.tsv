@@ -1717,6 +1717,12 @@
 	1 page	1 sivu
 	{n} pages	{n} sivua
 	Copy or cut pages first	Kopioi tai leikkaa ensin sivuja
+	Something else was copied after the pages. “{command}” still pastes them.	Sivujen jälkeen kopioitiin jotain muuta. ”{command}” liittää ne edelleen.
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	Liitä kopioidut sivut avaamalla ”{place}” tai valitsemalla sivun pienoiskuvasta ”{command}”.
+	The clipboard couldn't be emptied: {e}	Leikepöytää ei voitu tyhjentää: {e}
+	Only {max} images are pasted at once. Left out: {n}	Kerralla liitetään enintään {max} kuvaa. Jätettiin pois: {n}
+	not a file	ei ole tiedosto
+	larger than {n} MB	suurempi kuin {n} Mt
 	Couldn't save {name}: {e}	Tiedoston {name} tallennus epäonnistui: {e}
 	Saved {name}	Tallennettiin {name}
 	Saved, but reopening failed: {e}	Tallennettiin, mutta uudelleen avaaminen epäonnistui: {e}

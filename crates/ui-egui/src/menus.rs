@@ -534,11 +534,9 @@ impl LocalPDFApp {
             }
             "edit.copy" => self.menu_input.push(egui::Event::Copy),
             CUT => self.menu_input.push(egui::Event::Cut),
-            // The pages copied here leave an empty clipboard, of which `RequestPaste` says nothing: the key it is.
-            PASTE if self.empty_text_comes_as_the_key && !ctx.text_edit_focused() => {
-                self.menu_input.extend(key(egui::Key::V, egui::Modifiers::COMMAND));
-            }
-            PASTE => ctx.send_viewport_cmd(egui::ViewportCommand::RequestPaste),
+            PASTE if ctx.text_edit_focused() => ctx.send_viewport_cmd(egui::ViewportCommand::RequestPaste),
+            // The pages are never on the clipboard, and of an empty one `RequestPaste` says nothing: the key it is.
+            PASTE => self.menu_input.extend(key(egui::Key::V, egui::Modifiers::COMMAND)),
             SELECT_ALL => self.menu_input.extend(key(egui::Key::A, egui::Modifiers::COMMAND)),
             DELETE => self.menu_input.extend(key(egui::Key::Delete, egui::Modifiers::NONE)),
             PANEL => self.choose_right_panel(panel(command)),

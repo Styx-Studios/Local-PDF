@@ -1699,6 +1699,12 @@
 	1 page	1 oldal
 	{n} pages	{n} oldal
 	Copy or cut pages first	Előbb másolj vagy vágj ki oldalakat
+	Something else was copied after the pages. “{command}” still pastes them.	Az oldalak után valami más lett másolva. A „{command}” továbbra is beilleszti őket.
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	A másolt oldalak beillesztéséhez nyisd meg ezt: „{place}”, vagy használd a „{command}” parancsot egy oldal bélyegképén.
+	The clipboard couldn't be emptied: {e}	A vágólapot nem sikerült kiüríteni: {e}
+	Only {max} images are pasted at once. Left out: {n}	Egyszerre legfeljebb {max} kép illeszthető be. Kihagyva: {n}
+	not a file	nem fájl
+	larger than {n} MB	nagyobb, mint {n} MB
 	Couldn't save {name}: {e}	{name} mentése nem sikerült: {e}
 	Saved {name}	{name} mentve
 	Saved, but reopening failed: {e}	Mentve, de az újranyitás nem sikerült: {e}

@@ -1929,6 +1929,12 @@ comment menu	Edit	Edit
 	Contributors	Kontributor
 	Copied {what}	{what} disalin
 	Copy or cut pages first	Salin atau potong halaman terlebih dahulu
+	Something else was copied after the pages. “{command}” still pastes them.	Ada hal lain yang disalin setelah halaman. “{command}” tetap menempelkannya.
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	Untuk menempelkan halaman yang disalin, buka “{place}” atau gunakan “{command}” pada gambar mini halaman.
+	The clipboard couldn't be emptied: {e}	Papan klip tidak dapat dikosongkan: {e}
+	Only {max} images are pasted at once. Left out: {n}	Hanya {max} gambar yang ditempel sekaligus. Dilewati: {n}
+	not a file	bukan file
+	larger than {n} MB	lebih besar dari {n} MB
 	Could not save: {e}	Tidak dapat menyimpan: {e}
 	Couldn't add {name}: {e}	Tidak dapat menambahkan {name}: {e}
 	Couldn't combine files: {e}	Tidak dapat menggabungkan file: {e}

@@ -1996,6 +1996,12 @@ comment menu	Edit	Redaguoti
 	Contributors	Bendraautoriai
 	Copied {what}	Nukopijuota: {what}
 	Copy or cut pages first	Pirmiausia nukopijuokite arba iškirpkite puslapius
+	Something else was copied after the pages. “{command}” still pastes them.	Po puslapių buvo nukopijuota kažkas kita. „{command}“ vis tiek juos įdeda.
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	Norėdami įdėti nukopijuotus puslapius, atverkite „{place}“ arba naudokite „{command}“ puslapio miniatiūroje.
+	The clipboard couldn't be emptied: {e}	Nepavyko ištuštinti iškarpinės: {e}
+	Only {max} images are pasted at once. Left out: {n}	Vienu metu įdedama ne daugiau kaip {max} paveikslėlių. Praleista: {n}
+	not a file	ne failas
+	larger than {n} MB	didesnis nei {n} MB
 	Could not save: {e}	Nepavyko įrašyti: {e}
 	Couldn't add {name}: {e}	Nepavyko pridėti {name}: {e}
 	Couldn't combine files: {e}	Nepavyko sujungti failų: {e}

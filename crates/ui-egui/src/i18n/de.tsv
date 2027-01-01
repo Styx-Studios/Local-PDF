@@ -1714,6 +1714,12 @@
 	1 page	1 Seite
 	{n} pages	{n} Seiten
 	Copy or cut pages first	Kopiere oder schneide zuerst Seiten aus
+	Something else was copied after the pages. “{command}” still pastes them.	Nach den Seiten wurde etwas anderes kopiert. „{command}“ fügt sie weiterhin ein.
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	Um die kopierten Seiten einzufügen, öffne „{place}“ oder nutze „{command}“ auf einer Seitenminiatur.
+	The clipboard couldn't be emptied: {e}	Die Zwischenablage konnte nicht geleert werden: {e}
+	Only {max} images are pasted at once. Left out: {n}	Es werden höchstens {max} Bilder auf einmal eingefügt. Ausgelassen: {n}
+	not a file	keine Datei
+	larger than {n} MB	größer als {n} MB
 	Couldn't save {name}: {e}	{name} konnte nicht gespeichert werden: {e}
 	Saved {name}	{name} gespeichert
 	Saved, but reopening failed: {e}	Gespeichert, aber erneutes Öffnen fehlgeschlagen: {e}

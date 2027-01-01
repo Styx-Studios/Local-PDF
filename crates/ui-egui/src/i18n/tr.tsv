@@ -1679,6 +1679,12 @@
 	1 page	1 sayfa
 	{n} pages	{n} sayfa
 	Copy or cut pages first	Önce sayfaları kopyalayın veya kesin
+	Something else was copied after the pages. “{command}” still pastes them.	Sayfalardan sonra başka bir şey kopyalandı. “{command}” onları yine de yapıştırır.
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	Kopyalanan sayfaları yapıştırmak için “{place}” öğesini açın veya bir sayfa küçük resminde “{command}” komutunu kullanın.
+	The clipboard couldn't be emptied: {e}	Pano boşaltılamadı: {e}
+	Only {max} images are pasted at once. Left out: {n}	Tek seferde yalnızca {max} resim yapıştırılır. Dışarıda kalan: {n}
+	not a file	dosya değil
+	larger than {n} MB	{n} MB'den büyük
 	Couldn't save {name}: {e}	{name} kaydedilemedi: {e}
 	Saved {name}	{name} kaydedildi
 	Saved, but reopening failed: {e}	Kaydedildi, ancak yeniden açma başarısız oldu: {e}

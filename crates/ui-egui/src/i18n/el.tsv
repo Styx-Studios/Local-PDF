@@ -2099,6 +2099,12 @@
 	1 page	1 σελίδα
 	{n} pages	{n} σελίδες
 	Copy or cut pages first	Αντιγράψτε ή αποκόψτε πρώτα σελίδες
+	Something else was copied after the pages. “{command}” still pastes them.	Κάτι άλλο αντιγράφηκε μετά τις σελίδες. Η εντολή «{command}» τις επικολλά ακόμη.
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	Για να επικολλήσετε τις αντιγραμμένες σελίδες, ανοίξτε «{place}» ή χρησιμοποιήστε «{command}» σε μια μικρογραφία σελίδας.
+	The clipboard couldn't be emptied: {e}	Δεν ήταν δυνατό το άδειασμα του προχείρου: {e}
+	Only {max} images are pasted at once. Left out: {n}	Επικολλώνται μόνο {max} εικόνες τη φορά. Παραλείφθηκαν: {n}
+	not a file	δεν είναι αρχείο
+	larger than {n} MB	μεγαλύτερο από {n} MB
 	Couldn't save {name}: {e}	Δεν ήταν δυνατή η αποθήκευση του {name}: {e}
 	Saved {name}	Αποθηκεύτηκε το {name}
 	Saved, but reopening failed: {e}	Αποθηκεύτηκε, αλλά το εκ νέου άνοιγμα απέτυχε: {e}

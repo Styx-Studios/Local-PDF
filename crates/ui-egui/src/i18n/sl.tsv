@@ -451,6 +451,12 @@
 	Copies:	Kopije:
 	Copy	Kopiraj
 	Copy or cut pages first	Najprej kopiraj ali izrež strani
+	Something else was copied after the pages. “{command}” still pastes them.	Po straneh je bilo kopirano nekaj drugega. »{command}« jih še vedno prilepi.
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	Če želiš prilepiti kopirane strani, odpri »{place}« ali uporabi »{command}« na sličici strani.
+	The clipboard couldn't be emptied: {e}	Odložišča ni bilo mogoče izprazniti: {e}
+	Only {max} images are pasted at once. Left out: {n}	Naenkrat se prilepi največ {max} slik. Izpuščeno: {n}
+	not a file	ni datoteka
+	larger than {n} MB	večje od {n} MB
 	Copy pages	Kopiraj strani
 	Copy selected text	Kopiraj izbrano besedilo
 	Copy text	Kopiraj besedilo

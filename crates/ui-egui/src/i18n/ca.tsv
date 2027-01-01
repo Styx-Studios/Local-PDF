@@ -1736,6 +1736,12 @@ action wizard	Start	Inicia
 	1 page	1 pàgina
 	{n} pages	{n} pàgines
 	Copy or cut pages first	Copia o retalla primer unes pàgines
+	Something else was copied after the pages. “{command}” still pastes them.	S'ha copiat una altra cosa després de les pàgines. «{command}» encara les enganxa.
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	Per enganxar les pàgines copiades, obre «{place}» o fes servir «{command}» en una miniatura de pàgina.
+	The clipboard couldn't be emptied: {e}	No s'ha pogut buidar el porta-retalls: {e}
+	Only {max} images are pasted at once. Left out: {n}	Només s'enganxen {max} imatges alhora. Omeses: {n}
+	not a file	no és un fitxer
+	larger than {n} MB	més gran de {n} MB
 	Couldn't save {name}: {e}	No s'ha pogut desar {name}: {e}
 	Saved {name}	S'ha desat {name}
 	Saved, but reopening failed: {e}	S'ha desat, però no s'ha pogut tornar a obrir: {e}

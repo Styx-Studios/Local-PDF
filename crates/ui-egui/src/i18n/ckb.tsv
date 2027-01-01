@@ -1742,6 +1742,12 @@
 	1 page	1 پەڕە
 	{n} pages	{n} پەڕە
 	Copy or cut pages first	سەرەتا پەڕەکان کۆپی یان ببڕە
+	Something else was copied after the pages. “{command}” still pastes them.	دوای پەڕەکان شتێکی تر کۆپی کرا. «{command}» هێشتا دەیانلکێنێت.
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	بۆ لکاندنی پەڕە کۆپیکراوەکان، «{place}» بکەرەوە یان «{command}» لەسەر وێنۆچکەی پەڕەیەک بەکاربهێنە.
+	The clipboard couldn't be emptied: {e}	نەتوانرا کلیپبۆرد بەتاڵ بکرێت: {e}
+	Only {max} images are pasted at once. Left out: {n}	هەر جارێک تەنها {max} وێنە دەلکێنرێت. لێدەرکراو: {n}
+	not a file	فایل نییە
+	larger than {n} MB	گەورەترە لە {n} مێگابایت
 	Couldn't save {name}: {e}	نەتوانرا {name} پاشەکەوت بکرێت: {e}
 	Saved {name}	{name} پاشەکەوتکرا
 	Saved, but reopening failed: {e}	پاشەکەوتکرا، بەڵام کردنەوەوە شکستی هێنا: {e}

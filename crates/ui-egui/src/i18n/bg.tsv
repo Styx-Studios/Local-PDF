@@ -1730,6 +1730,12 @@
 	1 page	1 страница
 	{n} pages	{n} страници
 	Copy or cut pages first	Първо копирайте или изрежете страници
+	Something else was copied after the pages. “{command}” still pastes them.	След страниците беше копирано нещо друго. „{command}“ все още ги поставя.
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	За да поставите копираните страници, отворете „{place}“ или използвайте „{command}“ върху миниатюра на страница.
+	The clipboard couldn't be emptied: {e}	Клипбордът не можа да бъде изпразнен: {e}
+	Only {max} images are pasted at once. Left out: {n}	Наведнъж се поставят само {max} изображения. Пропуснати: {n}
+	not a file	не е файл
+	larger than {n} MB	по-голям от {n} MB
 	Couldn't save {name}: {e}	{name} не можа да бъде записан: {e}
 	Saved {name}	Записан: {name}
 	Saved, but reopening failed: {e}	Записано, но повторното отваряне не бе успешно: {e}

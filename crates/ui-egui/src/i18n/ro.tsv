@@ -1940,6 +1940,12 @@ comment menu	Edit	Editare
 	Contributors	Contribuitori
 	Copied {what}	Copiat: {what}
 	Copy or cut pages first	Copiați sau decupați întâi pagini
+	Something else was copied after the pages. “{command}” still pastes them.	După pagini a fost copiat altceva. „{command}” încă le lipește.
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	Pentru a lipi paginile copiate, deschideți „{place}” sau folosiți „{command}” pe miniatura unei pagini.
+	The clipboard couldn't be emptied: {e}	Clipboardul nu a putut fi golit: {e}
+	Only {max} images are pasted at once. Left out: {n}	Se lipesc cel mult {max} imagini odată. Omise: {n}
+	not a file	nu este un fișier
+	larger than {n} MB	mai mare de {n} MB
 	Could not save: {e}	Nu s-a putut salva: {e}
 	Couldn't add {name}: {e}	Nu s-a putut adăuga {name}: {e}
 	Couldn't combine files: {e}	Nu s-au putut combina fișierele: {e}

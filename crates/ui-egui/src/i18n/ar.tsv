@@ -1777,6 +1777,12 @@
 	1 page	صفحة واحدة
 	{n} pages	{n} صفحات
 	Copy or cut pages first	انسخ صفحات أو قصها أولًا
+	Something else was copied after the pages. “{command}” still pastes them.	تم نسخ شيء آخر بعد الصفحات. لا يزال «{command}» يلصقها.
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	للصق الصفحات المنسوخة، افتح «{place}» أو استخدم «{command}» على صورة صفحة مصغرة.
+	The clipboard couldn't be emptied: {e}	تعذّر إفراغ الحافظة: {e}
+	Only {max} images are pasted at once. Left out: {n}	يتم لصق {max} صورة فقط في المرة الواحدة. لم يُلصق: {n}
+	not a file	ليس ملفًا
+	larger than {n} MB	أكبر من {n} ميغابايت
 	Couldn't save {name}: {e}	تعذّر حفظ {name}: {e}
 	Saved {name}	تم حفظ {name}
 	Saved, but reopening failed: {e}	تم الحفظ، لكن فشلت إعادة الفتح: {e}

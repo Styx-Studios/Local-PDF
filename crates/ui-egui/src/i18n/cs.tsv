@@ -1832,6 +1832,12 @@ key	Space	Mezerník
 	1 page	1 stránka
 	{n} pages	{n} str.
 	Copy or cut pages first	Nejdřív stránky zkopírujte nebo vyjměte
+	Something else was copied after the pages. “{command}” still pastes them.	Po stránkách bylo zkopírováno něco jiného. „{command}“ je stále vloží.
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	Chcete-li vložit zkopírované stránky, otevřete „{place}“ nebo použijte „{command}“ na miniatuře stránky.
+	The clipboard couldn't be emptied: {e}	Schránku se nepodařilo vyprázdnit: {e}
+	Only {max} images are pasted at once. Left out: {n}	Najednou se vloží nejvýše {max} obrázků. Vynecháno: {n}
+	not a file	není to soubor
+	larger than {n} MB	větší než {n} MB
 	Couldn't save {name}: {e}	{name} nelze uložit: {e}
 	Saved {name}	Uloženo: {name}
 	Saved, but reopening failed: {e}	Uloženo, ale opětovné otevření selhalo: {e}

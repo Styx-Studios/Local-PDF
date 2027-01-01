@@ -643,6 +643,8 @@ pub struct DocView {
     pub(crate) signature_drag: crate::signature_drag::SignatureDrag,
     /// A non-edit action requested by the organize toolbar, handled by the app.
     pub pending_action: Option<ViewAction>,
+    /// The clipboard keys pressed in Organize Pages this frame, run by the app in their order.
+    pub(crate) page_keys: Vec<crate::paste::PageKey>,
     /// The grid gap the next inserted files go to (set by a "+" between pages); otherwise they
     /// go after the selection.
     pub insert_at: Option<usize>,
@@ -739,8 +741,6 @@ pub enum ViewAction {
     },
     /// Paste copied pages after the selection.
     PastePages,
-    /// The paste shortcut: the copied pages, if they are what was copied last.
-    PasteKey(crate::paste::Came),
     /// Enhance ▸ Camera image: straighten what the corners enclose.
     EnhanceCamera,
     /// Leave Enhance ▸ Camera image (Cancel before Enhance page, Done after it).
@@ -911,6 +911,7 @@ impl DocView {
             picked_image: None,
             block_drag: None,
             pending_action: None,
+            page_keys: Vec::new(),
             insert_at: None,
             grid_gap: None,
             pages_panel: None,
@@ -5597,17 +5598,8 @@ fn organize_toolbar(view: &mut DocView, info: &DocInfo, editable: bool, dirty: b
         // With nothing selected it is the current page that goes, and the next one is current then: a key held is one press.
         let del = [Key::Delete, Key::Backspace].map(|key| crate::answer_keys::take_press(ui.ctx(), Modifiers::NONE, key)).contains(&true);
         let esc = ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
-        // ⌘C / ⌘X / ⌘V copy, cut and paste pages (egui delivers the first two as clipboard events).
-        let (copy, cut) = ui.input(|i| {
-            let any = |f: &dyn Fn(&egui::Event) -> bool| i.events.iter().any(f);
-            (any(&|e| matches!(e, egui::Event::Copy)), any(&|e| matches!(e, egui::Event::Cut)))
-        });
-        if copy || cut {
-            view.pending_action = Some(ViewAction::CopyPages { cut });
-        }
-        if let Some(came) = crate::paste::came(ui.ctx()) {
-            view.pending_action = Some(ViewAction::PasteKey(came));
-        }
+        // ⌘C / ⌘X / ⌘V copy, cut and paste pages.
+        view.page_keys = crate::paste::page_keys(ui.ctx());
         if del && targets.len() < n {
             view.pending_edit = Some(Edit::DeletePages { pages: targets });
         }

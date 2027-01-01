@@ -1789,6 +1789,12 @@ action wizard	Start	Iniciar
 	1 page	1 página
 	{n} pages	{n} páginas
 	Copy or cut pages first	Copia o corta páginas primero
+	Something else was copied after the pages. “{command}” still pastes them.	Se copió otra cosa después de las páginas. «{command}» todavía las pega.
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	Para pegar las páginas copiadas, abre «{place}» o usa «{command}» en una miniatura de página.
+	The clipboard couldn't be emptied: {e}	No se pudo vaciar el portapapeles: {e}
+	Only {max} images are pasted at once. Left out: {n}	Solo se pegan {max} imágenes a la vez. Omitidas: {n}
+	not a file	no es un archivo
+	larger than {n} MB	más de {n} MB
 	Couldn't save {name}: {e}	No se pudo guardar {name}: {e}
 	Saved {name}	{name} guardado
 	Saved, but reopening failed: {e}	Guardado, pero no se pudo volver a abrir: {e}

@@ -262,6 +262,9 @@ impl LocalPDFApp {
             // Nor may a shortcut pressed with it (⌘S right after Enter) run behind the refusal.
             self.deferred_commands.clear();
         }
+        for key in self.views.get_mut(i).map(|v| std::mem::take(&mut v.page_keys)).unwrap_or_default() {
+            self.run_page_key(key);
+        }
         match self.views.get_mut(i).and_then(|v| v.pending_action.take()) {
             Some(crate::canvas::ViewAction::InsertFromFile) => self.insert_from_file_dialog(),
             Some(crate::canvas::ViewAction::InsertFromFileAt(at)) => self.insert_from_file_at(Some(at)),
@@ -277,7 +280,6 @@ impl LocalPDFApp {
             }
             Some(crate::canvas::ViewAction::CopyPages { cut }) => self.copy_pages(cut),
             Some(crate::canvas::ViewAction::PastePages) => self.paste_pages(),
-            Some(crate::canvas::ViewAction::PasteKey(came)) => self.paste_pages_key(came),
             Some(crate::canvas::ViewAction::EnhanceCamera) => self.enhance_camera(i),
             Some(crate::canvas::ViewAction::CancelCamera) => self.leave_camera(i),
             Some(crate::canvas::ViewAction::CameraRotate { clockwise }) => {
@@ -411,15 +413,16 @@ impl LocalPDFApp {
             return;
         }
         self.page_clipboard = Some(crate::PageClip { from: id, name: doc.name.clone(), bytes: doc.bytes.clone(), pages: pages.clone() });
-        self.pages_copied = true;
+        let emptied = self.take_clipboard_for_pages();
         if cut {
             self.apply_edit(Edit::DeletePages { pages: pages.clone() });
         }
         let what = if pages.len() == 1 { tl!("1 page").to_string() } else { crate::i18n::fmt(tl!("{n} pages"), &[("n", &pages.len().to_string())]) };
-        if cut {
-            self.notify_fmt("Cut {what}", &[("what", &what)]);
-        } else {
-            self.notify_fmt("Copied {what}", &[("what", &what)]);
+        let done = crate::i18n::fmt(if cut { tl!("Cut {what}") } else { tl!("Copied {what}") }, &[("what", &what)]);
+        match emptied {
+            Ok(()) => self.notify(done),
+            // Another program still pastes what was there before.
+            Err(e) => self.notify(format!("{done}\n{}", crate::i18n::fmt(tl!("The clipboard couldn't be emptied: {e}"), &[("e", &e)]))),
         }
     }
 

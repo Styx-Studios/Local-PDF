@@ -444,6 +444,12 @@
 	Copies:	Kopje:
 	Copy	Kopjo
 	Copy or cut pages first	Kopjo ose preji faqet së pari
+	Something else was copied after the pages. “{command}” still pastes them.	Pas faqeve u kopjua diçka tjetër. “{command}” ende i ngjit ato.
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	Për të ngjitur faqet e kopjuara, hap “{place}” ose përdor “{command}” te miniatura e një faqeje.
+	The clipboard couldn't be emptied: {e}	Kujtesa e fragmenteve nuk u zbraz dot: {e}
+	Only {max} images are pasted at once. Left out: {n}	Ngjiten vetëm {max} imazhe njëherësh. Të lëna jashtë: {n}
+	not a file	nuk është skedar
+	larger than {n} MB	më i madh se {n} MB
 	Copy pages	Kopjo faqet
 	Copy selected text	Kopjo tekstin e zgjedhur
 	Copy text	Kopjo tekstin

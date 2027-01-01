@@ -4104,6 +4104,7 @@ dependencies = [
  "block2 0.6.2",
  "bytemuck",
  "chrono",
+ "clipboard-win",
  "craft-a11y",
  "craft-ai-ui",
  "craft-icons",

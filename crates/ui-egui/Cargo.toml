@@ -84,6 +84,8 @@ sys-locale = "0.3"
 # Region ▸ Measurement system for the default Units, read from the registry without starting reg.exe;
 # where the pointer is while files are dragged over the window (winit doesn't say).
 winsafe = { version = "0.0.29", default-features = false, features = ["advapi", "user"] }
+# How many times the clipboard changed: whether the copied pages are still the last copy (already in the tree through arboard).
+clipboard-win = { version = "5.4", default-features = false }
 
 [dev-dependencies]
 craft-update = { workspace = true }

@@ -1707,6 +1707,12 @@
 	1 page	1 бет
 	{n} pages	{n} бет
 	Copy or cut pages first	Алдымен беттерді көшіріңіз немесе кесіңіз
+	Something else was copied after the pages. “{command}” still pastes them.	Беттерден кейін басқа нәрсе көшірілді. «{command}» оларды әлі де қояды.
+	To paste the copied pages, open “{place}” or use “{command}” on a page thumbnail.	Көшірілген беттерді қою үшін «{place}» ашыңыз немесе бет нобайында «{command}» пайдаланыңыз.
+	The clipboard couldn't be emptied: {e}	Алмасу буферін босату мүмкін болмады: {e}
+	Only {max} images are pasted at once. Left out: {n}	Бір жолда тек {max} сурет қойылады. Қалдырылғаны: {n}
+	not a file	файл емес
+	larger than {n} MB	{n} МБ-тан үлкен
 	Couldn't save {name}: {e}	«{name}» сақталмады: {e}
 	Saved {name}	«{name}» сақталды
 	Saved, but reopening failed: {e}	Сақталды, бірақ қайта ашу мүмкін болмады: {e}
