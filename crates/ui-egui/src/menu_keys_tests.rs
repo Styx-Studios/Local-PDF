@@ -57,12 +57,22 @@ fn found(h: &App) -> &str {
     h.state().views[0].find.as_ref().map_or("", |find| find.query.as_str())
 }
 
-/// What the app asked egui for, in the frame of the click and the next ones.
+/// What the app asked egui for, in the frame of the click and the next ones, until a copy of the whole document has read
+/// its pages: another thread does, in its own time.
 fn asked(h: &mut App) -> (Vec<OutputCommand>, Vec<ViewportCommand>) {
     let (mut output, mut window) = (Vec::new(), Vec::new());
-    for _ in 0..5 {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    for frame in 0.. {
         output.extend(h.output().platform_output.commands.iter().cloned());
         window.extend(h.output().viewport_output.values().flat_map(|v| v.commands.iter().cloned()));
+        let reading = h.state().document_copy.is_some();
+        if frame >= 5 && !reading {
+            break;
+        }
+        assert!(std::time::Instant::now() < deadline, "the document's text is still being read");
+        if reading {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
         h.run_steps(1);
     }
     (output, window)
