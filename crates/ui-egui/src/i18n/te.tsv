@@ -1708,6 +1708,7 @@ action wizard	Start	ప్రారంభించు
 	Another program is using the clipboard. Try again.	మరో ప్రోగ్రామ్ క్లిప్‌బోర్డ్‌ను ఉపయోగిస్తోంది. మళ్లీ ప్రయత్నించండి.
 	Only images can be pasted on the page	పేజీలో చిత్రాలను మాత్రమే అతికించవచ్చు
 	not an image	చిత్రం కాదు
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	PNG, JPEG, JPEG 2000, TIFF, GIF లేదా BMP చిత్రాన్ని ఉపయోగించండి
 	Files not pasted: {n}	అతికించని ఫైల్‌లు: {n}
 	larger than {n} MB	{n} MB కంటే పెద్దది
 	Couldn't save {name}: {e}	{name}ను సేవ్ చేయడం సాధ్యం కాలేదు: {e}

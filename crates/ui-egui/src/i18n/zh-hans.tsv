@@ -1747,6 +1747,7 @@
 	Another program is using the clipboard. Try again.	另一个程序正在使用剪贴板。请重试。
 	Only images can be pasted on the page	页面上只能粘贴图像
 	not an image	不是图像
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	请使用 PNG、JPEG、JPEG 2000、TIFF、GIF 或 BMP 图像
 	Files not pasted: {n}	未粘贴的文件：{n}
 	larger than {n} MB	大于 {n} MB
 	Couldn't save {name}: {e}	无法保存{name}：{e}

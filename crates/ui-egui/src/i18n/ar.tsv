@@ -1787,6 +1787,7 @@
 	Another program is using the clipboard. Try again.	يستخدم برنامج آخر الحافظة. حاول مرة أخرى.
 	Only images can be pasted on the page	يمكن لصق الصور فقط في الصفحة
 	not an image	ليس صورة
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	استخدم صورة بتنسيق PNG أو JPEG أو JPEG 2000 أو TIFF أو GIF أو BMP
 	Files not pasted: {n}	الملفات التي لم تُلصق: {n}
 	larger than {n} MB	أكبر من {n} ميغابايت
 	Couldn't save {name}: {e}	تعذّر حفظ {name}: {e}

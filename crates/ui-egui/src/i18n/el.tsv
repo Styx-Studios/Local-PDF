@@ -2109,6 +2109,7 @@
 	Another program is using the clipboard. Try again.	Ένα άλλο πρόγραμμα χρησιμοποιεί το πρόχειρο. Δοκιμάστε ξανά.
 	Only images can be pasted on the page	Στη σελίδα επικολλώνται μόνο εικόνες
 	not an image	δεν είναι εικόνα
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	χρησιμοποιήστε εικόνα PNG, JPEG, JPEG 2000, TIFF, GIF ή BMP
 	Files not pasted: {n}	Αρχεία που δεν επικολλήθηκαν: {n}
 	larger than {n} MB	μεγαλύτερο από {n} MB
 	Couldn't save {name}: {e}	Δεν ήταν δυνατή η αποθήκευση του {name}: {e}

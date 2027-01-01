@@ -1950,6 +1950,7 @@ comment menu	Edit	Editare
 	Another program is using the clipboard. Try again.	Alt program folosește clipboardul. Încercați din nou.
 	Only images can be pasted on the page	Pe pagină se pot lipi doar imagini
 	not an image	nu este o imagine
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	folosiți o imagine PNG, JPEG, JPEG 2000, TIFF, GIF sau BMP
 	Files not pasted: {n}	Fișiere nelipite: {n}
 	larger than {n} MB	mai mare de {n} MB
 	Could not save: {e}	Nu s-a putut salva: {e}

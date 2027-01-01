@@ -1719,6 +1719,7 @@
 	Another program is using the clipboard. Try again.	Un autre programme utilise le presse-papiers. Réessayez.
 	Only images can be pasted on the page	Seules des images peuvent être collées sur la page
 	not an image	ce n'est pas une image
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	utilisez une image PNG, JPEG, JPEG 2000, TIFF, GIF ou BMP
 	Files not pasted: {n}	Fichiers non collés : {n}
 	larger than {n} MB	plus de {n} Mo
 	Couldn't save {name}: {e}	Impossible d'enregistrer {name} : {e}

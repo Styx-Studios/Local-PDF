@@ -1798,6 +1798,7 @@
 	Another program is using the clipboard. Try again.	別のプログラムがクリップボードを使用しています。もう一度お試しください。
 	Only images can be pasted on the page	ページに貼り付けられるのは画像だけです
 	not an image	画像ではありません
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	PNG、JPEG、JPEG 2000、TIFF、GIF、BMPのいずれかの画像を使用してください
 	Files not pasted: {n}	貼り付けられなかったファイル: {n}
 	larger than {n} MB	{n} MB を超えています
 	Couldn't save {name}: {e}	{name} を保存できませんでした: {e}

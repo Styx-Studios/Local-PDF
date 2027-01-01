@@ -452,6 +452,7 @@
 	Another program is using the clipboard. Try again.	Një program tjetër po përdor kujtesën e fragmenteve. Provoni përsëri.
 	Only images can be pasted on the page	Në faqe mund të ngjiten vetëm imazhe
 	not an image	nuk është imazh
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	përdorni një imazh PNG, JPEG, JPEG 2000, TIFF, GIF ose BMP
 	Files not pasted: {n}	Skedarë të pangjitur: {n}
 	larger than {n} MB	më i madh se {n} MB
 	Copy pages	Kopjo faqet

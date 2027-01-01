@@ -1717,6 +1717,7 @@
 	Another program is using the clipboard. Try again.	Алмасу буферін басқа бағдарлама пайдаланып жатыр. Қайталап көріңіз.
 	Only images can be pasted on the page	Бетке тек суреттерді қоюға болады
 	not an image	сурет емес
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	PNG, JPEG, JPEG 2000, TIFF, GIF немесе BMP суретін пайдаланыңыз
 	Files not pasted: {n}	Қойылмаған файлдар: {n}
 	larger than {n} MB	{n} МБ-тан үлкен
 	Couldn't save {name}: {e}	«{name}» сақталмады: {e}

@@ -1761,6 +1761,7 @@
 	Another program is using the clipboard. Try again.	ໂປຣແກຣມອື່ນກຳລັງໃຊ້ຄລິບບອດຢູ່. ກະລຸນາລອງໃໝ່.
 	Only images can be pasted on the page	ວາງໃສ່ໜ້າໄດ້ສະເພາະຮູບພາບ
 	not an image	ບໍ່ແມ່ນຮູບພາບ
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	ໃຊ້ຮູບພາບ PNG, JPEG, JPEG 2000, TIFF, GIF ຫຼື BMP
 	Files not pasted: {n}	ໄຟລ໌ທີ່ບໍ່ໄດ້ວາງ: {n}
 	larger than {n} MB	ໃຫຍ່ກວ່າ {n} MB
 	Couldn't save {name}: {e}	ບໍ່ສາມາດບັນທຶກ {name} ໄດ້: {e}

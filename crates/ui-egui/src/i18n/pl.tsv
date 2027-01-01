@@ -1782,6 +1782,7 @@
 	Another program is using the clipboard. Try again.	Inny program używa schowka. Spróbuj ponownie.
 	Only images can be pasted on the page	Na stronie można wklejać tylko obrazy
 	not an image	to nie jest obraz
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	użyj obrazu PNG, JPEG, JPEG 2000, TIFF, GIF lub BMP
 	Files not pasted: {n}	Niewklejone pliki: {n}
 	larger than {n} MB	większy niż {n} MB
 	Couldn't save {name}: {e}	Nie można zapisać {name}: {e}

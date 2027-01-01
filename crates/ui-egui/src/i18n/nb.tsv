@@ -1943,6 +1943,7 @@
 	Another program is using the clipboard. Try again.	Et annet program bruker utklippstavlen. Prøv igjen.
 	Only images can be pasted on the page	Bare bilder kan limes inn på siden
 	not an image	ikke et bilde
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	bruk et bilde i formatet PNG, JPEG, JPEG 2000, TIFF, GIF eller BMP
 	Files not pasted: {n}	Filer som ikke ble limt inn: {n}
 	larger than {n} MB	større enn {n} MB
 	Could not save: {e}	Kunne ikke lagre: {e}

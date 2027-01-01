@@ -1709,6 +1709,7 @@
 	Another program is using the clipboard. Try again.	Egy másik program használja a vágólapot. Próbálja újra.
 	Only images can be pasted on the page	Az oldalra csak képek illeszthetők be
 	not an image	nem kép
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	használjon PNG, JPEG, JPEG 2000, TIFF, GIF vagy BMP képet
 	Files not pasted: {n}	Be nem illesztett fájlok: {n}
 	larger than {n} MB	nagyobb, mint {n} MB
 	Couldn't save {name}: {e}	{name} mentése nem sikerült: {e}

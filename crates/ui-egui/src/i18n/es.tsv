@@ -1799,6 +1799,7 @@ action wizard	Start	Iniciar
 	Another program is using the clipboard. Try again.	Otro programa está usando el portapapeles. Inténtelo de nuevo.
 	Only images can be pasted on the page	En la página solo se pueden pegar imágenes
 	not an image	no es una imagen
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	use una imagen PNG, JPEG, JPEG 2000, TIFF, GIF o BMP
 	Files not pasted: {n}	Archivos no pegados: {n}
 	larger than {n} MB	más de {n} MB
 	Couldn't save {name}: {e}	No se pudo guardar {name}: {e}

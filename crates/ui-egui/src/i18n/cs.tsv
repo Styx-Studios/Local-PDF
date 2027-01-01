@@ -1842,6 +1842,7 @@ key	Space	Mezerník
 	Another program is using the clipboard. Try again.	Schránku používá jiný program. Zkuste to znovu.
 	Only images can be pasted on the page	Na stránku lze vložit jen obrázky
 	not an image	není to obrázek
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	použijte obrázek PNG, JPEG, JPEG 2000, TIFF, GIF nebo BMP
 	Files not pasted: {n}	Nevložené soubory: {n}
 	larger than {n} MB	větší než {n} MB
 	Couldn't save {name}: {e}	{name} nelze uložit: {e}

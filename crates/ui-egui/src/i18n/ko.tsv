@@ -1710,6 +1710,7 @@
 	Another program is using the clipboard. Try again.	다른 프로그램이 클립보드를 사용하고 있습니다. 다시 시도하세요.
 	Only images can be pasted on the page	페이지에는 이미지만 붙여넣을 수 있습니다
 	not an image	이미지가 아닙니다
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	PNG, JPEG, JPEG 2000, TIFF, GIF 또는 BMP 이미지를 사용하세요
 	Files not pasted: {n}	붙여넣지 못한 파일: {n}
 	larger than {n} MB	{n} MB보다 큽니다
 	Couldn't save {name}: {e}	{name}을(를) 저장할 수 없습니다: {e}

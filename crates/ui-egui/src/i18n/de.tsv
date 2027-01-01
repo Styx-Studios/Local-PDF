@@ -1724,6 +1724,7 @@
 	Another program is using the clipboard. Try again.	Ein anderes Programm verwendet die Zwischenablage. Versuchen Sie es noch einmal.
 	Only images can be pasted on the page	Auf der Seite lassen sich nur Bilder einfügen
 	not an image	kein Bild
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	verwenden Sie ein Bild im Format PNG, JPEG, JPEG 2000, TIFF, GIF oder BMP
 	Files not pasted: {n}	Nicht eingefügte Dateien: {n}
 	larger than {n} MB	größer als {n} MB
 	Couldn't save {name}: {e}	{name} konnte nicht gespeichert werden: {e}

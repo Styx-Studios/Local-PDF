@@ -1727,6 +1727,7 @@
 	Another program is using the clipboard. Try again.	Toinen ohjelma käyttää leikepöytää. Yritä uudelleen.
 	Only images can be pasted on the page	Sivulle voi liittää vain kuvia
 	not an image	ei ole kuva
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	käytä PNG-, JPEG-, JPEG 2000 -, TIFF-, GIF- tai BMP-kuvaa
 	Files not pasted: {n}	Liittämättä jääneet tiedostot: {n}
 	larger than {n} MB	suurempi kuin {n} Mt
 	Couldn't save {name}: {e}	Tiedoston {name} tallennus epäonnistui: {e}

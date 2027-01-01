@@ -199,8 +199,8 @@ impl LocalPDFApp {
         }
         let mut said = Vec::new();
         if let Some((name, e)) = missed.first() {
-            // What reads the picture names it too.
-            let e = e.strip_prefix(&format!("{name}: ")).unwrap_or(e);
+            // What reads the picture names it too. The catalogs have what it says of a file that is no picture inside.
+            let e = tl!(e.strip_prefix(&format!("{name}: ")).unwrap_or(e));
             said.push(crate::i18n::fmt(tl!("Couldn't read {name}: {e}"), &[("name", name), ("e", e)]));
         }
         if missed.len() > 1 {

@@ -2006,6 +2006,7 @@ comment menu	Edit	Redaguoti
 	Another program is using the clipboard. Try again.	Iškarpinę naudoja kita programa. Bandykite dar kartą.
 	Only images can be pasted on the page	Į puslapį galima įdėti tik paveikslėlius
 	not an image	ne paveikslėlis
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	naudokite PNG, JPEG, JPEG 2000, TIFF, GIF arba BMP paveikslėlį
 	Files not pasted: {n}	Neįdėti failai: {n}
 	larger than {n} MB	didesnis nei {n} MB
 	Could not save: {e}	Nepavyko įrašyti: {e}

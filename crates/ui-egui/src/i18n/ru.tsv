@@ -1788,6 +1788,7 @@
 	Another program is using the clipboard. Try again.	Буфер обмена занят другой программой. Повторите попытку.
 	Only images can be pasted on the page	На страницу можно вставлять только изображения
 	not an image	это не изображение
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	используйте изображение PNG, JPEG, JPEG 2000, TIFF, GIF или BMP
 	Files not pasted: {n}	Не вставлено файлов: {n}
 	larger than {n} MB	больше {n} МБ
 	Couldn't save {name}: {e}	Не удалось сохранить {name}: {e}

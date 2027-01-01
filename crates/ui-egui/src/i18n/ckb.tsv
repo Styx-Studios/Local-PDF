@@ -1752,6 +1752,7 @@
 	Another program is using the clipboard. Try again.	بەرنامەیەکی تر کلیپبۆرد بەکاردەهێنێت. دووبارە هەوڵ بدەرەوە.
 	Only images can be pasted on the page	تەنها وێنە دەتوانرێت لەسەر پەڕەکە بلکێنرێت
 	not an image	وێنە نییە
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	وێنەیەکی PNG، JPEG، JPEG 2000، TIFF، GIF یان BMP بەکاربهێنە
 	Files not pasted: {n}	فایلە نەلکێنراوەکان: {n}
 	larger than {n} MB	گەورەترە لە {n} مێگابایت
 	Couldn't save {name}: {e}	نەتوانرا {name} پاشەکەوت بکرێت: {e}

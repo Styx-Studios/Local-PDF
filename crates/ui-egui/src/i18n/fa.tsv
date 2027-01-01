@@ -1801,6 +1801,7 @@ action wizard	Start	شروع
 	Another program is using the clipboard. Try again.	برنامهٔ دیگری از بریده‌دان استفاده می‌کند. دوباره تلاش کنید.
 	Only images can be pasted on the page	فقط تصویر را می‌توان در صفحه چسباند
 	not an image	تصویر نیست
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	از تصویر PNG، JPEG، JPEG 2000، TIFF، GIF یا BMP استفاده کنید
 	Files not pasted: {n}	پرونده‌های چسبانده‌نشده: {n}
 	larger than {n} MB	بزرگ‌تر از {n} مگابایت
 	Couldn't save {name}: {e}	ذخیره {name} ممکن نشد: {e}

@@ -1732,6 +1732,7 @@
 	Another program is using the clipboard. Try again.	โปรแกรมอื่นกำลังใช้คลิปบอร์ดอยู่ โปรดลองอีกครั้ง
 	Only images can be pasted on the page	วางบนหน้าได้เฉพาะรูปภาพเท่านั้น
 	not an image	ไม่ใช่รูปภาพ
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	ใช้รูปภาพ PNG, JPEG, JPEG 2000, TIFF, GIF หรือ BMP
 	Files not pasted: {n}	ไฟล์ที่ไม่ได้วาง: {n}
 	larger than {n} MB	ใหญ่กว่า {n} MB
 	Couldn't save {name}: {e}	บันทึก {name} ไม่ได้: {e}

@@ -1939,6 +1939,7 @@ comment menu	Edit	Edit
 	Another program is using the clipboard. Try again.	Program lain sedang menggunakan papan klip. Coba lagi.
 	Only images can be pasted on the page	Hanya gambar yang dapat ditempel di halaman
 	not an image	bukan gambar
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	gunakan gambar PNG, JPEG, JPEG 2000, TIFF, GIF, atau BMP
 	Files not pasted: {n}	File yang tidak ditempel: {n}
 	larger than {n} MB	lebih besar dari {n} MB
 	Could not save: {e}	Tidak dapat menyimpan: {e}

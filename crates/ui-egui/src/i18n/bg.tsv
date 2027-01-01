@@ -1740,6 +1740,7 @@
 	Another program is using the clipboard. Try again.	Друга програма използва клипборда. Опитайте отново.
 	Only images can be pasted on the page	На страницата могат да се поставят само изображения
 	not an image	не е изображение
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	използвайте изображение PNG, JPEG, JPEG 2000, TIFF, GIF или BMP
 	Files not pasted: {n}	Непоставени файлове: {n}
 	larger than {n} MB	по-голям от {n} MB
 	Couldn't save {name}: {e}	{name} не можа да бъде записан: {e}

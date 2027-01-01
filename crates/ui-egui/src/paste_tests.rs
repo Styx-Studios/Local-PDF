@@ -180,6 +180,18 @@ fn of_many_files_not_placed_the_first_is_named_and_all_are_counted() {
 }
 
 #[test]
+fn why_a_file_is_not_placed_is_in_the_language_of_the_interface() {
+    let broken = crate::test_temp::temp_dir().join("broken.png");
+    std::fs::write(&broken, "text").unwrap();
+    let mut h = open();
+    h.state_mut().language = "pt-br".into();
+    h.state_mut().clipboard_override = Some(Clip::Files(vec![broken]));
+    press(&mut h, Key::V, CTRL);
+    let said = notice(&h).unwrap_or_default();
+    assert!(said.ends_with("broken.png: use uma imagem PNG, JPEG, JPEG 2000, TIFF, GIF ou BMP"), "{said}");
+}
+
+#[test]
 fn the_picture_files_over_the_most_of_one_paste_are_counted() {
     let mut h = open();
     let files = (0..MAX_FILES + 2).map(|n| picture_file(&format!("{n}.png"))).collect();

@@ -1994,6 +1994,7 @@ comment menu	Edit	Sửa
 	Another program is using the clipboard. Try again.	Một chương trình khác đang dùng bảng tạm. Hãy thử lại.
 	Only images can be pasted on the page	Chỉ có thể dán hình ảnh vào trang
 	not an image	không phải là hình ảnh
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	hãy dùng hình ảnh PNG, JPEG, JPEG 2000, TIFF, GIF hoặc BMP
 	Files not pasted: {n}	Tệp chưa được dán: {n}
 	larger than {n} MB	lớn hơn {n} MB
 	Could not save: {e}	Không thể lưu: {e}

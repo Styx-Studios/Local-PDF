@@ -1689,6 +1689,7 @@
 	Another program is using the clipboard. Try again.	Panoyu başka bir program kullanıyor. Yeniden deneyin.
 	Only images can be pasted on the page	Sayfaya yalnızca resim yapıştırılabilir
 	not an image	resim değil
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	PNG, JPEG, JPEG 2000, TIFF, GIF veya BMP biçiminde bir resim kullanın
 	Files not pasted: {n}	Yapıştırılmayan dosyalar: {n}
 	larger than {n} MB	{n} MB'den büyük
 	Couldn't save {name}: {e}	{name} kaydedilemedi: {e}

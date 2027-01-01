@@ -1613,6 +1613,7 @@
 	Another program is using the clipboard. Try again.	Outro programa está usando a área de transferência. Tente de novo.
 	Only images can be pasted on the page	Só imagens podem ser coladas na página
 	not an image	não é uma imagem
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	use uma imagem PNG, JPEG, JPEG 2000, TIFF, GIF ou BMP
 	Files not pasted: {n}	Arquivos não colados: {n}
 	larger than {n} MB	maior que {n} MB
 	Couldn't save {name}: {e}	Não foi possível salvar {name}: {e}

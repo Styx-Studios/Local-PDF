@@ -1785,6 +1785,7 @@
 	Another program is using the clipboard. Try again.	Буфер обміну використовує інша програма. Спробуйте ще раз.
 	Only images can be pasted on the page	На сторінку можна вставляти лише зображення
 	not an image	це не зображення
+	use a PNG, JPEG, JPEG 2000, TIFF, GIF or BMP image	використовуйте зображення PNG, JPEG, JPEG 2000, TIFF, GIF або BMP
 	Files not pasted: {n}	Не вставлено файлів: {n}
 	larger than {n} MB	більше {n} МБ
 	Couldn't save {name}: {e}	Не вдалося зберегти {name}: {e}
